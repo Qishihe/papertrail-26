@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.14</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.15</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -8128,10 +8128,47 @@ function fixAchievesTime(){
   return { added: added, fixed: fixed };
 }
 
+/* 导出前自动补齐存档 bug（v3.15）：幂等，重复导出不会反复改。
+   只修坏数据，绝不动「改数值造假」类操作（年报同步 / 补齐故事 / 加道具都要手动）。 */
+function autoFixBeforeExport(){
+  if (!S) return [];
+  const done = [];
+  // 1) 聚会已学图纸：仓库里有图纸但 party.learned 缺失 → 游戏会重复发一次
+  const nParty = syncPartyLearned();
+  if (nParty) done.push('聚会图纸 ' + nParty + ' 张');
+  // 2) 称号时间：补齐缺失 + 已过期时间归零（缺失会 E7 读档失败、过期会显示问号）
+  if (S.role && (Array.isArray(S.role.achieves) ? S.role.achieves.length : 0) > 0) {
+    const a = fixAchievesTime();
+    if (a.added || a.fixed) done.push('称号时间补 ' + a.added + ' / 修 ' + a.fixed);
+  }
+  // 3) 动态相册空白首层：phase=1 且该款第一层是空 spine → 改 phase=2
+  const ap = S.animPicture;
+  if (ap && Array.isArray(ap.pages)) {
+    let n = 0;
+    ap.pages.forEach(p => {
+      if (p && Number(p.phase) === 1 && apFirstPhase(p.id) === 2) { p.phase = 2; n++; }
+    });
+    if (n) { dirty.add('animPicture'); done.push('相册空白页 ' + n + ' 页'); }
+  }
+  // 4) 发信游标：只在游标会撞号时才往后挪（幂等；原 mailReseq 按钮每次点都 +1，这里不能照搬）
+  const mails = Array.isArray(S.mails) ? S.mails : [];
+  const claimed = Array.isArray(S.claimedMailIds) ? S.claimedMailIds : [];
+  let usedMax = 0;
+  mails.forEach(m => { usedMax = Math.max(usedMax, Number(m && m.id) || 0); });
+  claimed.forEach(id => { usedMax = Math.max(usedMax, Number(id) || 0); });
+  const cur = Number(S.mailSeq) || 0;
+  if (usedMax > 0 && cur <= usedMax) {
+    S.mailSeq = usedMax + 1;
+    dirty.add('mails');
+    done.push('发信游标 ' + cur + '→' + S.mailSeq);
+  }
+  return done;
+}
+
 $('#btnSave').onclick = () => {
   if (!S) return;
-  const synced = syncPartyLearned();
-  if (synced) toast('已同步 ' + synced + ' 张已学图纸到聚会记录');
+  const fixed = autoFixBeforeExport();
+  if (fixed.length) toast('导出前已自动补齐：' + fixed.join('、'));
   const v = validate();
   if (v.errs.length) {
     // 只有「称号时间记录为空」这一类时，可以直接修，不用让用户去改 JSON
