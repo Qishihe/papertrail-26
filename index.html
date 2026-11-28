@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.19</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.20</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -8219,9 +8219,27 @@ function doExport(kind){
     if (kind === 'v40') {
       // 4.0 来源用原始快照为底保真；官服/v14 来源做正向转换
       const out = (SRC_FMT === 'v4' && V4_RAW) ? toV4Smart(S, V4_RAW) : toV4(S);
-      // v3.19：导出 4.0 时清空背包与桌面。官服存档自带的道具/食物若摆在桌上，
-      // 4.0 游戏导入后会直接崩溃；背包一并清空，避免残留道具触发同类问题。
-      if (out && out.items) { out.items.bag = []; out.items.desk = []; }
+      // v3.20：导出 4.0 时，桌面与背包里的道具/食物先全部转入仓库 house，再清空桌面背包。
+      // 原因：自带的道具摆在桌上会让 4.0 游戏导入后崩溃；直接丢弃又会丢道具。
+      // 转仓库既能避免崩溃，又保证道具不丢失（重复 id 累加 count）。
+      if (out && out.items) {
+        const it = out.items;
+        const house = Array.isArray(it.house) ? it.house : [];
+        const moved = [].concat(
+          Array.isArray(it.bag)  ? it.bag  : [],
+          Array.isArray(it.desk) ? it.desk : []
+        );
+        moved.forEach(id => {
+          const n = Number(id);
+          if (!isFinite(n) || n <= 0) return; // -1 / 空槽位跳过
+          const hit = house.find(r => r && Number(r.item_id) === n);
+          if (hit) hit.count = (Number(hit.count) || 0) + 1;
+          else house.push({ item_id: n, count: 1 });
+        });
+        it.house = house;
+        it.bag = [];
+        it.desk = [];
+      }
       text = JSON.stringify(out, null, 2);
       label = '离线版 4.0'; suffix = '_4.0';
     } else {
@@ -8241,8 +8259,8 @@ function doExport(kind){
   const base = (FNAME || '存档').replace(/(_v14|_4\.0|改_[\dT:-]+)*\.json$/i, '').replace(/\.json$/i, '');
   const name = base + suffix + '_' + ts() + '.json';
   download(text, name);
-  if (kind === 'v40') toast('已按 4.0 规则清空背包与桌面，避免导入游戏后崩溃');
-  setStatus('已导出 ' + label + '：' + name + '（' + (text.length / 1024).toFixed(1) + ' KB）' + (kind === 'v40' ? '（背包/桌面已清空）' : ''), 'ok');
+  if (kind === 'v40') toast('背包/桌面道具已转入仓库，避免 4.0 导入崩溃且不丢道具');
+  setStatus('已导出 ' + label + '：' + name + '（' + (text.length / 1024).toFixed(1) + ' KB）' + (kind === 'v40' ? '（背包/桌面道具已转入仓库）' : ''), 'ok');
   clearDraft(); refreshDraftBtn();
   toast('已导出 ' + label + '：' + name);
 }
