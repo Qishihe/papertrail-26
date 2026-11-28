@@ -826,40 +826,22 @@ table.kvf th{background:#f5f0de}
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 
-
-/* 格式转换弹窗 */
-#convertDlg{position:fixed;inset:0;background:rgba(30,40,34,.34);display:none;align-items:center;
-  justify-content:center;z-index:131;padding:22px}
-#convertDlg.on{display:flex}
-#convertDlg .cv-box{width:min(620px,95vw);max-height:88vh;background:var(--panel);border-radius:16px;
-  box-shadow:0 24px 70px rgba(20,30,24,.3);display:flex;flex-direction:column;overflow:hidden}
-#convertDlg .cv-h{padding:16px 20px;border-bottom:1px solid var(--line)}
-#convertDlg .cv-h h3{margin:0 0 4px;font-size:16px}
-#convertDlg .cv-h .sub{color:var(--ink3);font-size:12.5px;line-height:1.6}
-#convertDlg .cv-body{overflow:auto;padding:14px 20px;line-height:1.7;font-size:13px}
-#convertDlg .cv-opt{display:block;border:1.5px solid var(--line);border-radius:10px;padding:11px 13px;margin:8px 0;cursor:pointer}
-#convertDlg .cv-opt:hover{border-color:var(--accent,#6b9b6b)}
-#convertDlg .cv-opt.on{border-color:var(--accent,#6b9b6b);background:rgba(107,155,107,.08)}
-#convertDlg .cv-opt b{font-size:13.5px}
-#convertDlg .cv-opt .d{color:var(--ink3);font-size:12px;margin-top:3px}
-#convertDlg .cv-note{background:#fff4e0;border-left:4px solid #e0a83c;padding:9px 12px;border-radius:6px;margin:10px 0;font-size:12.5px}
-#convertDlg .cv-f{display:flex;gap:10px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.16</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.17</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
     <button class="btn" id="btnOpen">打开存档</button>
-    <button class="btn" id="btnConvert" title="在官服/单机版明文与单机版4.0(v4)格式之间转换">格式转换</button>
     <button class="btn" id="btnMerge" disabled title="把另一份存档的收集/记录与仓库道具并进当前存档；同一 id 取更完整的版本，唯一道具数量锁1">合并存档</button>
     <button class="btn" id="btnPartExport" disabled title="按页签拆分存档，单独导出某一部分或勾选多个部分">部分导出</button>
     <button class="btn" id="btnPartMerge" disabled title="读取「部分导出」的片段，只合并勾选的部分">部分合并</button>
-    <button class="btn primary" id="btnSave" disabled>导出可导入存档</button>
+    <button class="btn" id="btnExportV4" disabled title="导出成离线版 4.0 格式（saveVersion:1 扁平结构），APK 4.0 可读取">导出4.0</button>
+    <button class="btn primary" id="btnSave" disabled title="导出成单机版 v14 可导入存档（官服/明文格式，含日版道具）">导出v14</button>
   </div>
 </header>
 
@@ -878,8 +860,6 @@ table.kvf th{background:#f5f0de}
 <div id="toast"></div>
 <div id="picker"></div>
 <div id="mergeDlg"></div>
-<div id="convertDlg"></div>
-<input type="file" id="convertFile" accept=".json,application/json" hidden>
 <div id="partDlg"></div>
 <input type="file" id="fileInput" accept=".json,application/json" hidden>
 <input type="file" id="mergeInput" accept=".json,application/json" hidden>
@@ -1013,13 +993,13 @@ function readSave(text){
   if (obj && obj.format === 'travelfrog-offline-save' && obj.data && obj.salt) {
     const plain = unseal(obj.data, obj.salt);
     if (obj.checksum && checksumOf(plain) !== obj.checksum) throw new Error('checksum 校验不通过，文件可能已损坏');
-    return { save: JSON.parse(plain), env: obj, encrypted: true };
+    return { save: JSON.parse(plain), env: obj, encrypted: true, kind: 'plain' };
   }
-  if (obj && obj.role) return { save: obj, env: null, encrypted: false };
-  // v4（单机版 4.0）：扁平 saveVersion:1 结构。自动转成官服明文供查看/编辑，
-  // 原始 v4 留在 __v4Extra.__v4Full，导出回 v4 时用「格式转换」。
-  if (obj && obj.saveVersion !== undefined && typeof toV4 === 'function' && typeof fromV4 === 'function') {
-    return { save: fromV4(obj), env: null, encrypted: false, fromV4: true };
+  if (obj && obj.role) return { save: obj, env: null, encrypted: false, kind: 'plain' };
+  // 离线版 4.0：扁平 saveVersion:1 结构。打开时转官服明文供编辑，原始 v4 留快照，
+  // 导出 4.0 时以快照为底保真（避免往返丢字段）。与 v14 不互通。
+  if (obj && obj.saveVersion !== undefined && typeof fromV4 === 'function') {
+    return { save: fromV4(obj), env: null, encrypted: false, kind: 'v4', v4raw: obj };
   }
   throw new Error('认不出这个文件：既不是加密存档，里面也没有 role 字段');
 }
@@ -1911,11 +1891,13 @@ function openText(text, name, size){
   }
   S = r.save; ENV = r.env; ENCRYPTED = r.encrypted; FNAME = name; FSIZE = size || text.length;
   ORIGINAL = text;
-  FROM_V4 = !!r.fromV4;   // 来源是否为 v4（载入时已自动转官服明文，导出可用「格式转换」转回）
+  SRC_FMT = r.kind || 'plain';        // 来源格式系：plain(官服/v14) | v4(离线版4.0)
+  V4_RAW = r.v4raw || null;           // 4.0 原始明文快照，导出 4.0 时保真
   dirty.clear();
   clearDraft();   // 载入新存档：丢弃上一份的草稿，避免串档
   ITEM_Q = ''; ADD_CAT = '全部'; ADD_REGION = '中国'; HOUSE_REGION = '全部'; HOUSE_CAT = '全部';
   $('#btnSave').disabled = false;
+  $('#btnExportV4').disabled = false;
   $('#btnRevert').disabled = false;
   $('#btnMerge').disabled = false;
   $('#btnPartExport').disabled = false;
@@ -1924,16 +1906,16 @@ function openText(text, name, size){
     '<b title="' + esc(name) + '">' + esc(name) + '</b>' +
     '<span>·</span><span>' + (FSIZE / 1024).toFixed(1) + ' KB</span>' +
     '<span class="tag' + (ENCRYPTED ? '' : ' warn') + '">' + (ENCRYPTED ? '加密档' : '明文档') + '</span>' +
-    (FROM_V4 ? '<span class="tag warn">v4 来源·已转可编辑</span>' : '');
+    (SRC_FMT === 'v4' ? '<span class="tag warn">4.0 档·已转可编辑</span>' : '<span class="tag">v14/官服系</span>');
   PAGE = 'money';
   OPEN_GROUP = GROUP_OF[PAGE] || 'home';   // 新存档：展开当前页所在分组
   render(true);   // 新存档：回顶部
   const warn = [];
   if (!ENCRYPTED) warn.push('明文');
   if ((S.role.achieves || []).length !== (S.role.achieves_time || []).length) warn.push('称号与时间条数不一致');
-  if (FROM_V4) {
-    setStatus('已载入 v4 存档并转为可编辑格式；要导出回 v4 请点顶部「格式转换」', 'warn');
-    toast('v4 存档已转为可编辑格式');
+  if (SRC_FMT === 'v4') {
+    setStatus('已载入 4.0 存档并转为可编辑格式；导出请用「导出4.0」（与 v14 不互通）', 'warn');
+    toast('4.0 存档已转为可编辑格式');
   } else {
     setStatus(warn.length ? ('已载入，注意：' + warn.join('、')) : '已载入', warn.length ? 'warn' : 'ok');
     toast('已载入存档');
@@ -1964,6 +1946,11 @@ $('#mergeInput').onchange = e => {
     const s2 = r.save;
     if (!s2 || !s2.role || (!Array.isArray(s2.collections) && !Array.isArray(s2.pictures))) {
       toast('这不像旅行青蛙存档（缺 role / collections / pictures）', 'err'); return;
+    }
+    // 格式隔离：v14/官服系不能合并 4.0 档（两种存档不互通，日版道具/字段不兼容）
+    const srcKind = r.kind || 'plain';
+    if (SRC_FMT === 'plain' && srcKind === 'v4') {
+      toast('格式不互通：当前是 v14/官服存档，不能合并 4.0 存档', 'err'); return;
     }
     if (s2 === S) { toast('这是同一份存档，无法合并', 'err'); return; }
     openMergeDlg(s2, f.name, mergePlan(s2));
@@ -8198,20 +8185,25 @@ function autoFixBeforeExport(){
   return done;
 }
 
-$('#btnSave').onclick = () => {
+/* 导出：v14（加密明文档） / v40（4.0 扁平档）两个独立入口 */
+function doExport(kind){
   if (!S) return;
+  // 格式隔离：4.0 来源与 v14 不互通，禁止导出 v14
+  if (kind === 'v14' && SRC_FMT === 'v4') {
+    setStatus('4.0 存档与 v14 不互通，请用「导出4.0」', 'err');
+    toast('4.0 存档不能导出为 v14（两种格式不互通）；请导出4.0', 'err'); return;
+  }
   const fixed = autoFixBeforeExport();
   if (fixed.length) toast('导出前已自动补齐：' + fixed.join('、'));
   const v = validate();
   if (v.errs.length) {
-    // 只有「称号时间记录为空」这一类时，可以直接修，不用让用户去改 JSON
     if (S.role && v.errs.every(e => e.indexOf('时间记录') >= 0)) {
       const n = (S.role.achieves || []).length;
       if (confirm('称号有 ' + n + ' 个，但一条时间记录都没有。\n\n' +
                   '游戏读这种档会直接失败（E7）。要自动补齐时间记录后继续导出吗？')) {
         fixAchievesTime();
         toast('已补齐称号时间记录（永久有效）');
-        $('#btnSave').click();
+        doExport(kind);
         return;
       }
     }
@@ -8222,29 +8214,36 @@ $('#btnSave').onclick = () => {
   if (v.warns.length) {
     if (!confirm('有 ' + v.warns.length + ' 处需要确认：\n\n· ' + v.warns.join('\n· ') + '\n\n仍然导出吗？')) return;
   }
-  let text, plain;
+  let text, label, suffix;
   try {
-    const r = writeSave();
-    text = r.text; plain = r.plain;
-    // 回读自检：封装完立刻解开，必须与明文逐字节相同
-    const o = JSON.parse(text);
-    const back = unseal(o.data, o.salt);
-    if (back !== plain) throw new Error('回读校验不一致（加解密有 bug，请勿使用这个文件）');
-    if (checksumOf(plain) !== o.checksum) throw new Error('checksum 自检不一致');
+    if (kind === 'v40') {
+      // 4.0 来源用原始快照为底保真；官服/v14 来源做正向转换
+      const out = (SRC_FMT === 'v4' && V4_RAW) ? toV4Smart(S, V4_RAW) : toV4(S);
+      text = JSON.stringify(out, null, 2);
+      label = '离线版 4.0'; suffix = '_4.0';
+    } else {
+      const r = writeSave();
+      text = r.text;
+      const o = JSON.parse(text);
+      const back = unseal(o.data, o.salt);
+      if (back !== r.plain) throw new Error('回读校验不一致（加解密有 bug，请勿使用这个文件）');
+      if (checksumOf(r.plain) !== o.checksum) throw new Error('checksum 自检不一致');
+      label = 'v14 单机版'; suffix = '_v14';
+    }
   } catch (err) {
-    setStatus('封装失败：' + err.message, 'err');
-    alert('封装失败：' + err.message);
+    setStatus('导出失败：' + err.message, 'err');
+    alert('导出失败：' + err.message);
     return;
   }
-  const base = (FNAME || '存档').replace(/\.json$/i, '');
-  const name = base + '_改_' + ts() + '.json';
+  const base = (FNAME || '存档').replace(/(_v14|_4\.0|改_[\dT:-]+)*\.json$/i, '').replace(/\.json$/i, '');
+  const name = base + suffix + '_' + ts() + '.json';
   download(text, name);
-  setStatus('已导出 ' + name + '（' + (text.length / 1024).toFixed(1) + ' KB）', 'ok');
-  clearDraft(); refreshDraftBtn();   // 改动已落盘到文件，草稿任务完成
-  toast('已导出：' + name);
-};
-
-/* 清草稿按钮 + 显示刷新 */
+  setStatus('已导出 ' + label + '：' + name + '（' + (text.length / 1024).toFixed(1) + ' KB）', 'ok');
+  clearDraft(); refreshDraftBtn();
+  toast('已导出 ' + label + '：' + name);
+}
+$('#btnSave').onclick = () => doExport('v14');
+$('#btnExportV4').onclick = () => doExport('v40');/* 清草稿按钮 + 显示刷新 */
 $('#btnClearDraft').onclick = () => {
   if (!confirm('删除本机保存的草稿？当前已打开的存档不受影响。')) return;
   clearDraft(); refreshDraftBtn();
@@ -8305,7 +8304,7 @@ document.addEventListener('keydown', e => {
 if (!restoreDraft()) renderEmpty();
 else {
   const d = draftInfo();
-  ['btnSave','btnRevert','btnMerge','btnPartExport','btnPartMerge'].forEach(id => {
+  ['btnSave','btnExportV4','btnRevert','btnMerge','btnPartExport','btnPartMerge'].forEach(id => {
     const el = $('#' + id); if (el) el.disabled = false;
   });
   $('#fileinfo').innerHTML =
@@ -8318,7 +8317,7 @@ else {
   toast('已自动恢复上次没导出的改动，确认后点「导出可导入存档」', 'warn');
 }
 </script>
-/* ===== CONVERT_V4_INJECTED ===== */
+/* ===== EXPORT_REDO_INJECTED v3.17 ===== */
 <script>
 /* ==================== 存档格式转换（v4 单机版 4.0 ↔ 官服/单机版明文） ====================
  * 官服/单机版明文 S：带 role 字段的 snake_case 结构（编辑器原生格式）
@@ -8640,77 +8639,33 @@ var OFF_SKELETON = {"version":0,"lastSaveTime":0,"role":{"name":"","isNamed":tru
 
 
 
-/* ===== 格式转换 UI ===== */
-function detectFmt(o){
-  if (!o || typeof o !== 'object') return 'unknown';
-  if (o.saveVersion !== undefined && (o.items || o.achieves !== undefined)) return 'v4';
-  if (o.role && typeof o.role === 'object') return 'official';
-  return 'unknown';
-}
-var FROM_V4 = false;   // 载入的源是否为 v4（已自动转成官服明文供编辑）
-let CV_DIR = '';   // 'to-v4' | 'to-official'
-
-function openConvertDlg(){
-  if (!S) { toast('请先打开存档', 'err'); return; }
-  const cur = detectFmt(S);
-  const curName = FROM_V4 ? '单机版 4.0（v4，已转可编辑）' :
-                  (cur === 'v4' ? '单机版 4.0（v4）格式' : (cur === 'official' ? '官服 / 单机版明文格式' : '未知格式'));
-  // 当前 S 恒为官服明文（v4 打开时已自动转好），默认方向：转成 v4
-  CV_DIR = 'to-v4';
-  const box = $('#convertDlg');
-  box.innerHTML =
-    '<div class="cv-box">' +
-      '<div class="cv-h"><h3>存档格式转换</h3>' +
-        '<div class="sub">当前存档：<b>' + esc(FNAME || '未命名') + '</b>（' + esc(curName) + '）<br>' +
-        '转换只改数据格式，收集内容尽量完整保留。转完即可继续编辑或导出。</div></div>' +
-      '<div class="cv-body">' +
-        '<p class="cv-note">单机版 4.0 用的是全新扁平格式（saveVersion:1），和官服/旧单机版的存档结构不同，游戏之间不能直接互认。这里做字段映射转换，结果直接导出下载，不影响当前存档。</p>' +
-        '<label class="cv-opt on" data-dir="to-v4">' +
-          '<b>官服 / 单机版明文 → 单机版 4.0（v4）</b>' +
-          '<div class="d">把当前编辑的存档转成 APK 4.0 能读取的格式。v4 独有字段（旅行图鉴、植物图鉴、许愿池等）按默认值补齐。</div></label>' +
-        '<div class="cv-note" style="background:#e9f3e2;border-left-color:#6b9b6b">' +
-          '<b>反向（v4 → 官服明文）已自动完成：</b>打开 v4 存档时会自动转成可编辑格式，直接点「导出可导入存档」即得到官服明文；' +
-          '若要保留 v4 原样另存，用上面的选项。</div>' +
-      '</div>' +
-      '<div class="cv-f">' +
-        '<button class="btn sm" id="cvCancel">取消</button>' +
-        '<button class="btn primary sm" id="cvOk">转换并导出 v4</button>' +
-      '</div>' +
-    '</div>';
-  box.classList.add('on');
-  document.getElementById('cvCancel').onclick = closeConvertDlg;
-  document.getElementById('cvOk').onclick = doConvert;
-}
-function closeConvertDlg(){
-  const b = $('#convertDlg'); b.classList.remove('on'); b.innerHTML = '';
-}
-function doConvert(){
-  if (!S || !CV_DIR) return;
-  // S 恒为官服明文（v4 打开时已自动转好）。转换结果直接下载，不替换 S ——
-  // 这样编辑器始终用官服结构渲染，不会因为塞进 v4 结构而崩溃。
-  let out, err = null, label = '';
-  try {
-    if (CV_DIR === 'to-v4') {
-      out = toV4(S);
-      label = '单机版 4.0（v4）';
+/* ----- 4.0 往返保真：以原始快照为底，只叠加改动过的字段 ----- */
+function _overlayDiff(dst, ref, cur){
+  for (const k of Object.keys(cur)) {
+    const rv = ref[k], cv = cur[k];
+    if (JSON.stringify(rv) === JSON.stringify(cv)) continue;
+    if (cv && typeof cv === 'object' && !Array.isArray(cv) &&
+        dst[k] && typeof dst[k] === 'object' && !Array.isArray(dst[k])) {
+      _overlayDiff(dst[k], (rv && typeof rv === 'object' && !Array.isArray(rv)) ? rv : {}, cv);
     } else {
-      // 反向：把 __v4Extra.__v4Full 里的原始 v4 导出（若有），否则从当前明文重建
-      const full = S.__v4Extra && S.__v4Extra.__v4Full;
-      out = (FROM_V4 && full) ? _clone(full) : toV4(S);
-      label = '单机版 4.0（v4）';
+      dst[k] = _clone(cv);
     }
-  } catch (e) { err = e.message; }
-  if (err) { toast('转换失败：' + err, 'err'); return; }
-  const suffix = '_v4';
-  const name = (FNAME || '存档').replace(/(_v4|_明文)+$/, '') + suffix + '.json';
-  const text = JSON.stringify(out, null, 2);
-  closeConvertDlg();
-  download(text, name);
-  setStatus('已导出 ' + label + ' 格式：' + name + '（' + (text.length / 1024).toFixed(1) + ' KB）', 'ok');
-  toast('已导出 v4 存档：' + name);
+  }
+  return dst;
 }
-$('#btnConvert').onclick = openConvertDlg;
-$('#convertDlg').addEventListener('click', e => { if (e.target === $('#convertDlg')) closeConvertDlg(); });
+function toV4Smart(S, base){
+  if (!base || base.saveVersion === undefined) return toV4(S);
+  const ref = fromV4(base);
+  const fullOut = toV4(S);
+  const refOut = toV4(ref);
+  const out = _clone(base);
+  _overlayDiff(out, refOut, fullOut);
+  return out;
+}
+
+/* ----- 导出重做：来源格式状态（声明在此，运行时 readSave/openText 使用） ----- */
+var SRC_FMT = 'plain';   // plain=官服/v14明文系 | v4=离线版4.0
+var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
 
 </script>
 </body>
