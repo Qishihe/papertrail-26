@@ -90,6 +90,28 @@ nav{
 .nav-sub{padding-left:12px;margin:1px 0 5px 15px;border-left:1px solid var(--line2)}
 .nav-sub[hidden]{display:none}
 .nav-sub .nav-item{padding:7px 9px;font-size:12.8px}
+/* 时间记录：左侧导航里的次级列表（分组头 + 竖线子项 + 右侧时间） */
+.nav-tmsep{font-size:11px;color:var(--ink3);padding:7px 9px 2px;letter-spacing:.4px}
+.nav-tmh{
+  display:flex;align-items:center;gap:6px;width:100%;padding:6px 9px;border-radius:7px;
+  color:var(--ink2);font-size:12.4px;font-weight:600;text-align:left;
+}
+.nav-tmh:hover{background:var(--line2)}
+.nav-tmh .g-ar{width:10px;flex:none;font-size:10px;opacity:.8}
+.nav-tmh .ic{width:16px;flex:none;text-align:center;font-size:12px}
+.nav-tmh .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-tmh .cnt{margin-left:auto;font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.nav-tmsub{margin:1px 0 4px 11px;padding-left:8px;border-left:1px solid var(--line2)}
+.nav-tmsub[hidden]{display:none}
+.nav-tme{
+  display:flex;align-items:center;gap:6px;width:100%;padding:5px 7px;border-radius:6px;
+  color:var(--ink2);font-size:11.8px;text-align:left;
+}
+.nav-tme:hover{background:var(--line2);color:var(--green)}
+.nav-tme .ic{width:13px;flex:none;text-align:center;font-size:10.5px}
+.nav-tme .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-tme .cnt{margin-left:auto;font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tm-flash{outline:2px solid var(--green);background:var(--greenL);border-radius:5px}
 /* 贺卡页：底图/贴纸缩略图 */
 .card-thumb,.card-tagimg{display:block;object-fit:contain;image-rendering:auto;flex:none}
 .card-thumb{width:46px;height:46px;border:1px solid var(--line);border-radius:6px;background:var(--line2)}
@@ -568,6 +590,7 @@ footer .m{margin-left:auto;font-variant-numeric:tabular-nums}
   .nav-sub{display:block;padding-left:12px;margin:1px 0 5px 15px;border-left:1px solid var(--line2)}
   .nav-sub[hidden]{display:none}
   .nav-sub .nav-item{padding:7px 9px;font-size:12.8px}
+  .nav-tme{font-size:12.5px;padding:7px 9px}
 
   #pane{padding:14px 12px 40px}
   .wrap{max-width:none}
@@ -1789,6 +1812,7 @@ const NAV_GROUPS = [
 const PAGES_BY_K = {}; PAGES.forEach(p => { PAGES_BY_K[p.k] = p; });
 const GROUP_OF = {};   NAV_GROUPS.forEach(g => g.items.forEach(k => { GROUP_OF[k] = g.k; }));
 let OPEN_GROUP = GROUP_OF[PAGE] || 'home';   // 当前展开的分组，'' 表示全部收起
+let OPEN_TMCAT = { '注册时间': true };   // 时间记录次级列表里展开的分类
 
 /* 全集 = 中国参考数据 ∪ 日本参考数据（两边 id 有重叠，用 Set 去重）
    实测：特产 66∪47 = 95，图鉴 64∪28 = 92，与补全后的存档条数一致。 */
@@ -1825,6 +1849,7 @@ function hitCnt(arr, set){
 
 /* 每个页签右侧的小计数（沿用原来的算法，抽成函数供分组导航复用） */
 function navCount(k){
+  if (k === 'time') return timeEntryList().length + ' 条';
   if (k === 'collection') return hitCnt(S.collections, FULL.coll) + '/' + FULL.nColl;
   if (k === 'flowerbook') {
     const have = (S.provVisit && S.provVisit.acquire) || [];
@@ -1871,6 +1896,64 @@ function navCount(k){
 }
 function navGroupHasCur(g){ return g.items.indexOf(PAGE) >= 0; }
 
+/* 左侧导航「时间记录」下的次级列表：分组头 + 每条时间的短时间与图标 */
+function timeNavHtml(){
+  const tl = timeEntryList();
+  const IC = {
+    '注册时间':'🗓', '手工台 · 祈愿物':'🎁', '手工台 · 纪念品':'🏅',
+    '旅行 / 访客':'🧳', '家具工坊':'🪑', '厨房':'🍳', '土地':'🌱',
+    '土地 · 到账':'🌱', '田地':'🍀', '花盆':'🌸', '回忆 · 照片':'🖼',
+    '回忆 · 见闻':'📖', '内部时钟（禁改）':'⏱'
+  };
+  const short = v => {
+    if (!(Number(v) > 0)) return '—';
+    const d = new Date(Number(v) * 1000), p2 = n => String(n).padStart(2, '0');
+    return p2(d.getMonth()+1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  };
+  const groups = [];
+  tl.forEach(it => {
+    let g = groups.find(x => x.n === it.g);
+    if (!g) { g = { n: it.g, items: [] }; groups.push(g); }
+    g.items.push(it);
+  });
+  return '<div class="nav-tmsep">时间条目 · 点击定位到字段</div>' + groups.map(g => {
+    const open = OPEN_TMCAT[g.n] === true;
+    const rows = g.items.map(it => {
+      const ico = it.ro ? '🔒' : (it.lv === 'major' ? '🔒' : (it.lv === 'safe' ? '◇' : '◆'));
+      return '<button class="nav-tme" data-tk="' + esc(it.k) + '" data-ti="' + esc(String(it.i)) +
+        '" data-tf="' + esc(it.f) + '" title="' + esc(it.f) + '">' +
+        '<span class="ic">' + ico + '</span><span class="lb">' + esc(it.n) + '</span>' +
+        '<span class="cnt">' + short(it.v) + '</span></button>';
+    }).join('');
+    return '<div class="nav-tmcat"><button class="nav-tmh" data-tmg="' + esc(g.n) + '">' +
+      '<span class="g-ar">' + (open ? '▾' : '▸') + '</span>' +
+      '<span class="ic">' + (IC[g.n] || '◈') + '</span>' +
+      '<span class="lb">' + esc(g.n) + '</span>' +
+      '<span class="cnt">' + g.items.length + '</span></button>' +
+      '<div class="nav-tmsub"' + (open ? '' : ' hidden') + '>' + rows + '</div></div>';
+  }).join('');
+}
+/* 点左侧时间条目：切到时间页，展开所在卡片，定位并高亮对应输入框 */
+function focusTimeEntry(kind, idx, field){
+  PAGE = 'time';
+  if (GROUP_OF[PAGE] && OPEN_GROUP !== GROUP_OF[PAGE]) OPEN_GROUP = GROUP_OF[PAGE];
+  render(true);
+  let el = pane.querySelector('input.tm-edit[data-kind="' + kind + '"][data-i="' + idx + '"][data-f="' + field + '"]');
+  if (!el) {
+    const codes = pane.querySelectorAll('code');
+    for (let i = 0; i < codes.length; i++) {
+      if (codes[i].textContent.trim() === field) { el = codes[i]; break; }
+    }
+  }
+  if (!el) return;
+  let d = el.closest('details');
+  while (d) { d.open = true; d = (d.parentElement ? d.parentElement.closest('details') : null); }
+  el.scrollIntoView({ block:'center', behavior:'smooth' });
+  el.classList.add('tm-flash');
+  setTimeout(function(){ el.classList.remove('tm-flash'); }, 1800);
+  if (!el.disabled && typeof el.focus === 'function') el.focus({ preventScroll:true });
+}
+
 function renderNav(){
   if (!S) { nav.innerHTML = ''; return; }
   const keepX = nav.scrollLeft;   // 手机上导航是横滑条，重渲染不能把用户滑回起点
@@ -1881,13 +1964,14 @@ function renderNav(){
       '" data-g="' + g.k + '" title="' + (open ? '收起' : '展开') + '：' + g.t + '">' +
       '<span class="g-ar">' + (open ? '▾' : '▸') + '</span>' +
       '<span class="ic">' + g.ic + '</span><span class="lb">' + g.t + '</span></button>';
-    const kids = g.items.map(k => {
+    let kids = g.items.map(k => {
       const p = PAGES_BY_K[k]; if (!p) return '';
       const cnt = navCount(k);
       return '<button class="nav-item' + (PAGE === k ? ' on' : '') + '" data-p="' + k + '">' +
         '<span class="ic">' + p.ic + '</span><span class="lb">' + p.t + '</span>' +
         (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + '</button>';
     }).join('');
+    if (g.k === 'timegrp') kids += timeNavHtml();
     return '<div class="nav-group' + (cur ? ' has-cur' : '') + '">' + head +
       '<div class="nav-sub"' + (open ? '' : ' hidden') + '>' + kids + '</div></div>';
   }).join('');
@@ -1906,12 +1990,23 @@ document.addEventListener('click', e => {
     document.body.classList.toggle('nav-open'); return;
   }
   if (e.target.id === 'navMask') { document.body.classList.remove('nav-open'); return; }
-  if (document.body.classList.contains('nav-open') && e.target.closest('#nav .nav-item')) {
+  if (document.body.classList.contains('nav-open') &&
+      (e.target.closest('#nav .nav-item') || e.target.closest('#nav .nav-tme'))) {
     document.body.classList.remove('nav-open');
   }
   if (e.target.classList && e.target.classList.contains('pedlg')) closePhotoEdit();
 });
 nav.addEventListener('click', e => {
+  const th = e.target.closest('.nav-tmh');
+  if (th) {   // 时间记录次级列表：展开 / 收起某个分类
+    const n = th.dataset.tmg;
+    OPEN_TMCAT[n] = !(OPEN_TMCAT[n] === true);
+    renderNav(); return;
+  }
+  const te = e.target.closest('.nav-tme');
+  if (te) {   // 点具体时间条目：跳到时间页并定位字段
+    focusTimeEntry(te.dataset.tk, te.dataset.ti, te.dataset.tf); return;
+  }
   const h = e.target.closest('.nav-gh');
   if (h) {   // 点分组头：展开 / 收起
     OPEN_GROUP = (OPEN_GROUP === h.dataset.g) ? '' : h.dataset.g;
@@ -4751,7 +4846,8 @@ function findOfficialCT(texts){
     accounts: Array.from(new Set(found.map(x => x.name).filter(Boolean)))
   };
 }
-function paneTime(){
+/* 时间记录的每一条：全局构建一次，供左侧导航的「时间记录」次级列表使用 */
+function timeEntryList(){
   const officialCT = Number(S.officialCreateTime) > 0 ? Number(S.officialCreateTime) : 0;
   const hc = S.handcraft || {};
   const wishes = (hc.wishs || []).map((x, i) => ({ x: x, i: i })).filter(o => o.x && typeof o.x === 'object');
@@ -4823,44 +4919,22 @@ function paneTime(){
    ['心情平复于', 'lastMoodRelief.at', (S.lastMoodRelief || {}).at],
    ['事件序号', 'eventSeq', S.eventSeq], ['邮件序号', 'mailSeq', S.mailSeq]]
     .forEach(a => tlAdd('内部时钟（禁改）', a[0], a[1], 'ro', '', a[2], 'major', true));
-  /* 分组图标：跟左侧导航的语义接近；子项图标按影响等级区分 */
-  const TM_GICON = {
-    '注册时间':'🗓', '手工台 · 祈愿物':'🎁', '手工台 · 纪念品':'🏅',
-    '旅行 / 访客':'🧳', '家具工坊':'🪑', '厨房':'🍳', '土地':'🌱',
-    '土地 · 到账':'🌱', '田地':'🍀', '花盆':'🌸', '回忆 · 照片':'🖼',
-    '回忆 · 见闻':'📖', '内部时钟（禁改）':'⏱'
-  };
-  const tmShort = v => {
-    if (!(Number(v) > 0)) return '— 未设置';
-    const d = new Date(Number(v) * 1000), p2 = n => String(n).padStart(2, '0');
-    return d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) +
-           ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
-  };
-  const tmGroups = [];
-  tl.forEach(it => {
-    let g = tmGroups.find(x => x.name === it.g);
-    if (!g) { g = { name: it.g, items: [] }; tmGroups.push(g); }
-    g.items.push(it);
-  });
-  const tlHtml = tmGroups.map(g => {
-    const rows = g.items.map(it => {
-      const ico = it.ro ? '🔒' : (it.lv === 'major' ? '🔒' : (it.lv === 'safe' ? '◇' : '◆'));
-      const edit = it.ro
-        ? '<div class="tm-edit">' + tmBadge('major') + tmAbs(it.v) + '</div>'
-        : '<div class="tm-edit">' + tmInput(it.k, it.i, it.v, it.f, it.lv) + '</div>';
-      return '<details class="tm-entry"><summary>' +
-        '<span class="ic">' + ico + '</span><span class="lb">' + esc(it.n) + '</span>' +
-        '<span class="tm-fld">' + esc(it.f) + '</span>' +
-        '<span class="cnt">' + tmShort(it.v) + '</span></summary>' + edit + '</details>';
-    }).join('');
-    return '<details class="tm-group"' + (g.name === '注册时间' ? ' open' : '') + '>' +
-      '<summary class="tm-gh"><span class="g-ar">▸</span>' +
-      '<span class="ic">' + (TM_GICON[g.name] || '◈') + '</span>' +
-      '<span class="lb">' + esc(g.name) + '</span>' +
-      '<span class="cnt">' + g.items.length + ' 条</span></summary>' +
-      '<div class="tm-sub">' + rows + '</div></details>';
-  }).join('');
+  return tl;
+}
 
+function paneTime(){
+  const officialCT = Number(S.officialCreateTime) > 0 ? Number(S.officialCreateTime) : 0;
+  const hc = S.handcraft || {};
+  const wishes = (hc.wishs || []).map((x, i) => ({ x: x, i: i })).filter(o => o.x && typeof o.x === 'object');
+  const stamps = (hc.stamps || []).map((x, i) => ({ x: x, i: i })).filter(o => o.x && typeof o.x === 'object');
+  const trip = S.trip || {}, visitor = S.visitor || {}, stats = S.stats || {};
+  const fur = S.furniture || {}, craft = fur.craft || {}, workFin = fur.workFinishedAt;
+  const lastRepair = fur.lastCraftRepair || {};
+  const kitchen = S.kitchen || {}, job = kitchen.job || {}, notice = kitchen.notice || {};
+  const garden = S.garden || {}, batch = garden.batch || {};
+  const fertVal = Number(garden.fertility) || 0;
+  const fertilityStars = Math.min(3, Math.max(0, Math.floor(fertVal + 1e-9)));
+  const WISH = ['三叶草', '笔记', '柳环', '礼品盒', '中国结', '路标'];
   const wishRows = wishes.map(o => {
     const x = o.x;
     return '<tr><td>#' + (x.u_id ?? '') + '</td><td>' + (x.id ?? '') + ' 号 ' + (WISH[Number(x.id) - 1] || '') +
@@ -4925,18 +4999,12 @@ function paneTime(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>时间记录</h1><span class="sub">存档里的时间，全部可见，按影响分级</span></div>' +
     '<p class="page-desc">每个字段都显示<b>具体时间</b>（本机时区）和 Unix 秒。改完即时写回内存，导出存档时落盘。' +
-      '点各卡片标题可展开/收起。「部分导出 / 合并」里这些字段归在时间记录一组，可单独带走。</p>' +
+      '点各卡片标题可展开/收起；左侧导航「时间记录」下可逐条定位。「部分导出 / 合并」里这些字段归在时间记录一组，可单独带走。</p>' +
     '<div class="tm-legend"><span>修改影响：</span>' +
       '<span><span class="imp safe">安全</span>纯记录，改了只影响显示</span>' +
       '<span><span class="imp minor">轻微</span>影响进度节奏，小幅调整一般无害</span>' +
       '<span><span class="imp major">重大·禁改</span>核心时钟，已锁定，只能看时间</span>' +
       '</div>' +
-    '<details class="card tm-root" open><summary><h2>时间记录 · 全部条目（下一级列表）</h2>' +
-      '<span class="fold-cnt">' + tl.length + ' 条</span>' +
-      '<span class="hint">每条时间都是「时间记录」的下一级，可直接改；重大字段只读</span></summary>' +
-      '<div class="fold-body"><div class="tm-nav">' + tlHtml + '</div>' +
-      '<p class="unit" style="margin:10px 0 0">下面是分组详情与说明（默认收起）。' +
-      '改这里或下面分组卡片里的任一输入框，写回的是同一份存档数据。</p></div></details>' +
 
     '<details class="card"><summary><h2>手工台 · 祈愿物</h2>' +
       '<span class="fold-cnt">' + wishes.length + ' 件</span>' +
