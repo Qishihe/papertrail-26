@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.1</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.2</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -2204,7 +2204,7 @@ function paneMoney(){
     '<p class="page-desc">三叶草是主货币，船票用于抽奖。数值上限 999,999,999（再大会超出游戏的安全整数运算区间）。</p>' +
 
     '<div class="card">' +
-      '<div class="card-h"><h2>注册时间</h2><span class="hint">年报「某年某月某日，小青蛙背上背包，开启了第一次旅行」用的就是它</span></div>' +
+      '<div class="card-h"><h2>注册时间</h2><span class="hint">改日期会同时写入年报首句使用的「首次出门」时间</span></div>' +
       '<div class="row"><label>注册日期</label><div class="ctl">' +
         '<input type="date" id="f_regdate" value="' + (regSec > 0 ? dateStr(regSec) : '') + '">' +
         '<button class="btn sm" data-regtoday="1">设为今天</button>' +
@@ -2214,6 +2214,9 @@ function paneMoney(){
         '<span>客户端 RoleModel.createTime <b>' + (regSec > 0 ? dateStr(regSec) : '（未设置→1970年）') + '</b></span>' +
         '<span>年报首句预览 <b>' + esc(regYearLine(regSec)) + '</b></span>' +
       '</div>' +
+      '<p class="unit" style="margin:8px 0 0;color:var(--amber,#a86b00)">注意：游戏年报首句实际读的是<b>「首次出门」时间（stats.firstDepartureAt）</b>，' +
+        '不是注册时间本身。上面的日期框和「同步为官服时间」按钮现在会两个字段一起改；' +
+        '若只动了时间页里的「首次出门」，年报首句会跟着变、这里不会。</p>' +
       '<div class="row" style="margin-top:10px"><label>官服注册时间</label><div class="ctl">' +
         (officialCT > 0
           ? '<span class="unit">抓到的官服账号注册日 <b>' + esc(dateStr(officialCT)) +
@@ -2223,7 +2226,7 @@ function paneMoney(){
         '<button class="btn sm" data-act="reg-import">从原始数据导入官服时间</button>' +
         '<input type="file" id="regRawFilesHome" multiple ' +
           'accept=".json,.jsonl,.txt,.bin" style="display:none">' +
-        '<span class="unit">支持 client.load_role.json、_全部消息.jsonl、s2c.bin（可多选）；官服时间单独保存，不自动改年报</span>' +
+        '<span class="unit">支持 client.load_role.json、_全部消息.jsonl、s2c.bin（可多选）；导入后点「同步为官服时间」才会改年报</span>' +
       '</div></div>' +
       '<p class="unit" style="margin:8px 0 0">抓取官服/米服时来自 <code>client.load_role.misc.create_time</code>，' +
         '写入存档顶层 <code>createTime</code>；游戏里再映射回 <code>misc.create_time</code>。' +
@@ -5144,13 +5147,13 @@ function paneTime(){
       '<span class="fold-cnt">' + (officialCT ? '官服已抓到' : '官服未抓到') + '</span></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
       row('官服注册时间', 'officialCreateTime', S, 'official-create', 'safe') +
-      row('单机版注册时间（年报首句）', 'createTime', S, 'create-time', 'safe') +
+      row('单机版注册时间', 'createTime', S, 'create-time', 'safe') +
       '</table>' +
       '<div class="row" style="margin-top:10px"><div class="ctl">' +
         (officialCT
           ? '<button class="btn sm" data-act="reg-sync">把单机版同步为官服时间</button>' +
             '<span class="unit" style="margin-left:8px">官服 ' + esc(dateStr(officialCT)) +
-            ' → 写入 createTime</span>'
+            ' → 同时写入 createTime 与年报首句</span>'
           : '<span class="unit">这份存档没有官服注册时间（<code>officialCreateTime</code>）：' +
             '可从抓取器留下的原始数据导入，不必重新抓包。</span>') +
         '<button class="btn sm" data-act="reg-import">从原始数据导入官服时间</button>' +
@@ -5159,8 +5162,9 @@ function paneTime(){
         '<span class="unit">支持 client.load_role.json、_全部消息.jsonl、s2c.bin（可多选）</span>' +
       '</div></div>' +
       '<p class="unit" style="margin:8px 0 0">抓取器把官服账号的真实注册日写到 <code>officialCreateTime</code>，' +
-      '单机版存档自己的注册日是 <code>createTime</code>（年报「某年某月某日，小青蛙背上背包…」读的就是它）。' +
-      '两者独立保存；想要年报显示官服那天，点上面的同步按钮。改完照常导出即可。</p></div></details>' +
+      '单机版存档自己的注册日是 <code>createTime</code>。<b>年报首句实际读的是下方「旅行 / 访客」里的「首次出门」</b>' +
+      '（<code>stats.firstDepartureAt</code>），不是 createTime；点上面的同步按钮会把这两处一起改成官服那天。' +
+      '也可以直接改「首次出门」这一行。改完照常导出即可。</p></div></details>' +
 
     '<details class="card" data-tc="旅行 / 访客"><summary><h2>旅行 / 访客</h2></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
@@ -5683,9 +5687,11 @@ function handleExtra(t){
     const sec = Math.floor(d.getTime() / 1000);
     if (!isFinite(sec)) return true;
     S.createTime = sec;
-    dirty.add('createTime'); updateMeter();
+    S.stats = S.stats || {};
+    S.stats.firstDepartureAt = sec;   // 年报首句真正读这个字段，跟注册时间一起改
+    dirty.add('createTime'); dirty.add('stats'); updateMeter();
     const el = $('#regSec'); if (el) el.textContent = String(sec);
-    toast('注册时间已设为 ' + dateStr(sec) + '（年报首句同步变化）');
+    toast('注册时间与年报首句都已设为 ' + dateStr(sec));
     return true;
   }
   /* 时间记录页：选"正在做的家具"——写全 craft 骨架，让 repairCraftState 认这是合法任务 */
@@ -7042,8 +7048,12 @@ function doAction(name, btn){
     const ct = Number(S.officialCreateTime) || 0;
     if (!(ct > 0)) { toast('这份存档没有官服注册时间，无法同步', 'err'); return; }
     S.createTime = ct;
-    dirty.add('createTime'); render();
-    toast('单机版注册时间已同步为官服：' + dateStr(ct));
+    // 年报首句真正读的是 stats.firstDepartureAt（见 offline-protocols.js annual_load），
+    // 只读 createTime 不改这里，年报会继续显示"首次出门"那天，看起来像没同步。
+    S.stats = S.stats || {};
+    S.stats.firstDepartureAt = ct;
+    dirty.add('createTime'); dirty.add('stats'); render();
+    toast('注册时间与年报首句都已同步为官服：' + dateStr(ct));
     return;
   }
   if (name === 'card-del') {
