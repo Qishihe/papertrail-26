@@ -38,6 +38,7 @@ header{
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:.2px}
 .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--green2);box-shadow:0 0 0 3px var(--greenL)}
 .brand small{font-weight:400;color:var(--ink3);font-size:12px;margin-left:2px}
+.app-ver{flex:none;margin-left:4px;padding:2px 7px;border-radius:999px;background:var(--greenL);color:var(--green);font-size:10.5px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
 .fileinfo{
   flex:1;min-width:0;display:flex;align-items:center;gap:7px;
   color:var(--ink3);font-size:12.5px;white-space:nowrap;overflow:hidden;
@@ -100,6 +101,7 @@ nav{
 .nav-tmh .g-ar{width:10px;flex:none;font-size:10px;opacity:.8}
 .nav-tmh .ic{width:16px;flex:none;text-align:center;font-size:12px}
 .nav-tmh .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-tmh.on{background:var(--greenL);color:var(--green)}
 .nav-tmh .cnt{margin-left:auto;font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
 .tm-flash{outline:2px solid var(--green);background:var(--greenL);border-radius:5px}
 /* 贺卡页：底图/贴纸缩略图 */
@@ -548,6 +550,7 @@ footer .m{margin-left:auto;font-variant-numeric:tabular-nums}
     justify-content:center;font-size:17px}
   .brand{order:1;font-size:14px}
   .brand small{display:none}
+  .app-ver{font-size:9.5px;padding:1px 5px;margin-left:3px}
   .fileinfo{order:2;flex:1;min-width:0;font-size:11px}
   .fileinfo b{max-width:42vw}
   .hdr-actions{order:3;flex:0 0 100%;display:flex;gap:6px;overflow-x:auto;
@@ -776,6 +779,7 @@ header{
   box-shadow:0 3px 12px rgba(70,110,90,.10);
 }
 .brand .dot{background:var(--green);box-shadow:0 0 0 4px rgba(103,166,112,.22)}
+.app-ver{background:#e5f1dc;color:#3f7a4c;border:1px solid #c9dfbd}
 .fileinfo .tag{background:#e5f1dc;color:#3f7a4c}
 /* 左侧导航：奶油纸 */
 nav{background:rgba(255,253,245,.94);border-right:1px solid #e5ddc7}
@@ -828,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v2.9</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -1889,6 +1893,28 @@ const NAV_GROUPS = [
 const PAGES_BY_K = {}; PAGES.forEach(p => { PAGES_BY_K[p.k] = p; });
 const GROUP_OF = {};   NAV_GROUPS.forEach(g => g.items.forEach(k => { GROUP_OF[k] = g.k; }));
 let OPEN_GROUP = GROUP_OF[PAGE] || 'home';   // 当前展开的分组，'' 表示全部收起
+/* 时间记录的每个分类做成独立页面：这里只登记页 key / 图标 / 对应的详情卡片标题。
+   不进 PAGES/NAV_GROUPS.items —— 它们不是普通二级页，而是「时间记录」组下的分类入口。 */
+const TIME_VIEWS = [
+  { k:'time-reg',    n:'注册时间',           ic:'🗓', card:'注册时间 · 官服 / 单机版' },
+  { k:'time-wish',   n:'手工台 · 祈愿物',     ic:'🎁', card:'手工台 · 祈愿物' },
+  { k:'time-stamp',  n:'手工台 · 纪念品',     ic:'🏅', card:'手工台 · 纪念品' },
+  { k:'time-trip',   n:'旅行 / 访客',         ic:'🧳', card:'旅行 / 访客' },
+  { k:'time-fur',    n:'家具工坊',           ic:'🪑', card:'家具工坊 · 制作时间' },
+  { k:'time-kitchen',n:'厨房',               ic:'🍳', card:'厨房 · 做菜时间' },
+  { k:'time-land',   n:'土地',               ic:'🌱', card:'土地 · 肥力等级' },
+  { k:'time-ledger', n:'土地 · 到账',         ic:'🌱', card:'土地 · 肥力等级' },
+  { k:'time-field',  n:'田地',               ic:'🍀', card:'田地 / 花盆' },
+  { k:'time-plant',  n:'花盆',               ic:'🌸', card:'田地 / 花盆' },
+  { k:'time-pic',    n:'回忆 · 照片',         ic:'🖼', card:'回忆 · 前 100 条' },
+  { k:'time-note',   n:'回忆 · 见闻',         ic:'📖', card:'回忆 · 前 100 条' },
+  { k:'time-clock',  n:'内部时钟（禁改）',     ic:'⏱', card:'其它内部时钟' }
+];
+const TIME_VIEW_BY_K = {}; TIME_VIEWS.forEach(v => {
+  TIME_VIEW_BY_K[v.k] = v;
+  GROUP_OF[v.k] = 'timegrp';
+  PAGES_BY_K[v.k] = { k:v.k, ic:v.ic, t:v.n };
+});
 
 /* 全集 = 中国参考数据 ∪ 日本参考数据（两边 id 有重叠，用 Set 去重）
    实测：特产 66∪47 = 95，图鉴 64∪28 = 92，与补全后的存档条数一致。 */
@@ -1970,7 +1996,7 @@ function navCount(k){
   if (k === 'cards') return (S.receivedCards || []).length + ' 张';
   return '';
 }
-function navGroupHasCur(g){ return g.items.indexOf(PAGE) >= 0; }
+function navGroupHasCur(g){ return g.items.indexOf(PAGE) >= 0 || (g.k === 'timegrp' && !!TIME_VIEW_BY_K[PAGE]); }
 
 /* 左侧导航「时间记录」下的次级列表：分组头 + 每条时间的短时间与图标 */
 function timeNavHtml(){
@@ -1987,33 +2013,22 @@ function timeNavHtml(){
     groups.find(g => g.n === it.g).c++;
   });
   return '<div class="nav-tmsep">时间记录 · 一级分类</div>' + groups.map(g =>
-    '<button class="nav-tmh" data-tmg="' + esc(g.n) + '" title="跳到时间页的「' + esc(g.n) + '」">' +
-      '<span class="g-ar">›</span><span class="ic">' + (IC[g.n] || '◈') + '</span>' +
-      '<span class="lb">' + esc(g.n) + '</span>' +
-      '<span class="cnt">' + g.c + '</span></button>'
+    (function(){
+      const v = TIME_VIEWS.find(x => x.n === g.n);
+      return '<button class="nav-tmh' + (v && PAGE === v.k ? ' on' : '') + '"' +
+        ' data-tmg="' + esc(g.n) + '" data-p="' + (v ? v.k : 'time') + '"' +
+        ' title="打开「' + esc(g.n) + '」独立页面">' +
+        '<span class="g-ar">›</span><span class="ic">' + (IC[g.n] || '◈') + '</span>' +
+        '<span class="lb">' + esc(g.n) + '</span>' +
+        '<span class="cnt">' + g.c + '</span></button>';
+    })()
   ).join('');
 }
 /* 点左侧时间分类：切到时间页，展开对应详情卡片并高亮 */
 function focusTimeGroup(name){
-  PAGE = 'time';
-  if (GROUP_OF[PAGE] && OPEN_GROUP !== GROUP_OF[PAGE]) OPEN_GROUP = GROUP_OF[PAGE];
-  render(true);
-  const ALIAS = {
-    '手工台 · 祈愿物':'祈愿物', '手工台 · 纪念品':'纪念品', '土地 · 到账':'土地',
-    '回忆 · 照片':'回忆', '回忆 · 见闻':'回忆', '内部时钟（禁改）':'其它内部时钟'
-  };
-  const key = ALIAS[name] || name;
-  const cards = pane.querySelectorAll('details.card');
-  let hit = null;
-  for (let i = 0; i < cards.length; i++) {
-    const s = cards[i].querySelector('summary');
-    if (s && s.textContent.indexOf(key) >= 0) { hit = cards[i]; break; }
-  }
-  if (!hit) return;
-  hit.open = true;
-  hit.scrollIntoView({ block:'start', behavior:'smooth' });
-  hit.classList.add('tm-flash');
-  setTimeout(function(){ hit.classList.remove('tm-flash'); }, 1800);
+  const v = TIME_VIEWS.find(x => x.n === name);
+  if (v) { PAGE = v.k; OPEN_GROUP = 'timegrp'; render(true); return; }
+  PAGE = 'time'; OPEN_GROUP = 'timegrp'; render(true);
 }
 
 function renderNav(){
@@ -2060,8 +2075,11 @@ document.addEventListener('click', e => {
 });
 nav.addEventListener('click', e => {
   const th = e.target.closest('.nav-tmh');
-  if (th) {   // 时间记录：点一级分类直接跳到对应详情卡片
-    focusTimeGroup(th.dataset.tmg); return;
+  if (th) {   // 时间记录：点一级分类跳到该分类的独立页面
+    const k = th.dataset.p || 'time';
+    PAGE = k;
+    if (GROUP_OF[PAGE] && OPEN_GROUP !== GROUP_OF[PAGE]) OPEN_GROUP = GROUP_OF[PAGE];
+    render(true); return;
   }
   const h = e.target.closest('.nav-gh');
   if (h) {   // 点分组头：展开 / 收起
@@ -2118,7 +2136,8 @@ function render(keepScroll){
   updateMeter();
   if (!S) { renderEmpty(); return; }
   const top = keepScroll ? 0 : pane.scrollTop;
-  const fn = ({ money: paneMoney, specialty: paneSpecialty,
+  const timeView = TIME_VIEW_BY_K[PAGE];
+  const fn = timeView ? function(){ return paneTimeView(timeView); } : ({ money: paneMoney, specialty: paneSpecialty,
                 items: paneItems, additems: paneAddItems, collection: paneCollection, flowerbook: paneFlowerBook,
                 furniture: paneFurniture, tumbler: paneTumbler, story: paneStory,
                 achieve: paneAchieve, raw: paneRaw,
@@ -5080,7 +5099,7 @@ function paneTime(){
       '<span><span class="imp major">重大·禁改</span>核心时钟，已锁定，只能看时间</span>' +
       '</div>' +
 
-    '<details class="card"><summary><h2>手工台 · 祈愿物</h2>' +
+    '<details class="card" data-tc="手工台 · 祈愿物"><summary><h2>手工台 · 祈愿物</h2>' +
       '<span class="fold-cnt">' + wishes.length + ' 件</span>' +
       '<span class="hint">做好的时间 / 盖章时间</span></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>序号</th><th>款式</th><th>完成度</th><th>做好的时间 make_time</th>' +
@@ -5088,12 +5107,12 @@ function paneTime(){
       '<p class="unit" style="margin:8px 0 0">原版 <code>handcraft.wishs[].make_time</code> 是「祈愿物做好」的时刻，' +
       '游戏拿它算留到下一次出门的先后；<code>stamp_time</code> 是后来盖印的时刻。</p></div></details>' +
 
-    '<details class="card"><summary><h2>手工台 · 纪念品（印章）</h2>' +
+    '<details class="card" data-tc="手工台 · 纪念品"><summary><h2>手工台 · 纪念品（印章）</h2>' +
       '<span class="fold-cnt">' + stamps.length + ' 枚</span>' +
       '<span class="hint">刻制时间 handcraft.stamps[].time</span></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>款式 id</th><th>印过几次</th><th>刻制时间</th></tr>' + stampRows + '</table></div></details>' +
 
-    '<details class="card"><summary><h2>注册时间 · 官服 / 单机版</h2>' +
+    '<details class="card" data-tc="注册时间"><summary><h2>注册时间 · 官服 / 单机版</h2>' +
       '<span class="fold-cnt">' + (officialCT ? '官服已抓到' : '官服未抓到') + '</span></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
       row('官服注册时间', 'officialCreateTime', S, 'official-create', 'safe') +
@@ -5115,7 +5134,7 @@ function paneTime(){
       '单机版存档自己的注册日是 <code>createTime</code>（年报「某年某月某日，小青蛙背上背包…」读的就是它）。' +
       '两者独立保存；想要年报显示官服那天，点上面的同步按钮。改完照常导出即可。</p></div></details>' +
 
-    '<details class="card"><summary><h2>旅行 / 访客</h2></summary><div class="fold-body">' +
+    '<details class="card" data-tc="旅行 / 访客"><summary><h2>旅行 / 访客</h2></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
       row('首次出门', 'firstDepartureAt', stats, 'first-departure', 'safe') +
       row('本次出发', 'departTime', trip, 'trip-time', 'minor') +
@@ -5127,7 +5146,7 @@ function paneTime(){
       row('上次离开', 'lastLeaveTime', visitor, 'visitor-time', 'safe') +
       '</table></div></details>' +
 
-    '<details class="card"><summary><h2>家具工坊 · 制作时间</h2>' +
+    '<details class="card" data-tc="家具工坊"><summary><h2>家具工坊 · 制作时间</h2>' +
       '<span class="hint">正在做的家具 craft</span></summary><div class="fold-body">' +
       '<div class="row"><label>正在做哪件家具</label><div class="ctl">' +
         '<select id="furPickCraft" class="wide">' +
@@ -5150,7 +5169,7 @@ function paneTime(){
       '完工时刻写在<b>顶层</b> <code>workFinishedAt</code>（不是 furniture 下）。' +
       '青蛙在家做家具时 <code>craft</code> 记开工 / 完工，出门写 <code>pausedAt</code>。</p></div></details>' +
 
-    '<details class="card"><summary><h2>厨房 · 做菜时间</h2>' +
+    '<details class="card" data-tc="厨房"><summary><h2>厨房 · 做菜时间</h2>' +
       '<span class="hint">正在做的料理 job</span></summary><div class="fold-body">' +
       '<div class="row"><label>做什么菜</label><div class="ctl">' +
         '<select id="dishPickCraft" class="wide">' +
@@ -5172,7 +5191,7 @@ function paneTime(){
       '客户端显示菜名读 <code>notice.item</code>（成品 Item id），之前只有提醒时间、没写 item，所以菜品空白。' +
       '<code>kitchen.cooked</code> 是做过哪些菜的清单（布尔），不是时间。</p></div></details>' +
 
-    '<details class="card"><summary><h2>土地 · 肥力等级 / 恢复时间</h2>' +
+    '<details class="card" data-tc="土地|土地 · 到账"><summary><h2>土地 · 肥力等级 / 恢复时间</h2>' +
       '<span class="fold-cnt" id="fertStars">' + fertilityStars + ' 星</span>' +
       '<span class="hint">堆肥箱 garden</span></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>值 / 时间</th></tr>' +
@@ -5189,19 +5208,19 @@ function paneTime(){
       '<table class="kvf m-table" style="margin-top:10px"><tr><th>#</th><th>到账时间</th><th>肥力量</th></tr>' + fertLedgerRows + '</table>' +
       '</div></details>' +
 
-    '<details class="card"><summary><h2>田地 / 花盆</h2>' +
+    '<details class="card" data-tc="田地|花盆"><summary><h2>田地 / 花盆</h2>' +
       '<span class="fold-cnt">' + ((S.clovers || []).length + ((S.garden || {}).plants || []).length) + ' 株</span>' +
       '</summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>#</th><th>长出来 grownAt</th><th>上次采摘 last_harvest</th></tr>' + cloverRows + '</table>' +
       '<table class="kvf m-table" style="margin-top:10px"><tr><th>#</th><th>上次打理 lastAt</th></tr>' + plantRows + '</table></div></details>' +
 
-    '<details class="card"><summary><h2>回忆 · 前 100 条</h2>' +
+    '<details class="card" data-tc="回忆 · 照片|回忆 · 见闻"><summary><h2>回忆 · 前 100 条</h2>' +
       '<span class="fold-cnt">' + ((S.pictures || []).length + (S.notes || []).length) + ' 条</span>' +
       '<span class="hint">完整编辑仍在「相册」「见闻」页</span></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>照片</th><th>拍摄时间</th></tr>' + picRows + '</table>' +
       '<table class="kvf m-table" style="margin-top:10px"><tr><th>见闻</th><th>获得时间</th></tr>' + noteRows + '</table></div></details>' +
 
-    '<details class="card"><summary><h2>其它内部时钟（禁改 · 只看时间）</h2>' +
+    '<details class="card" data-tc="内部时钟（禁改）"><summary><h2>其它内部时钟（禁改 · 只看时间）</h2>' +
       '<span class="hint">游戏/抓取器维护</span></summary><div class="fold-body">' +
       '<p class="unit">这些字段游戏自己读写，改动会导致存档时序错乱，已全部锁定。' +
       '这里保留它们的具体时间，方便排查问题——<b>只能看，不能改</b>。</p>' +
@@ -5228,6 +5247,30 @@ function paneTime(){
 }
 
 
+
+/* 时间分类独立页：从 paneTime() 的完整 HTML 里取出对应详情卡片，包成单独一页。
+   卡片的 data-act / data-kind 全部保留，写回逻辑与总览页一致；未命中则给空态提示。 */
+function paneTimeView(v){
+  const full = paneTime();
+  const blockRe = /<details class="card" data-tc="([^"]*)">[\s\S]*?<\/details>/g;
+  let cards = '', m;
+  while ((m = blockRe.exec(full))) {
+    if (m[1] === v.n || m[1].indexOf(v.n + '|') >= 0 || m[1].indexOf('|' + v.n) >= 0)
+      cards += m[0].replace('<details class="card"', '<details class="card" open');
+  }
+  const lm = full.match(/<div class="tm-legend">[\s\S]*?<\/div>/);
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>' + v.ic + ' ' + esc(v.n) + '</h1>' +
+      '<span class="sub">时间记录 · 独立页面</span></div>' +
+    '<p class="page-desc">这里只显示「<b>' + esc(v.n) + '</b>」这一类时间字段，' +
+      '写回的字段与「时间记录」总览页完全相同。改完照常导出即可。</p>' +
+    '<div class="row" style="margin:0 0 12px"><div class="ctl">' +
+      '<button class="btn sm" data-act="time-back">← 返回时间记录总览</button>' +
+      '<span class="unit">也可以在左侧导航切换到别的分类</span></div></div>' +
+    (lm ? lm[0] : '') +
+    (cards || '<div class="card"><p class="unit">这份存档在这个分类下没有记录。</p></div>') +
+  '</div>';
+}
 /* ==================== 页：节日趣闻 / 收到的贺卡（v14 顶层 receivedCards） ==================== */
 function cardKindName(k){ return k === 'spring' ? '春节' : '中秋'; }
 function cardImg(kind, type, id, cls){
@@ -6956,6 +6999,11 @@ function doAction(name, btn){
   }
   if (name === 'sl-clear') {
     delete S.selfLetter; dirty.add('selfLetter'); render(); toast('已清除待寄的信'); return;
+  }
+  if (name === 'time-back') {
+    PAGE = 'time';
+    if (GROUP_OF[PAGE] && OPEN_GROUP !== GROUP_OF[PAGE]) OPEN_GROUP = GROUP_OF[PAGE];
+    render(true); return;
   }
   if (name === 'reg-import') {
     const inp = document.getElementById('regRawFiles') || document.getElementById('regRawFilesHome');
