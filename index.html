@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.9</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.10</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -2320,7 +2320,7 @@ function paneSync(){
         '<button class="btn sm" data-act="annual-sync">同步年报（今年次数 + 去掉缺失提示）</button>' +
         '<input type="file" id="regRawFilesHome" multiple ' +
           'accept=".json,.jsonl,.txt,.bin" style="display:none">' +
-        '<span class="unit">支持 client.load_role.json、_全部消息.jsonl、s2c.bin（可多选）；导入后点「同步为官服时间」才会改年报</span>' +
+        '<span class="unit">请选抓取目录「协议/client.load_role.json」（也可 _全部消息.jsonl、s2c.bin，可多选）；<b>不要选名字带「原始数据_明文不可导入.json」的存档</b>，那个文件不含官服时间。导入后点「同步为官服时间」才会改年报</span>' +
       '</div></div>' +
       '<p class="unit" style="margin:8px 0 0">抓取官服/米服时来自 <code>client.load_role.misc.create_time</code>，' +
         '写入存档顶层 <code>createTime</code>；游戏里再映射回 <code>misc.create_time</code>。' +
@@ -5023,7 +5023,7 @@ function wsMessagesFromBuffer(buf){
   return out;
 }
 function findOfficialCT(texts){
-  const found = [];
+  const found = [], plainSaves = [];
   const consider = (v, name, src) => {
     v = Number(v);
     if (!(v > 1000000000 && v < 2000000000)) return;
@@ -5038,6 +5038,11 @@ function findOfficialCT(texts){
       return;
     }
     if (typeof o !== 'object') return;
+    // 识别「明文存档」：顶层有典型存档字段但没有官服 misc.create_time。
+    // 这类文件名字里常带「原始数据_明文不可导入」，用户容易误当成抓包原始数据。
+    if (o && o.role && o.pictures && o.stats && (o.createTime != null)) {
+      plainSaves.push(src);
+    }
     const misc = (o.misc && typeof o.misc === 'object') ? o.misc
                : ((o.data && o.data.misc && typeof o.data.misc === 'object') ? o.data.misc : null);
     const holder = (o.frog && typeof o.frog === 'object') ? o.frog
@@ -5066,14 +5071,15 @@ function findOfficialCT(texts){
       if (m) consider(m[1], '', src);
     });
   });
-  if (!found.length) return null;
+  if (!found.length) return { none: true, plainSaves: plainSaves.length };
   const myName = (S.role && S.role.name) || '';
   let hit = found.find(x => x.name && myName && x.name === myName);
   if (!hit) hit = found[0];
   return {
     ct: hit.ct, name: hit.name, src: hit.src,
     values: Array.from(new Set(found.map(x => x.ct))),
-    accounts: Array.from(new Set(found.map(x => x.name).filter(Boolean)))
+    accounts: Array.from(new Set(found.map(x => x.name).filter(Boolean))),
+    plainSaves: plainSaves.length
   };
 }
 /* 时间记录的每一条：全局构建一次，供左侧导航的「时间记录」次级列表使用 */
@@ -5267,7 +5273,7 @@ function paneTime(){
         '<button class="btn sm" data-act="annual-sync">同步年报（今年次数 + 去掉缺失提示）</button>' +
         '<input type="file" id="regRawFiles" multiple ' +
           'accept=".json,.jsonl,.txt,.bin" style="display:none">' +
-        '<span class="unit">支持 client.load_role.json、_全部消息.jsonl、s2c.bin（可多选）</span>' +
+        '<span class="unit">请选抓取目录「协议/client.load_role.json」（也可 _全部消息.jsonl、s2c.bin，可多选）；<b>不要选名字带「原始数据_明文不可导入.json」的存档</b>，那个文件不含官服时间</span>' +
       '</div></div>' +
       '<p class="unit" style="margin:8px 0 0">抓取器把官服账号的真实注册日写到 <code>officialCreateTime</code>，' +
       '单机版存档自己的注册日是 <code>createTime</code>。<b>年报首句实际读的是下方「旅行 / 访客」里的「首次出门」</b>' +
@@ -8076,7 +8082,14 @@ document.addEventListener('change', async function(e){
       else texts.push(await f.text());
     }
     const r = findOfficialCT(texts);
-    if (!r) { toast('这些原始数据里没找到官服注册时间 create_time', 'err'); return; }
+    if (!r || r.none) {
+      if (r && r.plainSaves) {
+        toast('你选的是「明文存档」文件（名字里带「原始数据_明文不可导入.json」），它里面没有官服注册时间 create_time。请改选抓取目录里「协议/client.load_role.json」这个文件', 'err');
+      } else {
+        toast('这些原始数据里没找到官服注册时间 create_time。请选抓取目录里的「协议/client.load_role.json」', 'err');
+      }
+      return;
+    }
     S.officialCreateTime = r.ct;
     dirty.add('officialCreateTime'); render();
     toast('已从原始数据读到官服注册时间：' + dateStr(r.ct) +
