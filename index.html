@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.4</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.5</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -3853,11 +3853,6 @@ function pcLabel(pc){
   if (!pc) return '';
   const t = (DATA.postcardTypes || {})[pc.t] || pc.t || '';
   return (pc.n || ('构图 ' + pc.id)) + (t ? ' · ' + t : '');
-}
-function albumPool(){
-  const list = ALBUM_WORLD === 'japan' ? (DATA.japanPostcards || []) : (DATA.postcards || []);
-  if (!ALBUM_TAB) return list;
-  return list.filter(x => (x.g || x.t || '') === ALBUM_TAB);
 }
 /* 分类下拉：按前缀合并成 4 大类，避免一次铺 221 个原始代码标签 */
 function albumCatHtml(){
