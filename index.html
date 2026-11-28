@@ -153,6 +153,16 @@ tr.tm-major td{background:rgba(192,38,38,.035)}
 input.tm-lock{opacity:.72;cursor:not-allowed;background:#f4f4f4}
 .tm-legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 14px;
   font-size:12px;color:var(--ink2);line-height:1.7}
+/* 时间记录：每一条时间都是「时间记录」的下一级列表项 */
+.tm-tree{list-style:none;margin:0;padding:0;border-top:1px dashed var(--line2)}
+.tm-item{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 6px;
+  border-bottom:1px dashed var(--line2);line-height:1.6}
+.tm-item:hover{background:var(--line2)}
+.tm-item .tm-g{font-size:11px;color:var(--green);background:var(--greenL);
+  border-radius:6px;padding:1px 7px;white-space:nowrap;flex:none}
+.tm-item .tm-n{font-size:12.5px;color:var(--ink);min-width:132px;flex:none}
+.tm-item code{font-size:11px;color:var(--ink3)}
+.tm-item .tm-abs{display:block;width:100%;margin:0 0 0 4px}
 
 /* 表单行 */
 .row{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px dashed var(--line2)}
@@ -493,6 +503,9 @@ footer .m{margin-left:auto;font-variant-numeric:tabular-nums}
 
 /* ---------- 手机适配 ---------- */
 @media (max-width:720px){
+  /* 时间记录下一级列表：窄屏标题独占一行，避免输入框被挤 */
+  .tm-item .tm-n{min-width:0;width:100%}
+  .tm-item{gap:5px}
   /* 顶栏：汉堡 + 品牌 + 文件名一行；动作按钮第二行横滑 */
   header{height:auto;min-height:52px;flex-wrap:wrap;gap:7px 8px;padding:8px 10px 9px}
   .nav-toggle{display:inline-flex;order:0;flex:none;width:40px;height:36px;padding:0;
@@ -4578,7 +4591,7 @@ function kitchenDefaultDish(){
   const k = S.kitchen || {};
   if (k.job && Number(k.job.result) > 0) return Number(k.job.result);
   if (k.notice && Number(k.notice.item) > 0) return Number(k.notice.item);
-  return 0;   // 0 也是合法的商店食品 Item id（SHOP_FOODS[0]）
+  return 0;   // 0 也是合法的商店食品 Item id（SHOP_FOODS[0])
 }
 /* 可做的菜 = 所有食物类 Item（id 0–5 / 15–57 / 101–134），名字从 ITEM_MAP 取。
    offline-kitchen.js 的 SHOP_FOODS/FESTIVAL/RARE/ORDINARY/REGIONAL 都落在这个 id 段。 */
@@ -4633,6 +4646,87 @@ function tmInput(kind, idx, sec, field, lv){
     '" value="' + dtLocal(sec) + '" title="' + esc(field) + '">';
   return '<div>' + tmBadge(lv) + inp + tmAbs(sec) + '</div>';
 }
+/* ===== 从抓取器原始数据里读官服注册时间（纯前端，文件不上传） =====
+   支持：协议 JSON（client.load_role.json）、_全部消息.jsonl（会话标签<TAB>消息）、
+   s2c.bin（WebSocket 帧流）。只找 misc.create_time / create_time，范围限定 Unix 秒。 */
+function wsMessagesFromBuffer(buf){
+  const u8 = new Uint8Array(buf), out = [];
+  let i = 0, frag = [];
+  while (i + 2 <= u8.length) {
+    const b0 = u8[i++], b1 = u8[i++];
+    const fin = !!(b0 & 0x80), op = b0 & 0x0F, masked = !!(b1 & 0x80);
+    let ln = b1 & 0x7F;
+    if (ln === 126) { if (i + 2 > u8.length) break; ln = (u8[i] << 8) | u8[i+1]; i += 2; }
+    else if (ln === 127) {
+      if (i + 8 > u8.length) break;
+      let v = 0; for (let k = 0; k < 8; k++) v = v * 256 + u8[i+k];
+      i += 8; ln = v; if (!(ln >= 0) || ln > 64 * 1024 * 1024) break;
+    }
+    let mask = null;
+    if (masked) { if (i + 4 > u8.length) break; mask = [u8[i], u8[i+1], u8[i+2], u8[i+3]]; i += 4; }
+    if (i + ln > u8.length) break;
+    let data = u8.slice(i, i + ln); i += ln;
+    if (mask) data = data.map((c, k) => c ^ mask[k % 4]);
+    if (op === 8 || op === 9 || op === 10) continue;   // close/ping/pong
+    frag.push(new TextDecoder('utf-8').decode(data));
+    if (fin) { out.push(frag.join('')); frag = []; }
+  }
+  return out;
+}
+function findOfficialCT(texts){
+  const found = [];
+  const consider = (v, name, src) => {
+    v = Number(v);
+    if (!(v > 1000000000 && v < 2000000000)) return;
+    const nm = name && typeof name === 'string' ? name : '';
+    if (!found.some(x => x.ct === v && x.name === nm)) found.push({ ct: v, name: nm, src: src });
+  };
+  const walk = (o, depth, src) => {
+    if (!o || depth > 12) return;
+    if (Array.isArray(o)) { o.slice(0, 500).forEach(x => walk(x, depth + 1, src)); return; }
+    if (typeof o === 'string') {
+      if (o.charAt(0) === '{') { try { walk(JSON.parse(o), depth + 1, src); } catch (e) {} }
+      return;
+    }
+    if (typeof o !== 'object') return;
+    const misc = (o.misc && typeof o.misc === 'object') ? o.misc
+               : ((o.data && o.data.misc && typeof o.data.misc === 'object') ? o.data.misc : null);
+    const holder = (o.frog && typeof o.frog === 'object') ? o.frog
+                 : ((o.data && o.data.frog && typeof o.data.frog === 'object') ? o.data.frog
+                 : ((o.role && typeof o.role === 'object') ? o.role : null));
+    if (misc) consider(misc.create_time, (holder && holder.name) || misc.name, src);
+    else if (o.create_time != null) consider(o.create_time, (holder && holder.name) || ((o.misc || {}).name), src);
+    ['data', 'res', 'params', 'result', 'payload'].forEach(k => {
+      if (o[k]) walk(o[k], depth + 1, src);
+    });
+  };
+  texts.forEach((t, ti) => {
+    const src = '文件' + (ti + 1);
+    let parsed = null;
+    try { parsed = JSON.parse(t); } catch (e) {
+      String(t).split(/\r?\n/).forEach(line => {
+        const s = line.replace(/^\S+\t/, '');   // 抓包 jsonl 的「会话标签<TAB>」前缀
+        if (!s) return;
+        try { walk(JSON.parse(s), 0, src); } catch (e2) {}
+      });
+    }
+    if (parsed !== null) walk(parsed, 0, src);
+    // 兜底：协议嵌套太深或字段名被包在字符串里时，直接扫文本
+    String(t).replace(/\\"/g, '"').split('\n').forEach(line => {
+      const m = line.match(/"create_time"\s*:\s*"?(\d{10})"?/);
+      if (m) consider(m[1], '', src);
+    });
+  });
+  if (!found.length) return null;
+  const myName = (S.role && S.role.name) || '';
+  let hit = found.find(x => x.name && myName && x.name === myName);
+  if (!hit) hit = found[0];
+  return {
+    ct: hit.ct, name: hit.name, src: hit.src,
+    values: Array.from(new Set(found.map(x => x.ct))),
+    accounts: Array.from(new Set(found.map(x => x.name).filter(Boolean)))
+  };
+}
 function paneTime(){
   const officialCT = Number(S.officialCreateTime) > 0 ? Number(S.officialCreateTime) : 0;
   const hc = S.handcraft || {};
@@ -4645,7 +4739,70 @@ function paneTime(){
   const garden = S.garden || {}, batch = garden.batch || {};
   const fertVal = Number(garden.fertility) || 0;
   const fertilityStars = Math.min(3, Math.max(0, Math.floor(fertVal + 1e-9)));
-  const WISH = ['三叶草', '笔记', '柳环', '礼品盒', '果篮', '中国结', '路标'];
+  const WISH = ['三叶草', '笔记', '柳环', '礼品盒', '中国结', '路标'];
+  /* 下一级列表：每条时间一个条目，复用同一套 data-kind/data-i/data-f 写回 */
+  const tl = [];
+  const tlAdd = (g, n, f, k, i, v, lv, ro) =>
+    tl.push({ g:g, n:n, f:f, k:k, i:i, v:v, lv:lv || 'minor', ro:!!ro });
+  tlAdd('注册时间', '官服注册时间', 'officialCreateTime', 'official-create', '', S.officialCreateTime, 'safe');
+  tlAdd('注册时间', '单机版注册时间', 'createTime', 'create-time', '', S.createTime, 'safe');
+  wishes.forEach(o => {
+    const x = o.x;
+    tlAdd('手工台 · 祈愿物', '#' + (x.u_id ?? '') + ' ' + (WISH[Number(x.id) - 1] || (x.id + ' 号')),
+      'make_time', 'wish-make', o.i, x.make_time, 'minor');
+    tlAdd('手工台 · 祈愿物', '#' + (x.u_id ?? '') + ' 盖章', 'stamp_time', 'wish-stamp', o.i, x.stamp_time, 'minor');
+  });
+  stamps.forEach(o => tlAdd('手工台 · 纪念品', (o.x.id ?? '') + ' 号刻制', 'time', 'stamp-time', o.i, o.x.time, 'safe'));
+  [['首次出门', stats, 'firstDepartureAt', 'first-departure', 'safe'],
+   ['本次出发', trip, 'departTime', 'trip-time', 'minor'],
+   ['预计返程', trip, 'expectedReturnTime', 'trip-time', 'minor'],
+   ['备好便当', S, 'bagReadyAt', 'trip-top', 'major'],
+   ['选定出门', S, 'departPickedAt', 'trip-top', 'major'],
+   ['旅友到来', visitor, 'arriveTime', 'visitor-time', 'safe'],
+   ['旅友离开', visitor, 'leaveTime', 'visitor-time', 'safe'],
+   ['上次离开', visitor, 'lastLeaveTime', 'visitor-time', 'safe']]
+    .forEach(a => tlAdd('旅行 / 访客', a[0], a[2], a[3], '', a[1] ? a[1][a[2]] : 0, a[4]));
+  [['开工', 'startedAt', 'fur-craft', 'minor'], ['预计完工', 'finishAt', 'fur-craft', 'minor'],
+   ['暂停于', 'pausedAt', 'fur-craft', 'minor']].forEach(a =>
+    tlAdd('家具工坊', a[0], a[1], a[2], a[1], craft[a[1]], a[3]));
+  tlAdd('家具工坊', '上次完工', 'workFinishedAt', 'fur-work', '', S.workFinishedAt, 'safe');
+  tlAdd('家具工坊', '上次修复', 'at', 'fur-repair', 'at', lastRepair.at, 'safe');
+  [['下锅', 'startedAt', 'kitchen-job', 'minor'], ['出锅（完成）', 'endAt', 'kitchen-job', 'minor'],
+   ['暂停于', 'pausedAt', 'kitchen-job', 'minor']].forEach(a =>
+    tlAdd('厨房', a[0], a[1], a[2], a[1], job[a[1]], a[3]));
+  tlAdd('厨房', '成品提示', 'at', 'kitchen-notice', 'at', notice.at, 'safe');
+  tlAdd('土地', '自然恢复到点', 'nextNaturalAt', 'garden-time', 'nextNaturalAt', garden.nextNaturalAt, 'major');
+  tlAdd('土地', '堆肥循环起点', 'batchClock', 'garden-time', 'batchClock', garden.batchClock, 'major');
+  tlAdd('土地', '发酵批次完成', 'endAt', 'garden-batch', 'endAt', batch.endAt, 'major');
+  (garden.ledger || []).forEach((e, i) =>
+    tlAdd('土地 · 到账', '#' + (i + 1), 'at', 'garden-ledger', i, e.at, 'major'));
+  (S.clovers || []).forEach((c, i) => {
+    tlAdd('田地', '#' + (i + 1) + ' 长出来', 'grownAt', 'clover-grown', i, c.grownAt, 'safe');
+    tlAdd('田地', '#' + (i + 1) + ' 上次采摘', 'last_harvest', 'clover-harvest', i, c.last_harvest, 'safe');
+  });
+  ((S.garden || {}).plants || []).forEach((p, i) =>
+    tlAdd('花盆', '#' + (i + 1) + (p.seed ? ' · ' + plantName(p.seed) : ''),
+      'lastAt', 'plant-last', i, p.lastAt, 'safe'));
+  (S.pictures || []).slice(0, 100).forEach((p, i) =>
+    tlAdd('回忆 · 照片', '#' + (i + 1) + ' · ' + (p.pic_id || ''), 'time', 'pic-time', i, p.time, 'safe'));
+  (S.notes || []).slice(0, 100).forEach((n, i) =>
+    tlAdd('回忆 · 见闻', '#' + (i + 1) + ' · ' + (n.id ?? ''), 'timestamp', 'note-time', i, n.timestamp, 'safe'));
+  [['上次存包', 'bagPackTime', S.bagPackTime], ['上次存档', 'lastSaveTime', S.lastSaveTime],
+   ['上次存档（毫秒）', 'lastSaveTimeMs', S.lastSaveTimeMs], ['休息到', 'trip.restUntil', trip.restUntil],
+   ['下次在家动作', 'nextHomeMotionAt', S.nextHomeMotionAt],
+   ['装饰自动轮换', 'decoration.autoRollAt', (S.decoration || {}).autoRollAt],
+   ['扭蛋开始', 'capsule.start', (S.capsule || {}).start],
+   ['扭蛋结束', 'capsule.end', (S.capsule || {}).end],
+   ['料理任务刷新', 'cooking.refreshTime', (S.cooking || {}).refreshTime],
+   ['天气下次轮换', 'weather.nextRollAt', (S.weather || {}).nextRollAt],
+   ['外省蛙下次来访', 'provVisit.nextAt', (S.provVisit || {}).nextAt],
+   ['心情平复于', 'lastMoodRelief.at', (S.lastMoodRelief || {}).at],
+   ['事件序号', 'eventSeq', S.eventSeq], ['邮件序号', 'mailSeq', S.mailSeq]]
+    .forEach(a => tlAdd('内部时钟（禁改）', a[0], a[1], 'ro', '', a[2], 'major', true));
+  const tlHtml = tl.map(it =>
+    '<li class="tm-item"><span class="tm-g">' + esc(it.g) + '</span>' +
+    '<span class="tm-n">' + esc(it.n) + '</span><code>' + esc(it.f) + '</code>' +
+    (it.ro ? tmBadge('major') + tmAbs(it.v) : tmInput(it.k, it.i, it.v, it.f, it.lv)) + '</li>').join('');
 
   const wishRows = wishes.map(o => {
     const x = o.x;
@@ -4717,8 +4874,14 @@ function paneTime(){
       '<span><span class="imp minor">轻微</span>影响进度节奏，小幅调整一般无害</span>' +
       '<span><span class="imp major">重大·禁改</span>核心时钟，已锁定，只能看时间</span>' +
       '</div>' +
+    '<details class="card tm-root" open><summary><h2>时间记录 · 全部条目（下一级列表）</h2>' +
+      '<span class="fold-cnt">' + tl.length + ' 条</span>' +
+      '<span class="hint">每条时间都是「时间记录」的下一级，可直接改；重大字段只读</span></summary>' +
+      '<div class="fold-body"><ul class="tm-tree">' + tlHtml + '</ul>' +
+      '<p class="unit" style="margin:10px 0 0">下面是分组详情与说明（默认收起）。' +
+      '改这里或下面分组卡片里的任一输入框，写回的是同一份存档数据。</p></div></details>' +
 
-    '<details class="card" open><summary><h2>手工台 · 祈愿物</h2>' +
+    '<details class="card"><summary><h2>手工台 · 祈愿物</h2>' +
       '<span class="fold-cnt">' + wishes.length + ' 件</span>' +
       '<span class="hint">做好的时间 / 盖章时间</span></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>序号</th><th>款式</th><th>完成度</th><th>做好的时间 make_time</th>' +
@@ -4731,7 +4894,7 @@ function paneTime(){
       '<span class="hint">刻制时间 handcraft.stamps[].time</span></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>款式 id</th><th>印过几次</th><th>刻制时间</th></tr>' + stampRows + '</table></div></details>' +
 
-    '<details class="card" open><summary><h2>注册时间 · 官服 / 单机版</h2>' +
+    '<details class="card"><summary><h2>注册时间 · 官服 / 单机版</h2>' +
       '<span class="fold-cnt">' + (officialCT ? '官服已抓到' : '官服未抓到') + '</span></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
       row('官服注册时间', 'officialCreateTime', S, 'official-create', 'safe') +
@@ -4743,7 +4906,11 @@ function paneTime(){
             '<span class="unit" style="margin-left:8px">官服 ' + esc(dateStr(officialCT)) +
             ' → 写入 createTime</span>'
           : '<span class="unit">这份存档没有官服注册时间（<code>officialCreateTime</code>）：' +
-            '用抓取器抓官服账号后才会写入，届时这里会显示并可一键同步。</span>') +
+            '可从抓取器留下的原始数据导入，不必重新抓包。</span>') +
+        '<button class="btn sm" data-act="reg-import">从原始数据导入官服时间</button>' +
+        '<input type="file" id="regRawFiles" multiple ' +
+          'accept=".json,.jsonl,.txt,.bin" style="display:none">' +
+        '<span class="unit">支持 client.load_role.json、_全部消息.jsonl、s2c.bin（可多选）</span>' +
       '</div></div>' +
       '<p class="unit" style="margin:8px 0 0">抓取器把官服账号的真实注册日写到 <code>officialCreateTime</code>，' +
       '单机版存档自己的注册日是 <code>createTime</code>（年报「某年某月某日，小青蛙背上背包…」读的就是它）。' +
@@ -6589,6 +6756,11 @@ function doAction(name, btn){
   if (name === 'sl-clear') {
     delete S.selfLetter; dirty.add('selfLetter'); render(); toast('已清除待寄的信'); return;
   }
+  if (name === 'reg-import') {
+    const inp = document.getElementById('regRawFiles');
+    if (inp) inp.click(); else toast('找不到文件选择框', 'err');
+    return;
+  }
   if (name === 'reg-sync') {
     const ct = Number(S.officialCreateTime) || 0;
     if (!(ct > 0)) { toast('这份存档没有官服注册时间，无法同步', 'err'); return; }
@@ -7449,6 +7621,28 @@ render = function(keepScroll){
   bindFurniture();
   if (PAGE === 'items' && ITEM_Q) filterItemRows(ITEM_Q);
 };
+
+/* 注册时间：从抓取器原始数据文件里直接读官服 create_time（纯本地，不上传） */
+document.addEventListener('change', async function(e){
+  if (!e.target || e.target.id !== 'regRawFiles') return;
+  const files = Array.prototype.slice.call(e.target.files || []);
+  if (!files.length) return;
+  try {
+    const texts = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (/\.bin$/i.test(f.name)) texts.push(wsMessagesFromBuffer(await f.arrayBuffer()).join('\n'));
+      else texts.push(await f.text());
+    }
+    const r = findOfficialCT(texts);
+    if (!r) { toast('这些原始数据里没找到官服注册时间 create_time', 'err'); return; }
+    S.officialCreateTime = r.ct;
+    dirty.add('officialCreateTime'); render();
+    toast('已从原始数据读到官服注册时间：' + dateStr(r.ct) +
+      (r.values.length > 1 ? '（发现 ' + r.values.length + ' 个不同值，取首条，请核对）' : ''));
+  } catch (err) { toast('读取原始数据失败：' + (err && err.message ? err.message : err), 'err'); }
+  e.target.value = '';
+});
 
 /* 键盘：Ctrl+S 导出 */
 document.addEventListener('keydown', e => {
