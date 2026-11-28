@@ -90,7 +90,7 @@ nav{
 .nav-sub{padding-left:12px;margin:1px 0 5px 15px;border-left:1px solid var(--line2)}
 .nav-sub[hidden]{display:none}
 .nav-sub .nav-item{padding:7px 9px;font-size:12.8px}
-/* 时间记录：左侧导航里的次级列表（分组头 + 竖线子项 + 右侧时间） */
+/* 时间记录：左侧导航里的一级分类标题（点标题跳到对应详情卡片） */
 .nav-tmsep{font-size:11px;color:var(--ink3);padding:7px 9px 2px;letter-spacing:.4px}
 .nav-tmh{
   display:flex;align-items:center;gap:6px;width:100%;padding:6px 9px;border-radius:7px;
@@ -101,16 +101,6 @@ nav{
 .nav-tmh .ic{width:16px;flex:none;text-align:center;font-size:12px}
 .nav-tmh .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nav-tmh .cnt{margin-left:auto;font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
-.nav-tmsub{margin:1px 0 4px 11px;padding-left:8px;border-left:1px solid var(--line2)}
-.nav-tmsub[hidden]{display:none}
-.nav-tme{
-  display:flex;align-items:center;gap:6px;width:100%;padding:5px 7px;border-radius:6px;
-  color:var(--ink2);font-size:11.8px;text-align:left;
-}
-.nav-tme:hover{background:var(--line2);color:var(--green)}
-.nav-tme .ic{width:13px;flex:none;text-align:center;font-size:10.5px}
-.nav-tme .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nav-tme .cnt{margin-left:auto;font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tm-flash{outline:2px solid var(--green);background:var(--greenL);border-radius:5px}
 /* 贺卡页：底图/贴纸缩略图 */
 .card-thumb,.card-tagimg{display:block;object-fit:contain;image-rendering:auto;flex:none}
@@ -590,7 +580,6 @@ footer .m{margin-left:auto;font-variant-numeric:tabular-nums}
   .nav-sub{display:block;padding-left:12px;margin:1px 0 5px 15px;border-left:1px solid var(--line2)}
   .nav-sub[hidden]{display:none}
   .nav-sub .nav-item{padding:7px 9px;font-size:12.8px}
-  .nav-tme{font-size:12.5px;padding:7px 9px}
 
   #pane{padding:14px 12px 40px}
   .wrap{max-width:none}
@@ -745,6 +734,94 @@ footer .m{margin-left:auto;font-variant-numeric:tabular-nums}
   .cell .cn{font-size:11px}
   header .btn{font-size:11.5px}
 }
+
+/* ===== 吉卜力风覆盖层：天空蓝 / 草木绿 / 奶油纸面 / 邮筒红 ===== */
+:root{
+  --bg:#f6f1e3; --panel:#fffdf5; --line:#e5ddc7; --line2:#f0e9d6;
+  --ink:#303d34; --ink2:#5b6a5d; --ink3:#8e957f;
+  --green:#4e8b5b; --green2:#67a670; --greenL:#e7f1df; --greenB:#b6d4a8;
+  --amber:#a97436; --red:#bf5846; --blue:#6097b7;
+  --shadow:0 2px 5px rgba(76,88,60,.05),0 12px 28px rgba(76,88,60,.09);
+}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Segoe UI",system-ui,-apple-system,sans-serif;
+  background:linear-gradient(180deg,#eef4e6 0%,#f6f1e3 26%,#f7f2e6 100%);
+}
+/* 云与草坡：纯 CSS 装饰，不拦点击 */
+body::before{
+  content:"";position:fixed;right:-30px;top:96px;width:300px;height:130px;
+  pointer-events:none;z-index:-1;opacity:.75;
+  background:
+    radial-gradient(circle at 28% 62%,rgba(255,255,255,.92) 0 21%,transparent 22%),
+    radial-gradient(circle at 50% 45%,rgba(255,255,255,.96) 0 27%,transparent 28%),
+    radial-gradient(circle at 72% 60%,rgba(255,255,255,.88) 0 20%,transparent 21%),
+    radial-gradient(ellipse 46% 24% at 50% 73%,rgba(255,255,255,.9) 0 62%,transparent 63%);
+  filter:drop-shadow(0 8px 12px rgba(96,151,183,.18));
+}
+body::after{
+  content:"";position:fixed;left:0;right:0;bottom:0;height:30px;
+  pointer-events:none;z-index:-1;opacity:.4;
+  background:
+    radial-gradient(ellipse 34px 26px at 6% 100%,#c8dcb0 0 60%,transparent 61%),
+    radial-gradient(ellipse 46px 34px at 20% 100%,#c2d8a8 0 60%,transparent 61%),
+    radial-gradient(ellipse 30px 22px at 34% 100%,#c8dcb0 0 60%,transparent 61%),
+    radial-gradient(ellipse 50px 30px at 62% 100%,#c2d8a8 0 60%,transparent 61%),
+    radial-gradient(ellipse 40px 28px at 84% 100%,#c8dcb0 0 60%,transparent 61%),
+    radial-gradient(ellipse 36px 24px at 97% 100%,#c2d8a8 0 60%,transparent 61%);
+}
+/* 顶栏：天空蓝过渡到草地绿 */
+header{
+  background:linear-gradient(180deg,#d6eaf4 0%,#eaf3e6 72%,#eef4e4 100%);
+  border-bottom:2px solid #b6d4a8;
+  box-shadow:0 3px 12px rgba(70,110,90,.10);
+}
+.brand .dot{background:var(--green);box-shadow:0 0 0 4px rgba(103,166,112,.22)}
+.fileinfo .tag{background:#e5f1dc;color:#3f7a4c}
+/* 左侧导航：奶油纸 */
+nav{background:rgba(255,253,245,.94);border-right:1px solid #e5ddc7}
+.nav-item,.nav-gh{border-radius:12px}
+.nav-item.on,.nav-gh.cur{background:var(--greenL);color:var(--green)}
+.nav-item:hover,.nav-gh:hover,.nav-tmh:hover{background:#f0ead8}
+.nav-tmh{border-radius:10px}
+.nav-tmh .lb{color:var(--ink2)}
+.nav-tmsep{color:#9aa38a}
+/* 卡片：奶油纸面 + 大圆角 + 柔和阴影 */
+.card{
+  background:#fffdf6;border:1px solid #e6dec8;border-radius:18px;
+  box-shadow:var(--shadow);
+}
+details.card>summary{border-radius:18px 18px 0 0}
+details.card>summary::before{color:var(--green)}
+details.card>summary .fold-cnt{background:#e5f1dc;color:#3f7a4c}
+/* 按钮：圆润；邮筒红只点关键动作 */
+.btn{
+  background:#fffdf6;border-color:#ded6bd;border-radius:11px;
+}
+.btn:hover{background:var(--greenL);border-color:var(--greenB);color:var(--ink)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 3px 0 #3d7349}
+.btn.primary:hover{background:var(--green2);border-color:var(--green2)}
+.btn.danger,.btn.sdel{color:var(--red);border-color:#e3c3b9}
+.btn.danger:hover,.btn.sdel:hover{background:#fbece7;border-color:var(--red)}
+/* 输入控件与表格：浅色纸面，弱化边框 */
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],select,textarea{
+  border-color:#ded6bd;background:#fffef9;border-radius:8px;
+}
+table th{background:#f5f0de;color:#5d6a58}
+table.kvf th{background:#f5f0de}
+/* 影响等级：暖红只用在「重大·禁改」 */
+.imp.safe{background:var(--greenL);color:var(--green)}
+.imp.minor{background:#fdf0d2;color:#9a6e2c}
+.imp.major{background:#fae5df;color:#a94735}
+/* 时间记录行内缩略图：小尺寸、圆角、吉卜力奶油底 */
+.tm-thumb{width:30px;height:30px;object-fit:contain;border-radius:7px;background:#fffdf6;
+  border:1px solid var(--line);flex:none;margin-right:7px;vertical-align:middle}
+.tm-craft-thumb{display:inline-flex;align-items:center;margin-left:8px}
+@media(max-width:720px){.tm-thumb{width:26px;height:26px;margin-right:5px}}
+/* 尊重减少动态效果 */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
 </style>
 </head>
 <body>
@@ -1812,7 +1889,6 @@ const NAV_GROUPS = [
 const PAGES_BY_K = {}; PAGES.forEach(p => { PAGES_BY_K[p.k] = p; });
 const GROUP_OF = {};   NAV_GROUPS.forEach(g => g.items.forEach(k => { GROUP_OF[k] = g.k; }));
 let OPEN_GROUP = GROUP_OF[PAGE] || 'home';   // 当前展开的分组，'' 表示全部收起
-let OPEN_TMCAT = { '注册时间': true };   // 时间记录次级列表里展开的分类
 
 /* 全集 = 中国参考数据 ∪ 日本参考数据（两边 id 有重叠，用 Set 去重）
    实测：特产 66∪47 = 95，图鉴 64∪28 = 92，与补全后的存档条数一致。 */
@@ -1905,53 +1981,39 @@ function timeNavHtml(){
     '土地 · 到账':'🌱', '田地':'🍀', '花盆':'🌸', '回忆 · 照片':'🖼',
     '回忆 · 见闻':'📖', '内部时钟（禁改）':'⏱'
   };
-  const short = v => {
-    if (!(Number(v) > 0)) return '—';
-    const d = new Date(Number(v) * 1000), p2 = n => String(n).padStart(2, '0');
-    return p2(d.getMonth()+1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
-  };
   const groups = [];
   tl.forEach(it => {
-    let g = groups.find(x => x.n === it.g);
-    if (!g) { g = { n: it.g, items: [] }; groups.push(g); }
-    g.items.push(it);
+    if (!groups.some(g => g.n === it.g)) groups.push({ n: it.g, c: 0 });
+    groups.find(g => g.n === it.g).c++;
   });
-  return '<div class="nav-tmsep">时间条目 · 点击定位到字段</div>' + groups.map(g => {
-    const open = OPEN_TMCAT[g.n] === true;
-    const rows = g.items.map(it => {
-      const ico = it.ro ? '🔒' : (it.lv === 'major' ? '🔒' : (it.lv === 'safe' ? '◇' : '◆'));
-      return '<button class="nav-tme" data-tk="' + esc(it.k) + '" data-ti="' + esc(String(it.i)) +
-        '" data-tf="' + esc(it.f) + '" title="' + esc(it.f) + '">' +
-        '<span class="ic">' + ico + '</span><span class="lb">' + esc(it.n) + '</span>' +
-        '<span class="cnt">' + short(it.v) + '</span></button>';
-    }).join('');
-    return '<div class="nav-tmcat"><button class="nav-tmh" data-tmg="' + esc(g.n) + '">' +
-      '<span class="g-ar">' + (open ? '▾' : '▸') + '</span>' +
-      '<span class="ic">' + (IC[g.n] || '◈') + '</span>' +
+  return '<div class="nav-tmsep">时间记录 · 一级分类</div>' + groups.map(g =>
+    '<button class="nav-tmh" data-tmg="' + esc(g.n) + '" title="跳到时间页的「' + esc(g.n) + '」">' +
+      '<span class="g-ar">›</span><span class="ic">' + (IC[g.n] || '◈') + '</span>' +
       '<span class="lb">' + esc(g.n) + '</span>' +
-      '<span class="cnt">' + g.items.length + '</span></button>' +
-      '<div class="nav-tmsub"' + (open ? '' : ' hidden') + '>' + rows + '</div></div>';
-  }).join('');
+      '<span class="cnt">' + g.c + '</span></button>'
+  ).join('');
 }
-/* 点左侧时间条目：切到时间页，展开所在卡片，定位并高亮对应输入框 */
-function focusTimeEntry(kind, idx, field){
+/* 点左侧时间分类：切到时间页，展开对应详情卡片并高亮 */
+function focusTimeGroup(name){
   PAGE = 'time';
   if (GROUP_OF[PAGE] && OPEN_GROUP !== GROUP_OF[PAGE]) OPEN_GROUP = GROUP_OF[PAGE];
   render(true);
-  let el = pane.querySelector('input.tm-edit[data-kind="' + kind + '"][data-i="' + idx + '"][data-f="' + field + '"]');
-  if (!el) {
-    const codes = pane.querySelectorAll('code');
-    for (let i = 0; i < codes.length; i++) {
-      if (codes[i].textContent.trim() === field) { el = codes[i]; break; }
-    }
+  const ALIAS = {
+    '手工台 · 祈愿物':'祈愿物', '手工台 · 纪念品':'纪念品', '土地 · 到账':'土地',
+    '回忆 · 照片':'回忆', '回忆 · 见闻':'回忆', '内部时钟（禁改）':'其它内部时钟'
+  };
+  const key = ALIAS[name] || name;
+  const cards = pane.querySelectorAll('details.card');
+  let hit = null;
+  for (let i = 0; i < cards.length; i++) {
+    const s = cards[i].querySelector('summary');
+    if (s && s.textContent.indexOf(key) >= 0) { hit = cards[i]; break; }
   }
-  if (!el) return;
-  let d = el.closest('details');
-  while (d) { d.open = true; d = (d.parentElement ? d.parentElement.closest('details') : null); }
-  el.scrollIntoView({ block:'center', behavior:'smooth' });
-  el.classList.add('tm-flash');
-  setTimeout(function(){ el.classList.remove('tm-flash'); }, 1800);
-  if (!el.disabled && typeof el.focus === 'function') el.focus({ preventScroll:true });
+  if (!hit) return;
+  hit.open = true;
+  hit.scrollIntoView({ block:'start', behavior:'smooth' });
+  hit.classList.add('tm-flash');
+  setTimeout(function(){ hit.classList.remove('tm-flash'); }, 1800);
 }
 
 function renderNav(){
@@ -1991,21 +2053,15 @@ document.addEventListener('click', e => {
   }
   if (e.target.id === 'navMask') { document.body.classList.remove('nav-open'); return; }
   if (document.body.classList.contains('nav-open') &&
-      (e.target.closest('#nav .nav-item') || e.target.closest('#nav .nav-tme'))) {
+      (e.target.closest('#nav .nav-item') || e.target.closest('#nav .nav-tmh'))) {
     document.body.classList.remove('nav-open');
   }
   if (e.target.classList && e.target.classList.contains('pedlg')) closePhotoEdit();
 });
 nav.addEventListener('click', e => {
   const th = e.target.closest('.nav-tmh');
-  if (th) {   // 时间记录次级列表：展开 / 收起某个分类
-    const n = th.dataset.tmg;
-    OPEN_TMCAT[n] = !(OPEN_TMCAT[n] === true);
-    renderNav(); return;
-  }
-  const te = e.target.closest('.nav-tme');
-  if (te) {   // 点具体时间条目：跳到时间页并定位字段
-    focusTimeEntry(te.dataset.tk, te.dataset.ti, te.dataset.tf); return;
+  if (th) {   // 时间记录：点一级分类直接跳到对应详情卡片
+    focusTimeGroup(th.dataset.tmg); return;
   }
   const h = e.target.closest('.nav-gh');
   if (h) {   // 点分组头：展开 / 收起
@@ -2123,6 +2179,7 @@ function paneMoney(){
   const r = S.role || {};
   const maxA = 999999999;
   const regSec = Number(S.createTime) || 0;
+  const officialCT = Number(S.officialCreateTime) || 0;
   return '<div class="wrap">' +
     '<div class="page-h"><h1>货币 / 身份</h1><span class="sub">改动即时写入内存，导出时才落盘</span></div>' +
     '<p class="page-desc">三叶草是主货币，船票用于抽奖。数值上限 999,999,999（再大会超出游戏的安全整数运算区间）。</p>' +
@@ -2138,6 +2195,17 @@ function paneMoney(){
         '<span>客户端 RoleModel.createTime <b>' + (regSec > 0 ? dateStr(regSec) : '（未设置→1970年）') + '</b></span>' +
         '<span>年报首句预览 <b>' + esc(regYearLine(regSec)) + '</b></span>' +
       '</div>' +
+      '<div class="row" style="margin-top:10px"><label>官服注册时间</label><div class="ctl">' +
+        (officialCT > 0
+          ? '<span class="unit">抓到的官服账号注册日 <b>' + esc(dateStr(officialCT)) +
+            '</b>（Unix 秒 ' + officialCT + '）</span>' +
+            '<button class="btn sm" data-act="reg-sync">把单机版同步为官服时间</button>'
+          : '<span class="unit">这份存档还没有官服注册时间（<code>officialCreateTime</code>）</span>') +
+        '<button class="btn sm" data-act="reg-import">从原始数据导入官服时间</button>' +
+        '<input type="file" id="regRawFilesHome" multiple ' +
+          'accept=".json,.jsonl,.txt,.bin" style="display:none">' +
+        '<span class="unit">支持 client.load_role.json、_全部消息.jsonl、s2c.bin（可多选）；官服时间单独保存，不自动改年报</span>' +
+      '</div></div>' +
       '<p class="unit" style="margin:8px 0 0">抓取官服/米服时来自 <code>client.load_role.misc.create_time</code>，' +
         '写入存档顶层 <code>createTime</code>；游戏里再映射回 <code>misc.create_time</code>。' +
         '年报文案「同行的 N 天里，感谢所有的相遇与陪伴」中的 N 由登录天数统计，不在这里改。</p>' +
@@ -2185,6 +2253,11 @@ function ico(kind, id, cls){
   const src = ICONS[kind + ':' + id];
   if (!src) return '<span class="ico ph' + (cls ? ' ' + cls : '') + '"></span>';
   return '<img class="ico' + (cls ? ' ' + cls : '') + '" src="' + src + '" alt="" draggable="false">';
+}
+/* 时间记录行内缩略图：有对应 ICONS 就显示，没有就返回空串（表格不空占位） */
+function tmThumb(kind, id, cls){
+  const src = ICONS[kind + ':' + id];
+  return src ? '<img class="tm-thumb' + (cls ? ' ' + cls : '') + '" src="' + src + '" alt="" draggable="false">' : '';
 }
 function iconSm(kind, id){
   const src = ICONS[kind + ':' + id];
@@ -4937,7 +5010,7 @@ function paneTime(){
   const WISH = ['三叶草', '笔记', '柳环', '礼品盒', '中国结', '路标'];
   const wishRows = wishes.map(o => {
     const x = o.x;
-    return '<tr><td>#' + (x.u_id ?? '') + '</td><td>' + (x.id ?? '') + ' 号 ' + (WISH[Number(x.id) - 1] || '') +
+    return '<tr><td>' + tmThumb('wish', x.id) + '#' + (x.u_id ?? '') + '</td><td>' + (x.id ?? '') + ' 号 ' + (WISH[Number(x.id) - 1] || '') +
       '</td><td>' + (x.state ?? '') + ' / 4</td>' +
       '<td>' + tmInput('wish-make', o.i, x.make_time, 'make_time', 'minor') + '</td>' +
       '<td>' + tmInput('wish-stamp', o.i, x.stamp_time, 'stamp_time', 'minor') + '</td>' +
@@ -4945,7 +5018,7 @@ function paneTime(){
   }).join('') || '<tr><td colspan="6" class="unit">没有手工祈愿物，去「祈愿物」页加一张</td></tr>';
 
   const stampRows = stamps.map(o =>
-    '<tr><td>' + (o.x.id ?? '') + '</td><td>' + (Number(o.x.state) || 0) + ' 次</td>' +
+    '<tr><td>' + tmThumb('stamp', o.x.id) + (o.x.id ?? '') + '</td><td>' + (Number(o.x.state) || 0) + ' 次</td>' +
     '<td>' + tmInput('stamp-time', o.i, o.x.time, 'time', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="3" class="unit">没有刻过印章</td></tr>';
 
@@ -4983,23 +5056,24 @@ function paneTime(){
     '</td><td>' + tmInput('clover-harvest', i, c.last_harvest, 'last_harvest', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="3" class="unit">田里没有三叶草</td></tr>';
   const plantRows = ((S.garden || {}).plants || []).map((p, i) =>
-    '<tr><td>#' + (i + 1) + (p.seed ? ' · ' + plantName(p.seed) : '') + '</td><td>' +
+    '<tr><td>' + tmThumb('flower', p.id) + '#' + (i + 1) +
+      (p.seed ? ' · ' + plantName(p.seed) : '') + '</td><td>' +
     tmInput('plant-last', i, p.lastAt, 'lastAt', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="2" class="unit">花盆里没有植物</td></tr>';
 
   const picRows = (S.pictures || []).slice(0, 100).map((p, i) =>
-    '<tr><td>#' + (i + 1) + ' · ' + esc(p.pic_id || '') + '</td><td>' +
+    '<tr><td>' + tmThumb('pc', p.pic_id) + '#' + (i + 1) + ' · ' + esc(p.pic_id || '') + '</td><td>' +
     tmInput('pic-time', i, p.time, 'time', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="2" class="unit">相册是空的</td></tr>';
   const noteRows = (S.notes || []).slice(0, 100).map((n, i) =>
-    '<tr><td>#' + (i + 1) + ' · ' + esc(n.id ?? '') + '</td><td>' +
+    '<tr><td>' + tmThumb('note', n.id) + '#' + (i + 1) + ' · ' + esc(n.id ?? '') + '</td><td>' +
     tmInput('note-time', i, n.timestamp, 'timestamp', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="2" class="unit">没有见闻记录</td></tr>';
 
   return '<div class="wrap">' +
     '<div class="page-h"><h1>时间记录</h1><span class="sub">存档里的时间，全部可见，按影响分级</span></div>' +
     '<p class="page-desc">每个字段都显示<b>具体时间</b>（本机时区）和 Unix 秒。改完即时写回内存，导出存档时落盘。' +
-      '点各卡片标题可展开/收起；左侧导航「时间记录」下可逐条定位。「部分导出 / 合并」里这些字段归在时间记录一组，可单独带走。</p>' +
+      '点各卡片标题可展开/收起；左侧导航「时间记录」下点分类标题可直达对应卡片。「部分导出 / 合并」里这些字段归在时间记录一组，可单独带走。</p>' +
     '<div class="tm-legend"><span>修改影响：</span>' +
       '<span><span class="imp safe">安全</span>纯记录，改了只影响显示</span>' +
       '<span><span class="imp minor">轻微</span>影响进度节奏，小幅调整一般无害</span>' +
@@ -5062,6 +5136,7 @@ function paneTime(){
             (Number(craft.furnitureId) === Number(x.id) ? ' selected' : '') + '>' +
             esc(x.n) + ' #' + x.id + '</option>').join('') +
         '</select>' +
+        '<span class="tm-craft-thumb">' + tmThumb('fur', craft.furnitureId) + '</span>' +
         '<span class="unit">先选家具再改时间；选了会自动补齐图纸 / 工具 / 工序，游戏才会认这次制作</span>' +
       '</div></div>' +
       '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
@@ -5084,6 +5159,7 @@ function paneTime(){
             ((Number(job.result) === d.id) ? ' selected' : '') + '>' +
             esc(d.n) + ' #' + d.id + '</option>').join('') +
         '</select>' +
+        '<span class="tm-craft-thumb">' + tmThumb('it', job.result) + '</span>' +
         '<span class="unit">先选菜再改时间；成品 Item id 会写进 job.result 和 notice.item，游戏才显示菜名</span>' +
       '</div></div>' +
       '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
@@ -6882,7 +6958,7 @@ function doAction(name, btn){
     delete S.selfLetter; dirty.add('selfLetter'); render(); toast('已清除待寄的信'); return;
   }
   if (name === 'reg-import') {
-    const inp = document.getElementById('regRawFiles');
+    const inp = document.getElementById('regRawFiles') || document.getElementById('regRawFilesHome');
     if (inp) inp.click(); else toast('找不到文件选择框', 'err');
     return;
   }
@@ -7749,7 +7825,7 @@ render = function(keepScroll){
 
 /* 注册时间：从抓取器原始数据文件里直接读官服 create_time（纯本地，不上传） */
 document.addEventListener('change', async function(e){
-  if (!e.target || e.target.id !== 'regRawFiles') return;
+  if (!e.target || (e.target.id !== 'regRawFiles' && e.target.id !== 'regRawFilesHome')) return;
   const files = Array.prototype.slice.call(e.target.files || []);
   if (!files.length) return;
   try {
