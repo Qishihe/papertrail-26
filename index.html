@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.8</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.9</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -1890,6 +1890,7 @@ $('#mergeInput').onchange = e => {
 /* ==================== 导航 ==================== */
 const PAGES = [
   { k: 'money',      ic: '◈', t: '货币 / 身份' },
+  { k: 'sync',       ic: '◷', t: '时间同步 / 年报' },
   { k: 'collection', ic: '▦', t: '图鉴' },
   { k: 'flowerbook', ic: '❀', t: '省花图鉴' },
   { k: 'specialty',  ic: '✦', t: '特产' },
@@ -1925,7 +1926,7 @@ const PAGES = [
 /* 左侧分组：照游戏里「小屋 / 手作 / 图鉴 / 旅行 / 日常」的菜单逻辑归类。
    点分组头展开它的二级页；当前页所在分组用绿色标出，默认展开。 */
 const NAV_GROUPS = [
-  { k:'home',    ic:'⌂',  t:'小屋与庭院', items:['money','items','additems','furniture','tumbler','field','yard','desk','wish'] },
+  { k:'home',    ic:'⌂',  t:'小屋与庭院', items:['money','sync','items','additems','furniture','tumbler','field','yard','desk','wish'] },
   { k:'craft',   ic:'✎',  t:'手作与纪念', items:['stamp','drawing','achieve','touch'] },
   { k:'timegrp', ic:'◷',  t:'时间记录',   items:['time'] },
   { k:'collect', ic:'▦',  t:'图鉴与收藏', items:['collection','flowerbook','specialty','ency','note'] },
@@ -2180,7 +2181,7 @@ function render(keepScroll){
   if (!S) { renderEmpty(); return; }
   const top = keepScroll ? 0 : pane.scrollTop;
   const timeView = TIME_VIEW_BY_K[PAGE];
-  const fn = timeView ? function(){ return paneTimeView(timeView); } : ({ money: paneMoney, specialty: paneSpecialty,
+  const fn = timeView ? function(){ return paneTimeView(timeView); } : ({ money: paneMoney, sync: paneSync, specialty: paneSpecialty,
                 items: paneItems, additems: paneAddItems, collection: paneCollection, flowerbook: paneFlowerBook,
                 furniture: paneFurniture, tumbler: paneTumbler, story: paneStory,
                 achieve: paneAchieve, raw: paneRaw,
@@ -2258,7 +2259,10 @@ function annualPreview(){
   const stories = firsts('story', storyList.map(x => x.id));
   const pages = firsts('page', (S.party && S.party.pages) || []);
   const fd = Number(st.firstDepartureAt) || 0;
+  const regBase = Number(S.officialCreateTime) || Number(st.firstDepartureAt) || 0;
+  const daysSinceReg = regBase > 0 ? Math.max(1, Math.floor((now - regBase) / 86400)) : 0;
   const nm = (id) => { const x = storyList.find(o => Number(o.id) === Number(id)); return x ? (x.name || ('#' + id)) : String(id); };
+  const colNm = (id) => { const x = (DATA.collections || []).find(o => Number(o.id) === Number(id)); return x ? (x.n || x.name || ('#' + id)) : String(id); };
   const R = [];
   const row = (name, val, src, kind) => R.push('<tr><td>' + esc(name) + '</td><td>' + esc(String(val)) +
     '</td><td><code>' + esc(src) + '</code></td><td>' + esc(kind) + '</td></tr>');
@@ -2271,28 +2275,26 @@ function annualPreview(){
   row('家具', firsts('fur', fur).length, 'seenAt.fur / has_fur', '官服历史累计 · 保留');
   row('特产', firsts('spe', S.specialtys || []).length, 'seenAt.spe / specialtys', '官服历史累计 · 保留');
   row('纪念品', cols.length, 'seenAt.col / collections', '官服历史累计 · 保留');
-  row('第一个纪念品', cols.length ? cols[0] : '（无）', 'seenAt.col 最早', '官服历史累计 · 保留');
+  row('第一个纪念品', cols.length ? colNm(cols[0]) : '（无）', 'seenAt.col 最早', '官服历史累计 · 保留');
   row('绘本', stories.length, 'seenAt.story / storyBook.list', '官服历史累计 · 保留');
   row('第一个绘本', stories.length ? nm(stories[0]) : '（无）', 'seenAt.story 最早', '官服历史累计 · 保留');
   row('绘纸', pages.length, 'seenAt.page / party.pages', '官服历史累计 · 保留');
   row('第一位访客', pages.length ? Math.floor(Number(pages[0]) / 100) : '（无）', 'seenAt.page 最早', '官服历史累计 · 保留');
   row('三叶草', yr.clover || 0, 'stats.years.' + yk + '.clover', '本年 · 单机版记录');
   row('聚会', yr.parties || 0, 'stats.years.' + yk + '.parties', '本年 · 单机版记录');
-  row('同行天数', Math.max(1, (st.loginDates || []).filter(d => String(d).indexOf(y + '-') === 0).length), 'stats.loginDates[]', '本年 · 真实登录');
+  row('同行天数', daysSinceReg > 0 ? daysSinceReg : '（未设置）', 'officialCreateTime', '官服注册日起 · 自然天数');
   row('历史缺失提示', (Number(st.trackedFrom) || 0) > start ? '会显示' : '已去掉', 'stats.trackedFrom', '同步后去掉');
 
   return '<table class="kvf m-table"><tr><th>年报项目</th><th>当前值</th><th>数据来源</th><th>口径</th></tr>' +
     R.join('') + '</table>';
 }
 
-function paneMoney(){
-  const r = S.role || {};
-  const maxA = 999999999;
+function paneSync(){
   const regSec = Number(S.createTime) || 0;
   const officialCT = Number(S.officialCreateTime) || 0;
   return '<div class="wrap">' +
-    '<div class="page-h"><h1>货币 / 身份</h1><span class="sub">改动即时写入内存，导出时才落盘</span></div>' +
-    '<p class="page-desc">三叶草是主货币，船票用于抽奖。数值上限 999,999,999（再大会超出游戏的安全整数运算区间）。</p>' +
+    '<div class="page-h"><h1>时间同步 / 年报</h1><span class="sub">官服注册时间、年报统计与预览集中在这里</span></div>' +
+    '<p class="page-desc">同步注册时间、出行次数，并预览游戏年报会显示的各项。所有改动即时写入内存，导出时才落盘。</p>' +
 
     '<div class="card">' +
       '<div class="card-h"><h2>注册时间</h2><span class="hint">改日期会同时写入年报首句使用的「首次出门」时间</span></div>' +
@@ -2331,6 +2333,17 @@ function paneMoney(){
       '<p class="unit" style="margin:8px 0 0">「本年」项按真实时间戳统计；「官服历史累计 · 保留」是迁移来的旧物，' +
       '原始数据只有 ID、没有获得时间，按你的要求保留累计数字。改完点上面的「同步年报」可刷新出行次数。</p>' +
     '</div>' +
+    '</div>';
+}
+
+function paneMoney(){
+  const r = S.role || {};
+  const maxA = 999999999;
+  const regSec = Number(S.createTime) || 0;
+  const officialCT = Number(S.officialCreateTime) || 0;
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>货币 / 身份</h1><span class="sub">改动即时写入内存，导出时才落盘</span></div>' +
+    '<p class="page-desc">三叶草是主货币，船票用于抽奖。数值上限 999,999,999（再大会超出游戏的安全整数运算区间）。</p>' +
 
     '<div class="card">' +
       '<div class="card-h"><h2>基础</h2></div>' +
