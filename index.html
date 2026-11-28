@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.7</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.8</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -2238,6 +2238,53 @@ function numRow(label, id, val, hint, chips){
     '</div></div>';
 }
 
+/** 年报预览（2026-11-28）：按游戏 offline-progress.js annual() 的口径展示各项当前值。
+ *  ok=本年真实记录；sync=由同步按钮写入；keep=官服历史累计（无真实获得时间，保留累计数字）。 */
+function annualPreview(){
+  const y = new Date().getFullYear(), yk = String(y);
+  const start = Math.floor(new Date(y, 0, 1).getTime() / 1000);
+  const now = Math.floor(Date.now() / 1000);
+  const inYear = t => { t = Number(t) || 0; return t >= start && t <= now; };
+  const st = S.stats || {}, seen = st.seenAt || {}, yr = (st.years || {})[yk] || {};
+  const h = S.handcraft || {};
+  const pics = (Array.isArray(S.pictures) ? S.pictures : []).concat(Array.isArray(S.newPictures) ? S.newPictures : []);
+  const firsts = (kind, ids) => {
+    const m = seen[kind] || {};
+    return (ids || []).filter(id => inYear(m[id])).sort((a, b) => Number(m[a]) - Number(m[b]));
+  };
+  const storyList = (S.storyBook && S.storyBook.list) || [];
+  const fur = (S.furniture && S.furniture.has_fur) || [];
+  const cols = firsts('col', S.collections || []);
+  const stories = firsts('story', storyList.map(x => x.id));
+  const pages = firsts('page', (S.party && S.party.pages) || []);
+  const fd = Number(st.firstDepartureAt) || 0;
+  const nm = (id) => { const x = storyList.find(o => Number(o.id) === Number(id)); return x ? (x.name || ('#' + id)) : String(id); };
+  const R = [];
+  const row = (name, val, src, kind) => R.push('<tr><td>' + esc(name) + '</td><td>' + esc(String(val)) +
+    '</td><td><code>' + esc(src) + '</code></td><td>' + esc(kind) + '</td></tr>');
+  row('第一次旅行', fd > 0 ? dateStr(fd) : '（未设置）', 'stats.firstDepartureAt', '官服注册日 · 已同步');
+  row('出行次数', yr.trips || 0, 'stats.years.' + yk + '.trips', '本年 · 明信片估算');
+  row('明信片', pics.filter(p => inYear(p && p.time)).length, 'pictures[].time', '本年 · 真实时间');
+  row('日记', (S.notes || []).filter(n => inYear(n && n.timestamp)).length, 'notes[].timestamp', '本年 · 真实时间');
+  row('印章', (Array.isArray(h.stampLog) ? h.stampLog : []).filter(inYear).length, 'handcraft.stampLog[]', '本年 · 真实时间');
+  row('祈愿物', (h.wishs || []).filter(w => inYear(w && w.make_time)).length, 'handcraft.wishs[].make_time', '本年 · 真实时间');
+  row('家具', firsts('fur', fur).length, 'seenAt.fur / has_fur', '官服历史累计 · 保留');
+  row('特产', firsts('spe', S.specialtys || []).length, 'seenAt.spe / specialtys', '官服历史累计 · 保留');
+  row('纪念品', cols.length, 'seenAt.col / collections', '官服历史累计 · 保留');
+  row('第一个纪念品', cols.length ? cols[0] : '（无）', 'seenAt.col 最早', '官服历史累计 · 保留');
+  row('绘本', stories.length, 'seenAt.story / storyBook.list', '官服历史累计 · 保留');
+  row('第一个绘本', stories.length ? nm(stories[0]) : '（无）', 'seenAt.story 最早', '官服历史累计 · 保留');
+  row('绘纸', pages.length, 'seenAt.page / party.pages', '官服历史累计 · 保留');
+  row('第一位访客', pages.length ? Math.floor(Number(pages[0]) / 100) : '（无）', 'seenAt.page 最早', '官服历史累计 · 保留');
+  row('三叶草', yr.clover || 0, 'stats.years.' + yk + '.clover', '本年 · 单机版记录');
+  row('聚会', yr.parties || 0, 'stats.years.' + yk + '.parties', '本年 · 单机版记录');
+  row('同行天数', Math.max(1, (st.loginDates || []).filter(d => String(d).indexOf(y + '-') === 0).length), 'stats.loginDates[]', '本年 · 真实登录');
+  row('历史缺失提示', (Number(st.trackedFrom) || 0) > start ? '会显示' : '已去掉', 'stats.trackedFrom', '同步后去掉');
+
+  return '<table class="kvf m-table"><tr><th>年报项目</th><th>当前值</th><th>数据来源</th><th>口径</th></tr>' +
+    R.join('') + '</table>';
+}
+
 function paneMoney(){
   const r = S.role || {};
   const maxA = 999999999;
@@ -2276,6 +2323,13 @@ function paneMoney(){
       '<p class="unit" style="margin:8px 0 0">抓取官服/米服时来自 <code>client.load_role.misc.create_time</code>，' +
         '写入存档顶层 <code>createTime</code>；游戏里再映射回 <code>misc.create_time</code>。' +
         '年报文案「同行的 N 天里，感谢所有的相遇与陪伴」中的 N 由登录天数统计，不在这里改。</p>' +
+    '</div>' +
+
+    '<div class="card">' +
+      '<div class="card-h"><h2>年报预览</h2><span class="hint">' + new Date().getFullYear() + ' 年 · 游戏年报会显示的各项</span></div>' +
+      annualPreview() +
+      '<p class="unit" style="margin:8px 0 0">「本年」项按真实时间戳统计；「官服历史累计 · 保留」是迁移来的旧物，' +
+      '原始数据只有 ID、没有获得时间，按你的要求保留累计数字。改完点上面的「同步年报」可刷新出行次数。</p>' +
     '</div>' +
 
     '<div class="card">' +
