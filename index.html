@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v2.9</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.0</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -4251,6 +4251,33 @@ function partyBookCount(){
   return ((S.house || []).filter(r => Number(r.item_id) === id)
     .reduce((a, r) => a + (Number(r.count) || 0), 0));
 }
+/* 聚会图纸去重（2026-11-28）：offline-party.js 发图纸时只看 party.learned，
+   不看仓库里是不是已经有这张图纸。官服合并/手动加道具后，仓库有图纸但 learned
+   没写，聚会就会把"不倒翁图鉴"当新图纸再发一次。导出前按仓库实际拥有回填，只增不减。 */
+const PARTY_DRAWING_IDS = [10401, 10501, 10601, 10701];  // 不倒翁 / 堆肥箱 / 挂兜 / 花盆
+function syncPartyLearned(){
+  if (!S) return 0;
+  const owned = new Set();
+  (S.house || []).forEach(r => {
+    if (r && (Number(r.count) || 0) > 0 && PARTY_DRAWING_IDS.indexOf(Number(r.item_id)) >= 0)
+      owned.add(Number(r.item_id));
+  });
+  if (!owned.size) return 0;
+  const p = S.party || (S.party = {});
+  const learned = [];
+  (Array.isArray(p.learned) ? p.learned : []).forEach(x => {
+    const n = Number(x);
+    if (Number.isFinite(n) && learned.indexOf(n) < 0) learned.push(n);
+  });
+  let added = 0;
+  PARTY_DRAWING_IDS.forEach(id => {
+    if (owned.has(id) && learned.indexOf(id) < 0) { learned.push(id); added++; }
+  });
+  if (!added) return 0;
+  p.learned = learned;
+  dirty.add('party');
+  return added;
+}
 function guestName(g){
   const x = (DATA.partyGuests || []).find(v => v.i === Number(g));
   return x ? x.n : ('邻居 ' + g);
@@ -4347,7 +4374,8 @@ function paneDrawing(){
     '<div class="page-h"><h1>友情绘本</h1><span class="sub">收藏 ' + colls.size + ' / ' + allC.length +
       ' 件　·　页 ' + pages.size + ' / ' + allP.length + '</span></div>' +
     '<p class="page-desc">邻居来串门、留下邀请卡、一起去玩 —— 这套流程叫<b>友情绘本</b>。' +
-      '游戏里从<b>小仓库 → 友情绘本</b>进。收藏要在屋里摆出来才算，页面要凑齐才给。</p>' +
+      '游戏里从<b>小仓库 → 友情绘本</b>进。收藏要在屋里摆出来才算，页面要凑齐才给。' +
+      '导出时会自动把仓库里已有的庭院图纸补进「已学」，避免聚会重复发不倒翁图鉴。</p>' +
 
     '<div class="card"><div class="card-h"><h2>能不能用</h2>' +
       (bookN > 0 ? '<span class="hint">已拥有</span>' : '<span class="hint" style="color:var(--red)">没有本体</span>') +
@@ -7822,6 +7850,8 @@ function fixAchievesTime(){
 
 $('#btnSave').onclick = () => {
   if (!S) return;
+  const synced = syncPartyLearned();
+  if (synced) toast('已同步 ' + synced + ' 张已学图纸到聚会记录');
   const v = validate();
   if (v.errs.length) {
     // 只有「称号时间记录为空」这一类时，可以直接修，不用让用户去改 JSON
