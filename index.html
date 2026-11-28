@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.2</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.3</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -853,6 +853,7 @@ table.kvf th{background:#f5f0de}
 <footer>
   <div class="st"><span class="led" id="led"></span><span id="status">等待载入</span></div>
   <div class="m" id="meter"></div>
+  <button class="btn sm" id="btnClearDraft" style="display:none" title="删除本机自动保存的草稿">清草稿</button>
 </footer>
 
 <div id="toast"></div>
@@ -928,6 +929,47 @@ let ORIGINAL = null;   // 刚打开时的原文，用于「还原」
 let PAGE = 'money';
 let TASK_TAB = 'main';   // 任务页：main=伴蛙前行，plan=清单/计划
 const dirty = new Set();  // 改过的字段名（给人看的）
+
+/* ==================== 本地草稿（localStorage，仅存本机） ====================
+   改动即时存一份，切页/刷新/重开网址都能恢复；导出成功后自动清除。 */
+const DRAFT_KEY = 'travelfrog_editor_draft_v1';
+let _draftTimer = null;
+function saveDraft(){
+  if (!S) return;
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      ts: Date.now(), v: 1,
+      S, ENV, ORIGINAL, FNAME, FSIZE, ENCRYPTED, PAGE,
+      dirty: Array.from(dirty)
+    }));
+  } catch (e) { /* 存不下（隐私模式/超限）就静默，不影响编辑 */ }
+}
+function scheduleDraft(){
+  clearTimeout(_draftTimer);
+  _draftTimer = setTimeout(saveDraft, 250);
+}
+function clearDraft(){
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+}
+function draftInfo(){
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || !d.S) return null;
+    return d;
+  } catch (e) { return null; }
+}
+function restoreDraft(){
+  const d = draftInfo();
+  if (!d) return false;
+  S = d.S; ENV = d.ENV || null; ORIGINAL = d.ORIGINAL || null;
+  FNAME = d.FNAME || ''; FSIZE = d.FSIZE || 0; ENCRYPTED = !!d.ENCRYPTED;
+  PAGE = d.PAGE || 'money';
+  dirty.clear();
+  (d.dirty || []).forEach(k => dirty.add(k));
+  return true;
+}
 
 const $ = s => document.querySelector(s);
 const pane = $('#pane'), nav = $('#nav');
@@ -1793,6 +1835,7 @@ function openText(text, name, size){
   S = r.save; ENV = r.env; ENCRYPTED = r.encrypted; FNAME = name; FSIZE = size || text.length;
   ORIGINAL = text;
   dirty.clear();
+  clearDraft();   // 载入新存档：丢弃上一份的草稿，避免串档
   ITEM_Q = ''; ADD_CAT = '全部'; ADD_REGION = '中国'; HOUSE_REGION = '全部'; HOUSE_CAT = '全部';
   $('#btnSave').disabled = false;
   $('#btnRevert').disabled = false;
@@ -2156,6 +2199,7 @@ function render(keepScroll){
 function updateMeter(){
   const n = dirty.size;
   $('#meter').textContent = n ? ('已修改 ' + n + ' 类字段') : '';
+  scheduleDraft();
 }
 
 function renderEmpty(){
@@ -7900,13 +7944,26 @@ $('#btnSave').onclick = () => {
   const name = base + '_改_' + ts() + '.json';
   download(text, name);
   setStatus('已导出 ' + name + '（' + (text.length / 1024).toFixed(1) + ' KB）', 'ok');
+  clearDraft(); refreshDraftBtn();   // 改动已落盘到文件，草稿任务完成
   toast('已导出：' + name);
 };
+
+/* 清草稿按钮 + 显示刷新 */
+$('#btnClearDraft').onclick = () => {
+  if (!confirm('删除本机保存的草稿？当前已打开的存档不受影响。')) return;
+  clearDraft(); refreshDraftBtn();
+  toast('本地草稿已删除');
+};
+function refreshDraftBtn(){
+  const el = $('#btnClearDraft'); if (!el) return;
+  el.style.display = draftInfo() ? '' : 'none';
+}
 
 /* ==================== 载入后钩子 ==================== */
 const _render = render;
 render = function(keepScroll){
   _render(keepScroll);   // 透传参数：换页签/载档才回顶部，原地刷新保留滚动
+  refreshDraftBtn();
   bindFurniture();
   if (PAGE === 'items' && ITEM_Q) filterItemRows(ITEM_Q);
 };
@@ -7941,8 +7998,22 @@ document.addEventListener('keydown', e => {
   }
 });
 
-/* 启动 */
-renderEmpty();
+/* 启动：有草稿就自动恢复，否则空界面 */
+if (!restoreDraft()) renderEmpty();
+else {
+  const d = draftInfo();
+  ['btnSave','btnRevert','btnMerge','btnPartExport','btnPartMerge'].forEach(id => {
+    const el = $('#' + id); if (el) el.disabled = false;
+  });
+  $('#fileinfo').innerHTML =
+    '<b title="' + esc(FNAME) + '">' + esc(FNAME) + '</b>' +
+    '<span>·</span><span>本地草稿</span>' +
+    '<span class="tag' + (ENCRYPTED ? '' : ' warn') + '">' + (ENCRYPTED ? '加密档' : '明文档') + '</span>';
+  render(true);
+  const ago = d && d.ts ? Math.round((Date.now() - d.ts) / 60000) : 0;
+  setStatus('已恢复本地草稿（' + (ago < 1 ? '刚刚' : ago + ' 分钟前') + '修改）', 'warn');
+  toast('已自动恢复上次没导出的改动，确认后点「导出可导入存档」', 'warn');
+}
 </script>
 </body>
 </html>
