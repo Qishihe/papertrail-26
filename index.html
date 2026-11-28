@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.6</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.7</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -2268,7 +2268,7 @@ function paneMoney(){
             '<button class="btn sm" data-act="reg-sync">把单机版同步为官服时间</button>'
           : '<span class="unit">这份存档还没有官服注册时间（<code>officialCreateTime</code>）</span>') +
         '<button class="btn sm" data-act="reg-import">从原始数据导入官服时间</button>' +
-        '<button class="btn sm" data-act="annual-sync">同步年报（旅行次数 + 去掉缺失提示）</button>' +
+        '<button class="btn sm" data-act="annual-sync">同步年报（今年次数 + 去掉缺失提示）</button>' +
         '<input type="file" id="regRawFilesHome" multiple ' +
           'accept=".json,.jsonl,.txt,.bin" style="display:none">' +
         '<span class="unit">支持 client.load_role.json、_全部消息.jsonl、s2c.bin（可多选）；导入后点「同步为官服时间」才会改年报</span>' +
@@ -5197,7 +5197,7 @@ function paneTime(){
           : '<span class="unit">这份存档没有官服注册时间（<code>officialCreateTime</code>）：' +
             '可从抓取器留下的原始数据导入，不必重新抓包。</span>') +
         '<button class="btn sm" data-act="reg-import">从原始数据导入官服时间</button>' +
-        '<button class="btn sm" data-act="annual-sync">同步年报（旅行次数 + 去掉缺失提示）</button>' +
+        '<button class="btn sm" data-act="annual-sync">同步年报（今年次数 + 去掉缺失提示）</button>' +
         '<input type="file" id="regRawFiles" multiple ' +
           'accept=".json,.jsonl,.txt,.bin" style="display:none">' +
         '<span class="unit">支持 client.load_role.json、_全部消息.jsonl、s2c.bin（可多选）</span>' +
@@ -5721,21 +5721,26 @@ function todayOrdinal(){
 }
 /** 年报统计同步（2026-11-28 用户）：
  *  游戏侧 offline-progress.js annual() 的行为：
- *   - 旅行次数读 stats.years[当年].trips（今年计数），真实累计在 stats.trips；
+ *   - 旅行次数读 stats.years[当年].trips（今年计数），真实累计在 stats.trips（不能用累计当今年）；
+ *   - 明信片数 pic_num = pictures+newPictures 里 time 在今年的条数。
+ *  官服原始数据没有「今年出行次数」字段，只有明信片带时间戳；用户确认先用今年明信片数估算今年出行次数。
  *   - 「部分历史记录缺失」条件 partial = max(stats.trackedFrom, stats.yearsTrackedFrom) > 统计起点，
  *     把这两个记录起点清零，提示就不再插入。
  */
 function syncAnnualStats(){
   S.stats = S.stats || {};
-  const yk = String(new Date().getFullYear());
-  const realTrips = Number(S.stats.trips) || 0;
+  const y = new Date().getFullYear(), yk = String(y);
+  const start = Math.floor(new Date(y, 0, 1).getTime() / 1000);
+  const now = Math.floor(Date.now() / 1000);
+  const pics = (Array.isArray(S.pictures) ? S.pictures : []).concat(Array.isArray(S.newPictures) ? S.newPictures : []);
+  const thisYearPics = pics.filter(p => { const t = Number(p && p.time) || 0; return t >= start && t <= now; }).length;
   S.stats.trackedFrom = 0;
   S.stats.yearsTrackedFrom = 0;
   S.stats.years = S.stats.years || {};
   S.stats.years[yk] = S.stats.years[yk] || {};
-  S.stats.years[yk].trips = realTrips;
+  S.stats.years[yk].trips = thisYearPics;
   dirty.add('stats');
-  return { yk: yk, trips: realTrips };
+  return { yk: yk, trips: thisYearPics, total: Number(S.stats.trips) || 0 };
 }
 function handleExtra(t){
   if (!S) return false;
@@ -7113,14 +7118,14 @@ function doAction(name, btn){
     S.stats.firstDepartureAt = ct;
     const a = syncAnnualStats();
     dirty.add('createTime'); dirty.add('stats'); render();
-    toast('注册时间/年报首句已同步为官服 ' + dateStr(ct) + '；旅行次数 ' + a.trips + ' 次，缺失提示已去除');
+    toast('注册时间/年报首句已同步为官服 ' + dateStr(ct) + '；今年次数按明信片估算 ' + a.trips + ' 次，缺失提示已去除');
     return;
   }
   if (name === 'annual-sync') {
     if (!S) return;
     const a = syncAnnualStats();
     render();
-    toast('年报已同步：' + a.yk + ' 年旅行次数 ' + a.trips + ' 次；「历史记录缺失」提示已去除');
+    toast('年报已同步：' + a.yk + ' 年出行按明信片估算 ' + a.trips + ' 次（累计 ' + a.total + '）；「历史记录缺失」提示已去除');
     return;
   }
   if (name === 'card-del') {
