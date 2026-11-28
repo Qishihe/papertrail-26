@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.10</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.11</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -1048,7 +1048,7 @@ const MERGE_OBJ_ARRAYS = [
   ['handcraft.wishs', 'u_id', '祈愿物'],
   ['animPicture.pages', 'id', '动态照片'],
   ['mails', 'id', '邮箱'],
-  ['greetCard.receivedList', 'uid', '节日趣闻']
+  ['greetCard.receivedList', 'uid', '节日趣闻（旧版字段）']
 ];
 const MERGE_DICTS = [
   ['metFriends', '旅友'],
@@ -1224,6 +1224,31 @@ function mergeTumbler(dst, src){
   return { tumbler, added, grew: out.length - a.length, upgraded: 0 };
 }
 
+/* 节日趣闻贺卡合并（2026-11-29）：v14 游戏与编辑器页都只读顶层 receivedCards，
+   但旧合并配置只并了游戏不读的 greetCard.receivedList，导致「预览有数量、游戏里不显示」，
+   且谁做底版结果不同。贺卡没有 uid（只有 kind/bg/bless/tags/name/gift），
+   所以用「内容指纹」去重取并集：底版整份保留（含顺序），来源只补内容不同的卡。 */
+function _cardFingerprint(c){
+  if (!c || typeof c !== 'object') return '';
+  const tags = Array.isArray(c.tags) ? c.tags : [];
+  return JSON.stringify([c.kind, c.bg, c.bless, tags, c.name, c.gift]);
+}
+function mergeCards(dst, src){
+  const a = Array.isArray(dst) ? dst : [];
+  const b = Array.isArray(src) ? src : [];
+  const out = a.map(c => _pclone(c));
+  const have = new Set();
+  out.forEach(c => { const k = _cardFingerprint(c); if (k) have.add(k); });
+  let added = 0;
+  b.forEach(c => {
+    if (!c || typeof c !== 'object') return;
+    const k = _cardFingerprint(c);
+    if (!k || have.has(k)) return;
+    out.push(_pclone(c)); have.add(k); added++;
+  });
+  return { cards: out, added: added };
+}
+
 // 生成合并预览（纯函数，不改 S）；返回 {rows, total}
 function mergePlan(src){
   const rows = [];
@@ -1287,6 +1312,13 @@ function mergePlan(src){
     const mh = mergeHouseCounts(S.house || [], src.house || [], equippedCounts(S), equippedCounts(src));
     rows.push({ path: 'house', label: '仓库道具', before: (S.house || []).length, add: mh.added });
     total += mh.added;
+  }
+  // 节日趣闻贺卡（v14 顶层 receivedCards）：按内容指纹并集，谁做底版都不丢卡
+  {
+    const cur = S.receivedCards || [];
+    const mc = mergeCards(cur, src.receivedCards);
+    rows.push({ path: 'receivedCards', label: '收到的贺卡', before: cur.length, add: mc.added });
+    total += mc.added;
   }
   return { rows, total };
 }
@@ -1368,6 +1400,18 @@ function applyMerge(src){
     const mh = mergeHouseCounts(S.house || [], src.house || [], equippedCounts(S), equippedCounts(src));
     if (mh.added || mh.raised) { S.house = mh.house; touched.add('house'); }
   }
+  // 节日趣闻贺卡：v14 只读顶层 receivedCards，必须按内容指纹并集（否则游戏里看不到来源的卡）
+  {
+    const mc = mergeCards(S.receivedCards || [], src.receivedCards);
+    if (mc.added > 0) {
+      S.receivedCards = mc.cards;
+      // 红点序号：来源更大时跟随，避免合并后红点指到不存在的卡；已有索引不因合并改小。
+      const incNew = Number(src.receivedCardNew) || 0;
+      if (incNew > (Number(S.receivedCardNew) || 0)) S.receivedCardNew = incNew;
+      touched.add('receivedCards');
+      touched.add('receivedCardNew');
+    }
+  }
   return [...touched];
 }
 
@@ -1379,7 +1423,7 @@ const PART_MAGIC = 'travelfrog-save-part';
 /* paths: [字段路径, 策略, 对象数组主键?]
    unionNum=数字数组并集 / unionStr=字符串数组并集 / unionObj=对象数组按主键并集
    dict=字典补缺 / house=仓库道具并集+唯一道具锁上限 / maxNum=数值取大 / tumblerUnion=不倒翁按款式并集
-   overwrite=整体覆盖 */
+   cardUnion=贺卡按内容指纹并集（receivedCards 无 uid，不能按主键）/ overwrite=整体覆盖 */
 const PARTS = [
   { k:'money',     t:'货币 / 身份', paths:[['role.name','overwrite'],['role.clover','maxNum'],
       ['role.ticket','maxNum'],['role.today_step','overwrite'],['role.status','overwrite'],
@@ -1422,7 +1466,7 @@ const PARTS = [
       ['pictures','unionObj','id'],['notes','unionObj','id']] },
   { k:'museum',    t:'博物馆',      paths:[['museumDay','overwrite'],['museumStamps','dict']] },
   { k:'mail',      t:'邮箱 / 通知', paths:[['mails','unionObj','id'],['claimedMailIds','unionNum'],['mailSeq','overwrite']] },
-  { k:'greetcard', t:'节日趣闻',    paths:[['receivedCards','overwrite'],['receivedCardNew','overwrite'],
+  { k:'greetcard', t:'节日趣闻',    paths:[['receivedCards','cardUnion'],['receivedCardNew','maxNum'],
       ['greetCard.receivedList','unionObj','uid']] },
   { k:'custom',    t:'自定义内容',  paths:[['customFrog','overwrite'],['selfLetter','overwrite'],
       ['japanRadioTrack','overwrite']] }
@@ -1512,6 +1556,10 @@ function partPlan(part){
       const mt = mergeTumbler(cur, incoming);
       add = mt.grew;
       note = '增加 ' + mt.grew + ' 个（含重复款整份保留）';
+    } else if (type === 'cardUnion') {
+      const mc = mergeCards(cur, incoming);
+      add = mc.added;
+      note = '并集 +' + mc.added + ' 张（按内容去重）';
     } else if (type === 'house') {
       const mh = mergeHouseCounts(cur || [], incoming || []);
       add = mh.added + mh.raised;
@@ -1564,6 +1612,9 @@ function partApply(part, pick){
     } else if (type === 'tumblerUnion') {
       const mt = mergeTumbler(_mpath(S, path), incoming);
       if (mt.grew > 0) { _pset(S, path, mt.tumbler); changed = true; }
+    } else if (type === 'cardUnion') {
+      const mc = mergeCards(_mpath(S, path), incoming);
+      if (mc.added > 0) { _pset(S, path, mc.cards); changed = true; }
     } else if (type === 'house') {
       const mh = mergeHouseCounts(_mpath(S, path) || [], incoming || []);
       if (mh.added || mh.raised) { _pset(S, path, mh.house); changed = true; }
