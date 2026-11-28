@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.3</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.4</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -5469,7 +5469,7 @@ function outingOpts(cur){
       '<option value="' + r.i + '"' + (Number(cur) === r.i ? ' selected' : '') + '>' + esc(r.n) + '</option>').join('') + '</optgroup>';
   }).join('');
 }
-function numRow(label, key, val, tip){
+function mNumRow(label, key, val, tip){
   return '<tr><th>' + esc(label) + (tip ? ' <span class="unit" style="font-weight:400">(' + esc(tip) + ')</span>' : '') + '</th>' +
     '<td><input type="number" class="md-num" data-k="' + key + '" value="' + (Number(val) || 0) + '" min="0" step="1"></td></tr>';
 }
@@ -5490,12 +5490,12 @@ function paneMuseum(){
         '<select class="md-route">' + outingOpts(m.museum) + '</select></td></tr>' +
       '<tr><th>已出发终点 <span class="unit" style="font-weight:400">(cur，0=未出发)</span></th><td>' +
         '<select class="md-cur">' + outingOpts(m.cur || 0) + '<option value="0"' + (!m.cur ? ' selected' : '') + '>（未出发）</option></select></td></tr>' +
-      numRow('罗盘', 'compass', m.compass, '每格 1 个') +
-      numRow('鼓舞', 'inspire', m.inspire, '上限 2，后期 3') +
-      numRow('天数', 'day', m.day, '-1=开期') +
-      numRow('青蛙位置', 'frog', m.frog) +
-      numRow('待领物品', 'items', (m.items || []).length, '仅显示件数') +
-      numRow('已领物品', 'got', (m.got || []).length, '仅显示件数') +
+      mNumRow('罗盘', 'compass', m.compass, '每格 1 个') +
+      mNumRow('鼓舞', 'inspire', m.inspire, '上限 2，后期 3') +
+      mNumRow('天数', 'day', m.day, '-1=开期') +
+      mNumRow('青蛙位置', 'frog', m.frog) +
+      mNumRow('待领物品', 'items', (m.items || []).length, '仅显示件数') +
+      mNumRow('已领物品', 'got', (m.got || []).length, '仅显示件数') +
       '<tr><th>已结算 <span class="unit" style="font-weight:400">(settled)</span></th><td>' +
         '<label><input type="checkbox" class="md-settled"' + (m.settled ? ' checked' : '') + '> 是</label></td></tr>' +
       '</table></div>' +
