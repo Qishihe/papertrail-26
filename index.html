@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.12</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.13</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -2310,9 +2310,9 @@ function annualPreview(){
   const stories = firsts('story', storyList.map(x => x.id));
   const pages = firsts('page', (S.party && S.party.pages) || []);
   const fd = Number(st.firstDepartureAt) || 0;
-  // 同行天数以游戏年报口径为准：数 stats.loginDates 本年日期；对齐判断与同步写入共用同一算法
+  // 同行天数显示官服注册日到今天的自然天数（用户要求）；游戏年报口径另作对照说明
+  const natDays = regNaturalDays(S);
   const gameDays = gameLoginDays(S);
-  const daysAligned = gameDays === expectedLoginDays(S);
   const nm = (id) => { const x = storyList.find(o => Number(o.id) === Number(id)); return x ? (x.name || ('#' + id)) : String(id); };
   const colNm = (id) => { const x = (DATA.collections || []).find(o => Number(o.id) === Number(id)); return x ? (x.n || x.name || ('#' + id)) : String(id); };
   const R = [];
@@ -2334,8 +2334,9 @@ function annualPreview(){
   row('第一位访客', pages.length ? Math.floor(Number(pages[0]) / 100) : '（无）', 'seenAt.page 最早', '官服历史累计 · 保留');
   row('三叶草', yr.clover || 0, 'stats.years.' + yk + '.clover', '本年 · 单机版记录');
   row('聚会', yr.parties || 0, 'stats.years.' + yk + '.parties', '本年 · 单机版记录');
-  row('同行天数', gameDays, 'stats.loginDates[] · 本年数量',
-    daysAligned ? '游戏年报口径 · 已与官服注册日起算一致' : '游戏年报口径 · 点「同步年报」对齐');
+  row('同行天数', natDays > 0 ? natDays : '（未设置）', 'officialCreateTime',
+    '官服注册日起 · 自然天数' + (natDays > 0 && gameDays !== natDays
+      ? '（游戏年报显示 ' + gameDays + ' 天，受登录日口径影响）' : ''));
   row('历史缺失提示', (Number(st.trackedFrom) || 0) > start ? '会显示' : '已去掉', 'stats.trackedFrom', '同步后去掉');
 
   return '<table class="kvf m-table"><tr><th>年报项目</th><th>当前值</th><th>数据来源</th><th>口径</th></tr>' +
@@ -2378,7 +2379,8 @@ function paneSync(){
       '<p class="unit" style="margin:8px 0 0">抓取官服/米服时来自 <code>client.load_role.misc.create_time</code>，' +
         '写入存档顶层 <code>createTime</code>；游戏里再映射回 <code>misc.create_time</code>。' +
         '年报文案「同行的 N 天里，感谢所有的相遇与陪伴」中的 N 由 <code>stats.loginDates</code> 的本年登录日数量决定，' +
-        '点上面「同步年报」会把从注册日起的登录日补齐，让年报天数与注册日起算一致。</p>' +
+        '上面的「同行天数」按官服注册日起的自然天数显示；游戏年报因为只数本年登录日，数字可能偏小，' +
+        '点「同步年报」会把注册日起的登录日补齐，让游戏年报尽量接近。</p>' +
     '</div>' +
 
     '<div class="card">' +
@@ -5897,6 +5899,17 @@ function gameLoginDays(S){
   return Math.max(1, ((S.stats && S.stats.loginDates) || [])
     .filter(k => typeof k === 'string' && k.indexOf(y + '-') === 0).length);
 }
+/* 官服注册日到今天的自然天数（日历天，含首尾；跨年也算全部）。
+   这是编辑器「同行天数」要显示的值；游戏年报只数本年登录日，跨年时两者会不同。 */
+function regNaturalDays(S){
+  const ct = Number(S.officialCreateTime) || 0;
+  if (!(ct > 0)) return 0;
+  const nowD = new Date(); nowD.setHours(0, 0, 0, 0);
+  const r = new Date(ct * 1000);
+  const regD = new Date(r.getFullYear(), r.getMonth(), r.getDate());
+  if (regD > nowD) return 1;
+  return Math.floor((nowD - regD) / 86400000) + 1;
+}
 // 按注册日起算、同步后应有的天数（与 syncLoginDays 写入范围一致）
 function expectedLoginDays(S){
   const r = loginDayRange(S);
@@ -7297,7 +7310,7 @@ function doAction(name, btn){
     const lg = syncLoginDays();
     dirty.add('createTime'); dirty.add('stats'); render();
     toast('注册时间/年报首句已同步为官服 ' + dateStr(ct) + '；今年次数 ' + a.trips +
-      ' 次、同行天数 ' + lg.days + ' 天（' + lg.start + ' 起），缺失提示已去除');
+      ' 次；游戏年报登录日已补 ' + lg.days + ' 天（' + lg.start + ' 起，受游戏口径限制），缺失提示已去除');
     return;
   }
   if (name === 'annual-sync') {
@@ -7306,7 +7319,7 @@ function doAction(name, btn){
     const lg = syncLoginDays();
     render();
     toast('年报已同步：' + a.yk + ' 年出行按明信片估算 ' + a.trips + ' 次（累计 ' + a.total +
-      '）；同行天数 ' + lg.days + ' 天（' + lg.start + ' 起的登录日）；「历史记录缺失」提示已去除');
+      '）；游戏年报登录日已补 ' + lg.days + ' 天（' + lg.start + ' 起，受游戏口径限制）；「历史记录缺失」提示已去除');
     return;
   }
   if (name === 'card-del') {
