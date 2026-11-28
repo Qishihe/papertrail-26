@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.13</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.14</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -2378,8 +2378,8 @@ function paneSync(){
       '</div></div>' +
       '<p class="unit" style="margin:8px 0 0">抓取官服/米服时来自 <code>client.load_role.misc.create_time</code>，' +
         '写入存档顶层 <code>createTime</code>；游戏里再映射回 <code>misc.create_time</code>。' +
-        '年报文案「同行的 N 天里，感谢所有的相遇与陪伴」中的 N 由 <code>stats.loginDates</code> 的本年登录日数量决定，' +
-        '上面的「同行天数」按官服注册日起的自然天数显示；游戏年报因为只数本年登录日，数字可能偏小，' +
+        '年报文案「同行的 N 天里，感谢所有的相遇与陪伴」的 N，本页按<b>官服注册日起的自然天数</b>显示（含首尾，跨年也算全部）。' +
+        '游戏年报实际只数 <code>stats.loginDates</code> 里的本年登录日，跨年时会偏小；' +
         '点「同步年报」会把注册日起的登录日补齐，让游戏年报尽量接近。</p>' +
     '</div>' +
 
@@ -7308,18 +7308,22 @@ function doAction(name, btn){
     S.stats.firstDepartureAt = ct;
     const a = syncAnnualStats();
     const lg = syncLoginDays();
+    const nd = regNaturalDays(S);
     dirty.add('createTime'); dirty.add('stats'); render();
     toast('注册时间/年报首句已同步为官服 ' + dateStr(ct) + '；今年次数 ' + a.trips +
-      ' 次；游戏年报登录日已补 ' + lg.days + ' 天（' + lg.start + ' 起，受游戏口径限制），缺失提示已去除');
+      ' 次' + (nd > 0 ? '；同行天数（官服注册日起）' + nd + ' 天' : '') +
+      '；游戏年报已补登录日 ' + lg.days + ' 天，缺失提示已去除');
     return;
   }
   if (name === 'annual-sync') {
     if (!S) return;
     const a = syncAnnualStats();
     const lg = syncLoginDays();
+    const nd = regNaturalDays(S);
     render();
     toast('年报已同步：' + a.yk + ' 年出行按明信片估算 ' + a.trips + ' 次（累计 ' + a.total +
-      '）；游戏年报登录日已补 ' + lg.days + ' 天（' + lg.start + ' 起，受游戏口径限制）；「历史记录缺失」提示已去除');
+      '）' + (nd > 0 ? '；同行天数（官服注册日起）' + nd + ' 天' : '') +
+      '；游戏年报已补登录日 ' + lg.days + ' 天；「历史记录缺失」提示已去除');
     return;
   }
   if (name === 'card-del') {
