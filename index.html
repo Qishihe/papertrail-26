@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.17</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.18</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -8317,7 +8317,7 @@ else {
   toast('已自动恢复上次没导出的改动，确认后点「导出可导入存档」', 'warn');
 }
 </script>
-/* ===== EXPORT_REDO_INJECTED v3.17 ===== */
+/* ===== EXPORT_REDO_INJECTED v3.18 ===== */
 <script>
 /* ==================== 存档格式转换（v4 单机版 4.0 ↔ 官服/单机版明文） ====================
  * 官服/单机版明文 S：带 role 字段的 snake_case 结构（编辑器原生格式）
@@ -8398,11 +8398,15 @@ function toV4(S) {
 
   /* 明信片：官服 pictures + newPictures → v4 pictures（保留 pic_id/id，其余结构映射） */
   const pics = _arr(S.pictures).concat(_arr(S.newPictures));
-  v.pictures = pics.map((p, i) => ({
-    id: _num(p && p.id, i + 1), pic_id: _num(p && p.pic_id),
-    read: p && (p.read === true || p.read === 1) ? 1 : 0,
-    new: p && (p.new === true || p.new === 1) ? 1 : 0
-  }));
+  v.pictures = pics.map((p, i) => {
+    if (!p || typeof p !== 'object') return { id: i + 1, pic_id: _num(p), read: 0, new: 0 };
+    const np = _clone(p);
+    np.id = _num(p.id, i + 1);
+    np.pic_id = _num(p.pic_id);
+    np.read = (p.read === true || p.read === 1) ? 1 : 0;
+    np.new  = (p.new === true || p.new === 1) ? 1 : 0;
+    return np;   // 保留 layers / companionId / time / world / officialLayers 等
+  });
   v.pictureSeq = pics.reduce((m, p) => Math.max(m, _num(p && p.id)), 0);
 
   /* 旅行图鉴 / 植物图鉴（v4 独有，官服无对应 → 用图鉴 id 近似） */
@@ -8487,6 +8491,122 @@ function toV4(S) {
     action: 'import', restoredFrom: 'editor', reason: null, corruptKept: null,
     protectMain: false, blocked: false, lastError: null, lastSaveAt: Math.floor(Date.now() / 1000), saves: 0
   };
+
+  /* ===== v3.18 官服明文→v4 字段补全 =====
+     官服 / v14 明文用 snake_case（has_fur / put_fur / extras.* / animPicture.pages / garden），
+     v4 引擎读 camelCase（owned / placed / tumbler / picList / flowerpot）。
+     早期 toV4 直接把明文塞进骨架，导致家具、动态相册、藏品、不倒翁、花盆等全部丢失。 */
+  const fur = _obj(S.furniture);
+  const f = v.furniture || (v.furniture = {});
+  const hasFur = _arr(fur.has_fur);
+  const putFur = _arr(fur.put_fur);
+  if (hasFur.length && !_arr(f.owned).length) f.owned = hasFur.map(x => _num(x)).filter(x => x > 0);
+  if (putFur.length && !_arr(f.placed).length) f.placed = putFur.map(x => ({
+    type: _num(x && (x.type !== undefined ? x.type : x.type_id)), id: _num(x && x.id)
+  })).filter(x => x.id > 0);
+  if (_arr(fur.replace_fur).length && !_arr(f.replaceFur).length) f.replaceFur = _arr(fur.replace_fur).map(x => _num(x));
+  if (fur.bench_lock !== undefined && !_num(f.benchLock)) f.benchLock = _num(fur.bench_lock);
+  const ex = _obj(fur.extras);
+  // 不倒翁：extras.tumbler.tumbler_list → furniture.tumbler.list
+  const exTum = _obj(ex.tumbler);
+  if (_arr(exTum.tumbler_list).length && !_arr(f.tumbler && f.tumbler.list).length) {
+    f.tumbler = _deepAssign(f.tumbler || {}, {
+      showIndex: _num(exTum.show_index), replaceIndex: _num(exTum.replace_index),
+      list: _arr(exTum.tumbler_list).map(t => ({
+        id: _num(t && t.id),
+        layers: _arr(t && t.layers).map(l => ({ layer: _arr(l && l.layer).map(z => _num(z)) }))
+      }))
+    });
+  }
+  // 堆肥袋：extras.compost → furniture.compost
+  const exCom = _obj(ex.compost);
+  if (_arr(exCom.compost_list).length && !_arr(f.compost && f.compost.list).length) {
+    f.compost = _deepAssign(f.compost || {}, {
+      showIndex: _num(exCom.show_index), replaceIndex: _num(exCom.replace_index),
+      boxIndex: _num(exCom.box_index), state: _num(exCom.state),
+      boxes: _arr(exCom.box_list).map(x => _num(x)),
+      list: _arr(exCom.compost_list).map(x => _num(x)).filter(x => x > 0)
+    });
+  }
+  // 口袋：extras.pocket → furniture.pocket
+  const exPoc = _obj(ex.pocket);
+  if (_arr(exPoc.list).length && !_arr(f.pocket && f.pocket.list).length) {
+    f.pocket = _deepAssign(f.pocket || {}, {
+      showIndex: _num(exPoc.show_index), replaceIndex: _num(exPoc.replace_index),
+      list: _arr(exPoc.list).map(x => _num(x)).filter(x => x > 0),
+      clover: _num(exPoc.clover)
+    });
+  }
+  // 花瓶里的花：furniture.extras.flowerpot → flowerpot
+  const exFlo = _obj(ex.flowerpot);
+  const garden = _obj(S.garden);
+  if (!_arr(v.flowerpot && v.flowerpot.slots).length) {
+    // 官服花在 garden.plants（{index, id, stage, lastAt}），flavorpot.plant_list 是空槽占位
+    const gPlants = _arr(garden.plants);
+    let maxIdx = 2;
+    for (const pl of gPlants) maxIdx = Math.max(maxIdx, _num(pl && pl.index, 1));
+    const slots = [];
+    for (let i = 0; i < maxIdx; i++) slots.push({ id: 0, stage: 0, plantedAt: 0 });
+    for (const pl of gPlants) {
+      const idx = _num(pl && pl.index, 1) - 1;
+      if (idx < 0 || idx >= slots.length) continue;
+      slots[idx] = {
+        id: _num(pl && pl.id), stage: _num(pl && pl.stage),
+        plantedAt: _num(pl && (pl.plantedAt || pl.lastAt))
+      };
+    }
+    v.flowerpot = _deepAssign(v.flowerpot || {}, {
+      showIndex: _num(exFlo.show_index, 1), replaceIndex: _num(exFlo.replace_index),
+      slots: slots,
+      grown: _arr(garden.grown).map(x => _num(x)).filter(x => x > 0),
+      plantingVersion: _num(garden.plantingVersion, 2),
+      fertility: _num(garden.fertility), nextNaturalAt: _num(garden.nextNaturalAt),
+      box: _arr(garden.box).map(x => _num(x)),
+      slow: _arr(garden.slow).map(x => _clone(x)),
+      plants: _arr(garden.plants).map(x => _clone(x)),
+      ledger: _arr(garden.ledger).map(x => _clone(x)),
+      batchClock: _num(garden.batchClock)
+    });
+  }
+  // 动态相册：animPicture.pages → picList（v4 引擎读 picList）
+  const ap = _obj(S.animPicture);
+  v.animPicture = _deepAssign(v.animPicture || {}, _clone(ap));
+  if (_arr(ap.pages).length && !_arr(v.animPicture.picList).length) {
+    v.animPicture.picList = _arr(ap.pages).map(pg => _clone(pg));
+  }
+  // 藏品图鉴：官服 collections / handbook.collections → v4 handbook.collections
+  const coll = _arr(S.collections).length ? S.collections : (S.handbook && S.handbook.collections);
+  if (_arr(coll).length) v.handbook.collections = _uniqNum(coll);
+  // 节日趣闻：官服顶层 receivedCards → greetCard.receivedList
+  if (_arr(S.receivedCards).length) {
+    v.greetCard = _deepAssign(v.greetCard || {}, { receivedList: _arr(S.receivedCards).map(x => _clone(x)) });
+  }
+  // 伴蛙前行：官服 companionTripCounts / metFriends 原样保留到 v4（引擎忽略未知字段，不崩）
+  if (S.companionTripCounts && Object.keys(_obj(S.companionTripCounts)).length) v.companionTripCounts = _clone(S.companionTripCounts);
+  if (S.metFriends && Object.keys(_obj(S.metFriends)).length) v.metFriends = _clone(S.metFriends);
+  if (S.shelter) v.shelter = _clone(S.shelter);
+  if (S.kitchen) v.kitchen = _clone(S.kitchen);
+  if (S.achievementUnlockedAt && Object.keys(_obj(S.achievementUnlockedAt)).length) v.achievementUnlockedAt = _clone(S.achievementUnlockedAt);
+  // 明信片上已有的 companionId / layers 已在上面的 pictures 映射中完整保留
+
+  /* 桌面槽位重排：v4 引擎 deskTypes=[0,0,1,1,2,2,2,2]
+     （槽0-1便当 type0 / 槽2-3护身符 type1 / 槽4-7道具 type2）。
+     官服桌面物品若槽位与类型不符，游戏过教程打开桌子会崩。
+     这里按类型重新摆放入正确槽位，超出容量的丢弃（-1）。 */
+  const DT = {"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0,"17":0,"18":0,"19":0,"20":0,"21":0,"22":0,"23":0,"24":0,"25":0,"26":0,"27":0,"28":0,"29":0,"30":0,"31":0,"32":0,"33":0,"34":0,"35":0,"36":0,"37":0,"38":0,"39":0,"40":0,"41":0,"42":0,"43":0,"44":0,"45":0,"46":0,"47":0,"48":0,"49":0,"50":0,"51":0,"52":0,"53":0,"54":0,"55":0,"56":0,"101":0,"102":0,"103":0,"104":0,"105":0,"106":0,"107":0,"108":0,"109":0,"110":0,"111":0,"112":0,"113":0,"114":0,"115":0,"116":0,"117":0,"118":0,"119":0,"120":0,"121":0,"122":0,"123":0,"124":0,"125":0,"126":0,"127":0,"128":0,"129":0,"130":0,"131":0,"132":0,"133":0,"134":0,"1000":1,"1001":1,"1002":1,"1003":1,"1004":1,"1005":1,"1006":1,"1007":1,"1008":1,"1009":1,"1010":1,"1011":1,"1012":1,"1013":1,"1014":1,"1015":1,"1016":1,"1017":1,"1018":1,"1019":1,"1020":1,"1021":1,"1100":1,"1101":1,"1102":1,"1103":1,"1104":1,"1105":1,"1106":1,"1200":1,"1201":1,"1202":1,"1203":1,"1204":1,"1205":1,"1206":1,"1207":1,"1208":1,"1209":1,"1210":1,"1211":1,"1212":1,"1213":1,"1214":1,"1215":1,"1300":1,"1301":1,"1302":1,"1303":1,"1304":1,"1305":1,"1306":1,"1307":1,"1308":1,"1309":1,"2000":2,"2001":2,"2002":2,"2003":2,"2004":2,"2005":2,"2006":2,"2007":2,"2008":2,"2009":2,"2010":2,"2011":2,"57":0};
+  const slots = _arr(v.items && v.items.desk).map(x => _num(x, -1));
+  const buckets = { 0: [], 1: [], 2: [] };
+  for (const id of slots) {
+    if (id < 0) continue;
+    const t = DT[String(id)];
+    if (t === 0 || t === 1 || t === 2) buckets[t].push(id);
+  }
+  const fixed = [-1, -1, -1, -1, -1, -1, -1, -1];
+  const put = (arr, positions) => positions.forEach((p, i) => { if (i < arr.length) fixed[p] = arr[i]; });
+  put(buckets[0], [0, 1]);
+  put(buckets[1], [2, 3]);
+  put(buckets[2], [4, 5, 6, 7]);
+  v.items = _deepAssign(v.items || {}, { desk: fixed });
   return v;
 }
 
