@@ -832,7 +832,7 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.21</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.22</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
@@ -8185,6 +8185,56 @@ function autoFixBeforeExport(){
   return done;
 }
 
+/* v3.22：修正堆肥箱的“未来时间戳”。
+   引擎机制：garden.batchClock 作为起算点、batch.endAt 作为批次终点、slow[].last 作为连续释放起点。
+   若这三个时间被推到未来（官服时间修正 / 时间平移把整档基准推后、或旧档残留），
+   则 slow[].last > now → releaseSlow 的 s.last < now 不成立 → 水溶肥/缓释肥/特产都不释放；
+   batch.endAt > now → tick 直接 break，批次永远不结算。表现为“肥料放了几小时肥力不涨”。
+   修正策略（保守、幂等）：只把“超过 now + 容差”的时间平移回 now（保留相对发酵时长），
+   过去的时间一律不动。正常存档 n=0，不改任何数据。 */
+function fixCompostFutureTimes(){
+  if (!S || !S.garden) return 0;
+  const g = S.garden;
+  const now = Math.floor(Date.now() / 1000);
+  const GRACE = 120; // 2 分钟容差：轻微时钟差或刚放入的批次不动
+  let n = 0;
+  // 1) 堆肥循环起点在未来 → 归零（引擎会用 now 起算下一批）
+  if (Number(g.batchClock) > now + GRACE) { g.batchClock = 0; n++; }
+  // 2) 正在发酵的批次：只修“起点在未来”或“终点超过最长发酵(48h)+容差”的异常批次
+  if (g.batch && typeof g.batch === 'object') {
+    const st = Number(g.batch.startedAt) || 0;
+    const en = Number(g.batch.endAt) || 0;
+    if (st > now + GRACE) {
+      // 起点在未来：整批从 now 重算，保留原发酵时长
+      const dur = en > st ? (en - st) : 3600;
+      g.batch.startedAt = now;
+      g.batch.endAt = now + dur;
+      n++;
+    } else if (en > now + 48 * 3600 + GRACE) {
+      // 终点异常遥远：截到 now + 原时长（上限 48h）
+      const dur = en > st ? (en - st) : 3600;
+      g.batch.endAt = now + Math.min(dur, 48 * 3600);
+      n++;
+    }
+  }
+  // 3) 连续释放记录：last / nextAt 在未来 → 归到 now，让 releaseSlow 从现在开始释放
+  if (Array.isArray(g.slow)) {
+    g.slow.forEach(s => {
+      if (!s || typeof s !== 'object') return;
+      if (Number(s.last) > now + GRACE) { s.last = now; n++; }
+      if (Number(s.nextAt) > now + GRACE) { s.nextAt = now; n++; }
+    });
+  }
+  // 4) 到账记录：at 在未来 → 归到 now（花盆靠 ledger 判断何时恢复生长）
+  if (Array.isArray(g.ledger)) {
+    g.ledger.forEach(e => {
+      if (e && Number(e.at) > now + GRACE) { e.at = now; n++; }
+    });
+  }
+  if (n) dirty.add('garden');
+  return n;
+}
+
 /* 导出：v14（加密明文档） / v40（4.0 扁平档）两个独立入口 */
 function doExport(kind){
   if (!S) return;
@@ -8249,6 +8299,9 @@ function doExport(kind){
       text = JSON.stringify(out, null, 2);
       label = '离线版 4.0'; suffix = '_4.0';
     } else {
+      // v3.22：导出 v14 前修正堆肥箱未来时间戳，避免导入单机版后水溶肥/缓释肥/特产不涨肥力
+      const nFuture = fixCompostFutureTimes();
+      if (nFuture) toast('已修正 ' + nFuture + ' 处堆肥未来时间（发酵从现在起算）');
       const r = writeSave();
       text = r.text;
       const o = JSON.parse(text);
