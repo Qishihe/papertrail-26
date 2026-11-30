@@ -1116,6 +1116,11 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
     grid-column:2;grid-row:2;font-size:12px;color:var(--ink2)
   }
 
+  /* v3.43 状态条目：标签列定宽，长标识可断行；窄屏改成上下两层，不再挤成窄条 */
+  .frog-now .now-list li b{flex:0 0 128px;width:128px;min-width:0;overflow-wrap:anywhere}
+  .frog-now .now-list li span{flex:1 1 0;min-width:0;overflow-wrap:anywhere;line-height:1.6}
+  .frog-now .now-list li.hot{box-shadow:inset 3px 0 0 var(--green)}
+
   /* 配方速查：一行一部位。工序做成右上角徽标，材料 / 工具带 11px 小标签，整行不再被 kv2 规则拆散 */
   .recipe-box>summary{padding:10px 12px}
   .recipe-box table.recipe-table{display:block;width:100%!important}
@@ -1153,6 +1158,13 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
 .tm-legend{margin-top:var(--gap-base);padding:8px 12px;
   border:1px solid var(--line);border-radius:var(--r-md);background:var(--line2)}
 @media (max-width:720px){
+  /* 状态条目：标签独占一行，说明另起一行并缩进，长文字不再被切成 4 行 */
+  .frog-now .now-list li{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:10px 12px}
+  .frog-now .now-list li b{width:auto;min-width:0;font-size:13px}
+  .frog-now .now-list li span{padding-left:12px;font-size:12px;line-height:1.65}
+  /* 窄屏说明文字提一档对比度；表格里的长数字 / 字段名允许断行，别撑出屏幕 */
+  .page-desc{color:var(--ink2)}
+  .kvf code,.fold-body code{overflow-wrap:anywhere;word-break:break-all}
   /* 副提示换行后左对齐，别再被 margin-left:auto 顶到卡片右下角 */
   details.card>summary .hint{margin-left:0;text-align:left}
   .ctl>select{width:100%;flex:1 1 100%}
@@ -1191,7 +1203,7 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.42</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.43</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -4628,10 +4640,15 @@ function paneField(){
     '</div>' +
 
     '<div class="card">' +
-      '<div class="card-h"><h2>浇水次数</h2><span class="hint">每过一天 +1，上限 3</span></div>' +
+      '<div class="card-h"><h2>浇水次数</h2><span class="hint">三块田共用 · 每天 0 点 +1 · 最多存 3 次</span></div>' +
       '<div class="row"><label>剩余次数</label><div class="ctl">' +
         '<input type="number" id="f_charges" value="' + (cf.charges ?? 1) + '" min="0" max="3" step="1">' +
+        '<button class="btn sm" data-act="chg-charges" data-d="1">+1</button>' +
+        '<button class="btn sm" data-act="chg-charges" data-d="3">存满</button>' +
         '<span class="unit">最后一次结算日 ' + (cf.chargeDay ?? '—') + '</span></div></div>' +
+      '<p class="unit" style="margin:0 12px 12px;line-height:1.7">浇一次，已解锁的三块田各长 50 / 60 / 70 株；' +
+        '单块田长到 350 / 1200 / 2100 就「长满啦」，收掉才接着长。' +
+        '<b>上限 3 写死在游戏代码里</b>，存档只能改剩余次数；写超过 3 会被游戏读档时改回 3。</p>' +
     '</div>' +
 
     '<div class="card">' +
@@ -8850,6 +8867,13 @@ function doAction(name, btn){
       ? ('补齐 ' + res.added + ' 条 / 修复过期 ' + res.fixed + ' 条称号时间')
       : '称号时间记录正常（无需修复）');
     render(); return;
+  }
+  if (name === 'chg-charges') {
+    const cur = Math.max(0, Math.min(3, Math.round(Number((S.cloverField || {}).charges) || 0)));
+    const v = Math.max(0, Math.min(3, cur + (Number(btn.dataset.d) || 0)));
+    S.cloverField = S.cloverField || { version: 6, fields: {} };
+    S.cloverField.charges = v;
+    dirty.add('cloverField'); toast('浇水剩余次数 → ' + v + ' / 3'); render(); return;
   }
   if (name === 'ripen-clover') {
     const now = nowSec();
