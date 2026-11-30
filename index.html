@@ -1074,13 +1074,55 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
 .ap-rep li.bad{border-left-color:var(--red,#c0392b);color:var(--ink)}
 .ap-rep li.ok{border-left-color:var(--green,#3d7a56)}
 #apRep .card-h .btn{margin-left:0}
+
+/* ==================== v3.38 时间页节奏：三级间距 + 键值对照 ====================
+   旧窄屏规则与 v3.32 覆盖层互相打架：该紧的松、该松的紧，三列 kv 表竖排三行。
+   这里用末尾一层把节奏收口；配色 / 字阶 / 数据逻辑都不动。 */
+:root{
+  --gap-tight:6px;   /* 元素内部：图标与文字、标题与副标题 */
+  --gap-base:12px;   /* 元素之间：卡片内各块、条目之间 */
+  --gap-loose:18px;  /* 区块之间：页头下、卡片之间、图例上下 */
+}
+.page-h{margin-bottom:var(--gap-loose)}
+.page-h .sub{margin-left:var(--gap-tight)}
+.page-desc{margin-bottom:var(--gap-loose)}
+.tm-legend{margin-bottom:var(--gap-loose)}
+.wrap>.card,.wrap>details.card{margin-bottom:var(--gap-loose)}
+.frog-now>summary{margin-bottom:var(--gap-base)}
+.frog-now .now-list{gap:var(--gap-base)}
+.frog-now .now-list+.unit{margin-top:var(--gap-base)!important}
+
+@media (max-width:720px){
+  :root{--gap-loose:14px}
+  /* 只有这句长提示才换行独占一行；短提示（如「时间词按本机当前时刻算」）留在标题行 */
+  details.card[data-tc="手工台 · 正在做"]>summary .hint{flex-basis:100%;margin-left:0;order:3}
+  details.card>.fold-body{padding:0 12px 14px}
+  /* 三列 kv 行：左标签 + 右「字段 / 值」两行，不再竖排三行 */
+  table.kvf.m-table tr:has(> td:nth-child(3)){
+    display:grid;grid-template-columns:84px minmax(0,1fr);
+    column-gap:10px;row-gap:0;padding:10px 0;align-items:baseline
+  }
+  table.kvf.m-table tr:has(> td:nth-child(3))>td{
+    width:auto!important;padding:0;border:none;text-align:left
+  }
+  table.kvf.m-table tr:has(> td:nth-child(3))>td::before{display:none}
+  table.kvf.m-table tr:has(> td:nth-child(3))>td:nth-child(1){
+    grid-column:1;grid-row:1/span 2;font-size:12px;color:var(--ink);align-self:center
+  }
+  table.kvf.m-table tr:has(> td:nth-child(3))>td:nth-child(2){
+    grid-column:2;grid-row:1;font-size:11px;color:var(--ink3)
+  }
+  table.kvf.m-table tr:has(> td:nth-child(3))>td:nth-child(3){
+    grid-column:2;grid-row:2;font-size:12px;color:var(--ink2)
+  }
+}
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.37</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.38</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -6376,8 +6418,9 @@ function paneTime(){
 
   return '<div class="wrap">' +
     '<div class="page-h"><h1>时间记录</h1><span class="sub">存档里的时间，全部可见，按影响分级</span></div>' +
-    frogNowHtml() +
+    /* 说明文字跟着标题走，别夹在两张卡片中间（v3.38） */
     '<p class="page-desc">时间按本机时区显示，右侧是 Unix 秒。改完即时写回，导出时落盘；点卡片标题折叠，左侧分类可直达。</p>' +
+    frogNowHtml() +
     '<div class="tm-legend"><span class="imp major">已锁定</span>' +
       '<span>核心时钟，改了存档会乱，所以只能看。</span></div>' +
 
