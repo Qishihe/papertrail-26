@@ -837,6 +837,8 @@ table.kvf th{color:var(--ink2)}
 .tm-cell .imp{display:none}
 .tm-cell .imp.major{display:inline-block;margin-bottom:var(--sp-1)}
 /* 缩略图 */
+/* 时间记录的物品缩略图去色，和单色几何图标同一套观感 */
+.tm-thumb{filter:grayscale(1);opacity:.78}
 .tm-thumb{width:30px;height:30px;object-fit:contain;border-radius:var(--r-md);background:var(--panel);
   border:1px solid var(--line);flex:none;margin-right:var(--sp-2);vertical-align:middle}
 .tm-craft-thumb{display:inline-flex;align-items:center;margin-left:var(--sp-2)}
@@ -1075,7 +1077,7 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.35</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.36</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2297,21 +2299,26 @@ const GROUP_OF = {};   NAV_GROUPS.forEach(g => g.items.forEach(k => { GROUP_OF[k
 let OPEN_GROUP = GROUP_OF[PAGE] || 'home';   // 当前展开的分组，'' 表示全部收起
 /* 时间记录的每个分类做成独立页面：这里只登记页 key / 图标 / 对应的详情卡片标题。
    不进 PAGES/NAV_GROUPS.items —— 它们不是普通二级页，而是「时间记录」组下的分类入口。 */
+/* 时间记录统一用单色几何符号（和左侧导航 / 全局搜索一致），不再用彩色 emoji。
+   a = 合并前的旧分类名：详情卡里的 data-tc 仍是老名字，靠别名命中，不改写回路径。 */
+const TIME_IC = {
+  reg:'◷', making:'✎', wish:'✧', stamp:'✦', trip:'↗', fur:'⌂',
+  kitchen:'☲', land:'▦', field:'✿', pic:'▤', note:'☰', write:'✎', clock:'⊘'
+};
 const TIME_VIEWS = [
-  { k:'time-reg',    n:'注册时间',           ic:'🗓', card:'注册时间 · 官服 / 单机版' },
-  { k:'time-wish',   n:'手工台 · 祈愿物',     ic:'🎁', card:'手工台 · 祈愿物' },
-  { k:'time-stamp',  n:'手工台 · 纪念品',     ic:'🏅', card:'手工台 · 纪念品' },
-  { k:'time-trip',   n:'旅行 / 访客',         ic:'🧳', card:'旅行 / 访客' },
-  { k:'time-fur',    n:'家具工坊',           ic:'🪑', card:'家具工坊 · 制作时间' },
-  { k:'time-kitchen',n:'厨房',               ic:'🍳', card:'厨房 · 做菜时间' },
-  { k:'time-land',   n:'土地',               ic:'🌱', card:'土地|土地 · 到账' },
-  { k:'time-ledger', n:'土地 · 到账',         ic:'🌱', card:'土地|土地 · 到账' },
-  { k:'time-field',  n:'田地',               ic:'🍀', card:'田地 / 花盆' },
-  { k:'time-plant',  n:'花盆',               ic:'🌸', card:'田地 / 花盆' },
-  { k:'time-pic',    n:'回忆 · 照片',         ic:'🖼', card:'回忆 · 前 100 条' },
-  { k:'time-note',   n:'回忆 · 见闻',         ic:'📖', card:'回忆 · 前 100 条' },
-  { k:'time-write',  n:'书桌 · 写笔记',       ic:'✍️', card:'书桌 · 写笔记' },
-  { k:'time-clock',  n:'内部时钟（禁改）',     ic:'⏱', card:'其它内部时钟' }
+  { k:'time-making', n:'手工台 · 正在做',   ic:TIME_IC.making, card:'手工台 · 正在做' },
+  { k:'time-reg',    n:'注册时间',           ic:TIME_IC.reg,    card:'注册时间 · 官服 / 单机版' },
+  { k:'time-wish',   n:'手工台 · 祈愿物',     ic:TIME_IC.wish,   card:'手工台 · 祈愿物' },
+  { k:'time-stamp',  n:'手工台 · 纪念品',     ic:TIME_IC.stamp,  card:'手工台 · 纪念品' },
+  { k:'time-trip',   n:'旅行 / 访客',         ic:TIME_IC.trip,   card:'旅行 / 访客' },
+  { k:'time-fur',    n:'家具工坊',           ic:TIME_IC.fur,    card:'家具工坊 · 制作时间' },
+  { k:'time-kitchen',n:'厨房',               ic:TIME_IC.kitchen,card:'厨房 · 做菜时间' },
+  { k:'time-land',   n:'土地 / 到账',         ic:TIME_IC.land,   card:'土地|土地 · 到账', a:['土地','土地 · 到账'] },
+  { k:'time-field',  n:'田地 / 花盆',         ic:TIME_IC.field,  card:'田地 / 花盆',     a:['田地','花盆'] },
+  { k:'time-pic',    n:'回忆 · 照片',         ic:TIME_IC.pic,    card:'回忆 · 前 100 条' },
+  { k:'time-note',   n:'回忆 · 见闻',         ic:TIME_IC.note,   card:'回忆 · 前 100 条' },
+  { k:'time-write',  n:'书桌 · 写笔记',       ic:TIME_IC.write,  card:'书桌 · 写笔记' },
+  { k:'time-clock',  n:'内部时钟（禁改）',     ic:TIME_IC.clock,  card:'其它内部时钟' }
 ];
 const TIME_VIEW_BY_K = {}; TIME_VIEWS.forEach(v => {
   TIME_VIEW_BY_K[v.k] = v;
@@ -2404,11 +2411,10 @@ function navGroupHasCur(g){ return g.items.indexOf(PAGE) >= 0 || (g.k === 'timeg
 /* 左侧导航「时间记录」下的次级列表：分组头 + 每条时间的短时间与图标 */
 function timeNavHtml(){
   const tl = timeEntryList();
-  const IC = {
-    '注册时间':'🗓', '手工台 · 祈愿物':'🎁', '手工台 · 纪念品':'🏅',
-    '旅行 / 访客':'🧳', '家具工坊':'🪑', '厨房':'🍳', '土地':'🌱',
-    '土地 · 到账':'🌱', '田地':'🍀', '花盆':'🌸', '回忆 · 照片':'🖼',
-    '回忆 · 见闻':'📖', '内部时钟（禁改）':'⏱'
+  /* 图标直接取 TIME_VIEWS（含合并前的别名），避免两处 emoji 表各写一份 */
+  const icoOf = n => {
+    const v = TIME_VIEWS.find(x => x.n === n || (x.a || []).indexOf(n) >= 0);
+    return v ? v.ic : '◈';
   };
   const groups = [];
   tl.forEach(it => {
@@ -2417,11 +2423,11 @@ function timeNavHtml(){
   });
   return '<div class="nav-tmsep">时间记录 · 一级分类</div>' + groups.map(g =>
     (function(){
-      const v = TIME_VIEWS.find(x => x.n === g.n);
+      const v = TIME_VIEWS.find(x => x.n === g.n || (x.a || []).indexOf(g.n) >= 0);
       return '<button class="nav-tmh' + (v && PAGE === v.k ? ' on' : '') + '"' +
         ' data-tmg="' + esc(g.n) + '" data-p="' + (v ? v.k : 'time') + '"' +
         ' title="打开「' + esc(g.n) + '」独立页面">' +
-        '<span class="g-ar">›</span><span class="ic">' + (IC[g.n] || '◈') + '</span>' +
+        '<span class="g-ar">›</span><span class="ic">' + icoOf(g.n) + '</span>' +
         '<span class="lb">' + esc(g.n) + '</span>' +
         '<span class="cnt">' + g.c + '</span></button>';
     })()
@@ -2583,8 +2589,8 @@ function renderEmpty(){
         '「时间记录」页顶部还有一条<b>青蛙此刻在做什么</b>，直接说它出门多久、还要多久回来。<br>' +
         '<b>家具工坊：</b>按离线版 14.3 的配方算出这件家具要哪些材料、用哪几把工具、现在做到第几道工序、还剩多久，' +
         '下面还附 28 个部位的配方速查表。<br>' +
-        '<b>手工台：</b>「祈愿物」「纪念品」两张卡片里都有一段<b>手工台上正在做的那件</b>——在做印章还是祈愿物、开工时刻、预计完工、被暂停在哪一刻，' +
-        '<code>handcraft.making.start / endAt</code> 可直接改；<code>pendingWish</code> 有没有挂着也说清楚。<br>' +
+        '<b>手工台：</b>时间记录页顶部单独一张<b>手工台 · 正在做</b>——在做印章还是祈愿物、开工时刻、预计完工、被暂停在哪一刻，' +
+        '<code>handcraft.making.start / endAt</code> 可直接改；和已做好的「祈愿物」「纪念品」清单分开。<code>pendingWish</code> 有没有挂着也说清楚。<br>' +
         '<b>写笔记：</b>单独一页「书桌 · 写笔记」，看 <code>noteToWrite</code> 带回了哪篇没写、现在是不是在写字（<code>role.motion = 2</code>）、' +
         '这一篇什么时候写完（<code>nextHomeMotionAt</code>）。见闻的<b>获得时间</b>在 <code>notes[].timestamp</code>，两件事别混。<br>' +
         '<b>肥力衰减：</b>「土地 · 肥力等级」卡片里按 <code>DRAIN_PER_DAY = 0.15 份/天/株</code> 算出当前每 0.1 点要多久，' +
@@ -6228,6 +6234,9 @@ function timeEntryList(){
   const tl = [];
   const tlAdd = (g, n, f, k, i, v, lv, ro) =>
     tl.push({ g:g, n:n, f:f, k:k, i:i, v:v, lv:lv || 'minor', ro:!!ro });
+  /* 手工台在做的那件也进时间一级列表（只在真有 making 时出现），点标题直达置顶卡 */
+  const mkNow = hcMaking();
+  if (mkNow) tlAdd('手工台 · 正在做', hcMakeName(mkNow), 'endAt', 'hc-making', '', mkNow.endAt, 'minor');
   tlAdd('注册时间', '官服注册时间', 'officialCreateTime', 'official-create', '', S.officialCreateTime, 'safe');
   tlAdd('注册时间', '单机版注册时间', 'createTime', 'create-time', '', S.createTime, 'safe');
   wishes.forEach(o => {
@@ -6256,17 +6265,17 @@ function timeEntryList(){
    ['暂停于', 'pausedAt', 'kitchen-job', 'minor']].forEach(a =>
     tlAdd('厨房', a[0], a[1], a[2], a[1], job[a[1]], a[3]));
   tlAdd('厨房', '成品提示', 'at', 'kitchen-notice', 'at', notice.at, 'safe');
-  tlAdd('土地', '自然恢复到点', 'nextNaturalAt', 'garden-time', 'nextNaturalAt', garden.nextNaturalAt, 'major');
-  tlAdd('土地', '堆肥循环起点', 'batchClock', 'garden-time', 'batchClock', garden.batchClock, 'major');
-  tlAdd('土地', '发酵批次完成', 'endAt', 'garden-batch', 'endAt', batch.endAt, 'major');
+  tlAdd('土地 / 到账', '自然恢复到点', 'nextNaturalAt', 'garden-time', 'nextNaturalAt', garden.nextNaturalAt, 'major');
+  tlAdd('土地 / 到账', '堆肥循环起点', 'batchClock', 'garden-time', 'batchClock', garden.batchClock, 'major');
+  tlAdd('土地 / 到账', '发酵批次完成', 'endAt', 'garden-batch', 'endAt', batch.endAt, 'major');
   (garden.ledger || []).forEach((e, i) =>
-    tlAdd('土地 · 到账', '#' + (i + 1), 'at', 'garden-ledger', i, e.at, 'major'));
+    tlAdd('土地 / 到账', '到账 #' + (i + 1), 'at', 'garden-ledger', i, e.at, 'major'));
   (S.clovers || []).forEach((c, i) => {
-    tlAdd('田地', '#' + (i + 1) + ' 长出来', 'grownAt', 'clover-grown', i, c.grownAt, 'safe');
-    tlAdd('田地', '#' + (i + 1) + ' 上次采摘', 'last_harvest', 'clover-harvest', i, c.last_harvest, 'safe');
+    tlAdd('田地 / 花盆', '田地 #' + (i + 1) + ' 长出来', 'grownAt', 'clover-grown', i, c.grownAt, 'safe');
+    tlAdd('田地 / 花盆', '田地 #' + (i + 1) + ' 上次采摘', 'last_harvest', 'clover-harvest', i, c.last_harvest, 'safe');
   });
   ((S.garden || {}).plants || []).forEach((p, i) =>
-    tlAdd('花盆', '#' + (i + 1) + (p.seed ? ' · ' + plantName(p.seed) : ''),
+    tlAdd('田地 / 花盆', '花盆 #' + (i + 1) + (p.seed ? ' · ' + plantName(p.seed) : ''),
       'lastAt', 'plant-last', i, p.lastAt, 'safe'));
   (S.pictures || []).slice(0, 100).forEach((p, i) =>
     tlAdd('回忆 · 照片', '#' + (i + 1) + ' · ' + (p.pic_id || ''), 'time', 'pic-time', i, p.time, 'safe'));
@@ -6369,12 +6378,18 @@ function paneTime(){
     '<div class="tm-legend"><span class="imp major">已锁定</span>' +
       '<span>核心时钟，改了存档会乱，所以只能看。</span></div>' +
 
+    /* 手工台在做的那件单独置顶：原来重复塞在「祈愿物」「纪念品」两张卡里，
+       和已完成的清单混在一起；现在一张卡只讲当前这一件，改时间仍走 hc-making。 */
+    '<details class="card" data-tc="手工台 · 正在做" open><summary><h2>手工台 · 正在做</h2>' +
+      '<span class="fold-cnt">' + (hcMaking() ? '1 件' : '空着') + '</span>' +
+      '<span class="hint">与祈愿物 / 印章的清单分开</span></summary><div class="fold-body">' +
+      hcMakingHtml() + '</div></details>' +
+
     '<details class="card" data-tc="手工台 · 祈愿物"><summary><h2>手工台 · 祈愿物</h2>' +
       '<span class="fold-cnt">' + wishes.length + ' 件</span>' +
       '</summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>序号</th><th>款式</th><th>完成度</th><th>做好的时间</th>' +
       '<th>盖章时间</th><th>盖章状态</th></tr>' + wishRows + '</table>' +
-      hcMakingHtml() +
       '<p class="unit" style="margin:10px 0 0">' + (hc.pendingWish
         ? ('<b>手里有还没生效的祈愿物</b>（<code>handcraft.pendingWish</code>：' + wishName(hc.pendingWish.id) +
            '，#' + (hc.pendingWish.u_id ?? '') + '），效果留给下一次出门；有它的时候青蛙只做印章。')
@@ -6386,7 +6401,6 @@ function paneTime(){
       '<span class="fold-cnt">' + stamps.length + ' 枚</span>' +
       '<span class="hint">刻制时间</span></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>款式 id</th><th>印过几次</th><th>刻制时间</th></tr>' + stampRows + '</table>' +
-      hcMakingHtml() +
       '<p class="unit" style="margin:8px 0 0">同一款印章最多印 3 次（<code>state</code>），收进手工册时合并成一条、<code>count</code> 记实际次数；' +
       '刻制时间取最近一次。日版 6 款两款一位旅友，遇过那位才刻得出来。</p></div></details>' +
 
@@ -6545,11 +6559,14 @@ function paneTime(){
    卡片的 data-act / data-kind 全部保留，写回逻辑与总览页一致；未命中则给空态提示。 */
 function paneTimeView(v){
   const full = paneTime();
-  const blockRe = /<details class="card" data-tc="([^"]*)">[\s\S]*?<\/details>/g;
+  const blockRe = /<details class="card" data-tc="([^"]*)"[^>]*>[\s\S]*?<\/details>/g;
   let cards = '', m;
   while ((m = blockRe.exec(full))) {
-    if (m[1] === v.n || m[1].indexOf(v.n + '|') >= 0 || m[1].indexOf('|' + v.n) >= 0)
-      cards += m[0].replace('<details class="card"', '<details class="card" open');
+    /* 一张详情卡可以同时挂着多个旧分类名（如 土地|土地 · 到账），
+       合并后的分类靠别名命中；同名卡仍用一个标题，不再出现两张一样的入口。 */
+    const names = m[1].split('|');
+    if (names.indexOf(v.n) >= 0 || (v.a || []).some(a => names.indexOf(a) >= 0))
+      cards += m[0].replace(/^(<details class="card" data-tc="[^"]*")[^>]*>/, '$1 open>');
   }
   const lm = full.match(/<div class="tm-legend">[\s\S]*?<\/div>/);
   return '<div class="wrap">' +
