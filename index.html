@@ -1148,13 +1148,24 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
   .recipe-box table.recipe-table td:nth-child(3)::before{content:'工具'}
   .recipe-box .unit{margin-top:0!important;padding:6px 12px 12px;line-height:1.7}
 }
+/* v3.40 家具 / 庭院卡排版收口：只修节奏与对齐，不动配色字阶 */
+.craft-brief{padding:12px 14px;line-height:1.65}
+.tm-legend{margin-top:var(--gap-base);padding:8px 12px;
+  border:1px solid var(--line);border-radius:var(--r-md);background:var(--line2)}
+@media (max-width:720px){
+  /* 副提示换行后左对齐，别再被 margin-left:auto 顶到卡片右下角 */
+  details.card>summary .hint{margin-left:0;text-align:left}
+  .ctl>select{width:100%;flex:1 1 100%}
+  .row{padding-top:var(--gap-base);padding-bottom:var(--gap-base)}
+  .craft-brief{margin:var(--gap-base) 0 var(--gap-tight)}
+}
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.39</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.40</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
