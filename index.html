@@ -888,15 +888,179 @@ main,#pane,nav{min-width:0}
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 
+
+/* ================= v3.32 统一视觉层 =================
+   目标：把层级、间距、圆角、交互反馈收成一条线；不引入新装饰。
+   本层写在样式表末尾，靠顺序覆盖前面的历史规则。 */
+:root{
+  --ring:0 0 0 3px rgba(63,122,86,.16);
+  --shadow-1:0 1px 2px rgba(28,38,32,.05);
+  --shadow-2:0 6px 20px rgba(28,38,32,.09);
+  --shadow-3:0 24px 60px rgba(20,30,24,.20);
+  --r-btn:7px;
+  --rail:236px;
+}
+body{font-size:14px;line-height:1.55}
+#pane{padding:22px 32px 72px}
+.wrap{max-width:1080px}
+
+/* 标题层级 */
+.page-h{margin:0 0 10px}
+.page-h h1{font-size:22px;font-weight:700;letter-spacing:-.015em;line-height:1.25}
+.page-h .sub{font-size:12px}
+.page-desc{max-width:80ch;line-height:1.72;color:var(--ink3);margin-bottom:16px}
+.card{padding:18px 20px;border-radius:10px;margin-bottom:12px;box-shadow:var(--shadow-1)}
+.card-h{margin:-2px 0 14px}
+.card-h h2{font-size:15px;font-weight:650}
+details.card>summary{padding:14px 20px}
+details.card>summary h2{font-size:15px}
+details.card>.fold-body{padding:0 20px 16px}
+
+/* 按钮：统一高度 / 圆角 / 焦点环 / 按压反馈 */
+.btn{height:34px;border-radius:var(--r-btn);font-weight:500;transition:background .14s,border-color .14s,box-shadow .14s,transform .06s}
+.btn:hover{background:var(--line2);border-color:#d8dcd6;color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{box-shadow:0 1px 2px rgba(63,122,86,.22)}
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible,
+.nav-item:focus-visible,.nav-gh:focus-visible,.nav-search:focus-visible{outline:none;box-shadow:var(--ring)}
+.btn.sm{height:30px;border-radius:6px}
+
+/* 输入控件：白底、统一圆角、绿色焦点环 */
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],
+select,textarea{border-radius:var(--r-btn);background:#fff;border-color:var(--line)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--greenB);box-shadow:var(--ring)}
+
+/* 胶囊 / 标签页 */
+.chip{height:28px;border-radius:var(--r-btn)}
+.chip:hover{background:var(--greenL);border-color:var(--greenB);color:var(--green)}
+.tab{height:30px;border-radius:var(--r-btn)}
+
+/* 表格：表头更轻，行悬停给一点反馈 */
+table{font-size:13.5px}
+th{font-size:11.5px;letter-spacing:.02em;padding-bottom:8px}
+td{vertical-align:middle}
+tbody tr:hover>td{background:#fafbf8}
+.tblscroll thead th{background:var(--panel);box-shadow:0 1px 0 var(--line)}
+
+/* 导航：稳定的行高 + 当前项左侧指示条 */
+nav{width:var(--rail);padding:10px 8px}
+.nav-item,.nav-gh{height:34px;padding:0 10px;border-radius:7px}
+.nav-gh{font-weight:600}
+.nav-item.on{position:relative;background:var(--greenL);color:var(--green)}
+.nav-item.on::before{content:"";position:absolute;left:-8px;top:7px;bottom:7px;width:3px;
+  border-radius:0 3px 3px 0;background:var(--green)}
+.nav-sub{margin-left:14px}
+.nav-list{display:flex;flex-direction:column;gap:1px}
+
+/* 导航顶部：搜索入口 */
+.nav-fixed{position:sticky;top:0;z-index:3;background:var(--panel);padding:2px 0 8px}
+.nav-search{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 10px;
+  border:1px solid var(--line);border-radius:7px;background:#fbfcfa;color:var(--ink3);font-size:12.5px;
+  transition:border-color .14s,background .14s,color .14s}
+.nav-search:hover{border-color:var(--greenB);background:#fff;color:var(--ink2)}
+.nav-search .ns-tx{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:18px;padding:0 4px;
+  border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:#fff;
+  color:var(--ink3);font:11px/1 ui-monospace,Consolas,monospace}
+
+/* 页内工具条：面包屑 + 查找 */
+.pagebar{position:sticky;top:0;z-index:7;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin:-6px 0 12px;padding:8px 0;
+  background:linear-gradient(var(--bg) 74%,rgba(250,250,247,0))}
+.pb-crumb{font-size:12px;color:var(--ink3);display:flex;align-items:center;gap:6px;min-width:0;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pb-crumb b{color:var(--ink2);font-weight:600}
+.pb-find{display:flex;align-items:center;gap:6px;margin-left:auto;position:relative}
+.pb-find input{height:32px;width:214px;padding:0 10px 0 30px;border:1px solid var(--line);
+  border-radius:7px;background:#fff;font-size:13px}
+.pb-find .pf-ic{position:absolute;left:9px;top:50%;transform:translateY(-50%);
+  color:var(--ink3);font-size:13px;pointer-events:none}
+.pb-find .pf-cnt{font-size:11.5px;color:var(--ink3);min-width:58px;text-align:right;
+  font-variant-numeric:tabular-nums}
+.pb-find .pf-cnt.none{color:var(--red)}
+.pb-find button{width:26px;height:26px;border:1px solid var(--line);border-radius:6px;background:#fff;
+  color:var(--ink2);font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.pb-find button:hover:not(:disabled){border-color:var(--greenB);color:var(--green);background:var(--greenL)}
+.pb-find button:disabled{opacity:.35;cursor:default}
+[data-find-hidden]{display:none!important}
+.find-hit{animation:findpulse 1.6s ease}
+@keyframes findpulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(63,122,86,0)}
+  22%{box-shadow:0 0 0 3px rgba(63,122,86,.35)}
+  60%{box-shadow:0 0 0 2px rgba(63,122,86,.18)}
+}
+mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
+
+/* 全局搜索面板 */
+.cmdk{position:fixed;inset:0;z-index:200;display:none;justify-content:center;align-items:flex-start;
+  padding:11vh 16px 24px;background:rgba(22,30,25,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.cmdk.on{display:flex}
+.cmdk-box{width:min(700px,100%);max-height:74vh;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-3)}
+.cmdk-in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex:none}
+.cmdk-in .cmdk-ic{font-size:16px;color:var(--ink3);flex:none}
+.cmdk-in input{flex:1;border:0;background:transparent;font-size:16px;height:26px;outline:none;min-width:0;box-shadow:none}
+.cmdk-x{flex:none;font-size:11px;color:var(--ink3);border:1px solid var(--line);border-radius:5px;
+  padding:3px 6px;background:#fff}
+.cmdk-x:hover{border-color:var(--greenB);color:var(--green)}
+.cmdk-list{overflow:auto;padding:6px;flex:1;min-height:90px;overscroll-behavior:contain}
+.cmdk-grp{font-size:11px;color:var(--ink3);padding:8px 10px 4px;font-weight:600;letter-spacing:.04em}
+.cmdk-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.cmdk-item .ci{width:20px;text-align:center;color:var(--ink3);flex:none;font-size:13px}
+.cmdk-item .ct{flex:1;min-width:0}
+.cmdk-item .ct b{display:block;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmdk-item .ct span{display:block;font-size:11.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmdk-item .cp{flex:none;font-size:11px;color:var(--ink3)}
+.cmdk-item.on{background:var(--greenL)}
+.cmdk-item.on .ct b{color:var(--green)}
+.cmdk-item.on .ci{color:var(--green)}
+.cmdk-empty{padding:30px 16px;text-align:center;color:var(--ink3);font-size:13px;line-height:1.8}
+.cmdk-foot{display:flex;align-items:center;gap:12px;padding:8px 14px;border-top:1px solid var(--line);
+  font-size:11px;color:var(--ink3);flex:none}
+.cmdk-foot .cf-k{display:flex;align-items:center;gap:4px}
+.cmdk-foot .seg{margin-left:auto;display:flex;gap:2px;background:var(--line2);padding:2px;border-radius:6px}
+.cmdk-foot .seg button{font-size:11px;padding:3px 8px;border-radius:4px;color:var(--ink2)}
+.cmdk-foot .seg button.on{background:#fff;color:var(--green);font-weight:600;box-shadow:var(--shadow-1)}
+
+/* 小屏 */
+@media (max-width:720px){
+  #pane{padding:12px 12px 56px}
+  .page-h h1{font-size:19px}
+  .card{padding:14px 12px;border-radius:9px}
+  details.card>summary{padding:12px}
+  details.card>.fold-body{padding:0 12px 14px}
+  .pagebar{margin:-2px 0 10px;gap:8px}
+  .pb-crumb{display:none}
+  .pb-find{width:100%;margin-left:0;flex-wrap:nowrap}
+  .pb-find input{flex:1 1 0;width:auto;min-width:0}
+  .hdr-actions .btn kbd{display:none}
+  .cmdk{padding:0;align-items:flex-end}
+  .cmdk-box{width:100%;max-height:88vh;border-radius:12px 12px 0 0}
+  .cmdk-foot{flex-wrap:wrap;gap:8px}
+  nav{width:min(84vw,300px);transform:translateX(-104%)}
+  body.nav-open #nav{transform:translateX(0)!important}
+  .nav-fixed{padding-bottom:6px}
+  .nav-search kbd{display:none}
+  .hdr-actions .btn .sb-tx{display:none}
+  /* 顶栏按钮：窄屏允许换行，别把「导出」推到横滑区外面看不见 */
+  .hdr-actions{flex-wrap:wrap;overflow:visible;gap:6px;padding-bottom:2px}
+  header .btn{height:32px;padding:0 8px;font-size:11.5px}
+  header .btn#btnSave{font-weight:600}
+}
+@media (prefers-reduced-motion:reduce){
+  .find-hit{animation:none}
+}
+
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.31</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.32</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
+    <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
     <button class="btn" id="btnRevert" disabled>还原</button>
     <button class="btn" id="btnOpen">打开存档</button>
     <button class="btn" id="btnMerge" disabled title="把另一份存档的收集/记录与仓库道具并进当前存档；同一 id 取更完整的版本，唯一道具数量锁1">合并存档</button>
@@ -914,7 +1078,14 @@ main,#pane,nav{min-width:0}
 
 <div id="navMask" class="nav-mask"></div>
 <main>
-  <nav id="nav"></nav>
+  <nav id="nav">
+    <div class="nav-fixed">
+      <button class="nav-search" id="navSearchBtn" type="button" aria-label="搜索全部数据">
+        <span>⌕</span><span class="ns-tx">搜索道具 / 图鉴 / 页面</span><kbd>Ctrl K</kbd>
+      </button>
+    </div>
+    <div class="nav-list" id="navList"></div>
+  </nav>
   <section id="pane"></section>
 </main>
 
@@ -924,6 +1095,23 @@ main,#pane,nav{min-width:0}
   <button class="btn sm" id="btnClearDraft" style="display:none" title="删除本机自动保存的草稿">清草稿</button>
 </footer>
 
+<div id="cmdk" class="cmdk" role="dialog" aria-modal="true" aria-label="搜索全部数据" aria-hidden="true">
+  <div class="cmdk-box">
+    <div class="cmdk-in">
+      <span class="cmdk-ic">⌕</span>
+      <input id="cmdkInput" type="text" placeholder="搜索页面、道具、图鉴、家具、称号、见闻…" autocomplete="off" spellcheck="false" aria-label="搜索关键词">
+      <button class="cmdk-x" id="cmdkClose" type="button" aria-label="关闭搜索">Esc</button>
+    </div>
+    <div class="cmdk-list" id="cmdkList" role="listbox"></div>
+    <div class="cmdk-foot">
+      <span class="cf-k"><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+      <span class="cf-k"><kbd>Enter</kbd> 定位</span>
+      <span class="cf-k"><kbd>Esc</kbd> 关闭</span>
+      <span class="cf-k" id="cmdkMeta"></span>
+      <span class="seg"><button type="button" data-sort="rel" class="on">相关度</button><button type="button" data-sort="name">名称</button></span>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 <div id="picker"></div>
 <div id="mergeDlg"></div>
@@ -2229,9 +2417,10 @@ function focusTimeGroup(name){
 }
 
 function renderNav(){
-  if (!S) { nav.innerHTML = ''; return; }
+  const host = document.getElementById('navList') || nav;
+  if (!S) { host.innerHTML = ''; return; }
   const keepX = nav.scrollLeft;   // 手机上导航是横滑条，重渲染不能把用户滑回起点
-  nav.innerHTML = NAV_GROUPS.map(g => {
+  host.innerHTML = NAV_GROUPS.map(g => {
     const open = (OPEN_GROUP === g.k);
     const cur = navGroupHasCur(g);
     const head = '<button class="nav-gh' + (cur ? ' cur' : '') + (open ? ' open' : '') +
@@ -2271,6 +2460,8 @@ document.addEventListener('click', e => {
   if (e.target.classList && e.target.classList.contains('pedlg')) closePhotoEdit();
 });
 nav.addEventListener('click', e => {
+  /* 抽屉：点二级页/时间项/搜索一律先收起（点在分组头上不收，方便连着点） */
+  if (!e.target.closest('.nav-gh')) document.body.classList.remove('nav-open');
   const th = e.target.closest('.nav-tmh');
   if (th) {   // 时间记录：点一级分类跳到该分类的独立页面
     const k = th.dataset.p || 'time';
@@ -2346,6 +2537,7 @@ function render(keepScroll){
                 moment: paneMoment, wish: paneWish, time: paneTime, museum: paneMuseum, custom: paneCustom })[PAGE];
   pane.innerHTML = (fn || paneMoney)();
   decorateTables();
+  if (window.mountPageBar) { try { window.mountPageBar(); } catch (e) {} }
   pane.scrollTop = top;   // 关键：赋值后恢复，原地刷新不再把人踹回顶部
   if (keepScroll) pane.scrollLeft = 0;  // 换页签回到最左，别沿用上一页的横向滚动
 }
@@ -9735,6 +9927,437 @@ function toV4Smart(S, base){
 var SRC_FMT = 'plain';   // plain=官服/v14明文系 | v4=离线版4.0
 var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
 
+</script>
+<script>
+/* ==================== v3.32 搜索与查找（纯交互层） ====================
+   1) 全局搜索：索引所有二级页 + DATA 里的实体，选中后跳页并高亮目标
+   2) 页内查找：通用 DOM 过滤，不改任何页面的渲染逻辑
+   3) 快捷键：Ctrl/⌘+K 全局搜索；Ctrl/⌘+F 页内查找；Esc 关闭 */
+(function(){
+  "use strict";
+  if (typeof DATA === "undefined") return;
+
+  function E(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){
+    return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' })[c];
+  }); }
+  function norm(s){ return String(s == null ? "" : s).toLowerCase().replace(/\s+/g, " ").trim(); }
+
+  /* ---------- 索引 ---------- */
+  var ENT = [], PAGE_ENT = [], IDX = null;
+
+  function addArr(arr, getT, page, ic, getS, group){
+    if (!Array.isArray(arr)) return;
+    for (var i = 0; i < arr.length; i++){
+      var x = arr[i]; if (!x) continue;
+      var t = getT(x); if (t == null || t === "") continue;
+      t = String(t).replace(/\s+/g, " ").trim();
+      if (!t) continue;
+      ENT.push({
+        type: "ent", page: page, t: t, ic: ic || "•",
+        s: getS ? String(getS(x) == null ? "" : getS(x)).replace(/\s+/g, " ").trim().slice(0, 60) : "",
+        g: group || "", id: (x.id != null ? x.id : x.i)
+      });
+    }
+  }
+
+  function buildIndex(){
+    if (IDX) return IDX;
+    var FT = (DATA.furTypes || {});
+    // 页面
+    (typeof PAGES !== "undefined" ? PAGES : []).forEach(function(p){
+      PAGE_ENT.push({ type:"page", page:p.k, t:p.t, ic:p.ic || "◈", s:"页面" });
+    });
+    (typeof TIME_VIEWS !== "undefined" ? TIME_VIEWS : []).forEach(function(v){
+      PAGE_ENT.push({ type:"page", page:v.k, t:v.n, ic:v.ic || "◷", s:"时间分类" });
+    });
+    // 实体（只索引有名字的；没有名字的条目跳过）
+    addArr(DATA.items,           function(x){ return x.n; }, "items",     "❑", function(x){ return x.l; }, "道具");
+    addArr(DATA.japanItems,      function(x){ return x.n; }, "items",     "❑", function(x){ return x.l; }, "日本道具");
+    addArr(DATA.collections,     function(x){ return x.n; }, "collection","▦", function(x){ return x.p; }, "图鉴");
+    addArr(DATA.japanCollections,function(x){ return x.n; }, "collection","▦", function(x){ return x.p; }, "日本图鉴");
+    addArr(DATA.japanSpecialtys, function(x){ return x.n; }, "specialty", "✦", function(x){ return x.p; }, "日本特产");
+    addArr(DATA.furniture,       function(x){ return x.n; }, "furniture", "⌂", function(x){ return FT[x.t] || ""; }, "家具");
+    addArr(DATA.achieves,        function(x){ return x.n; }, "achieve",   "✧", function(x){ return x.c; }, "称号");
+    addArr(DATA.friends,         function(x){ return x.n; }, "friend",    "☺", null, "旅友");
+    addArr(DATA.moments,         function(x){ return x.desc; }, "moment",  "✿", function(x){ return x.g; }, "美好瞬间");
+    addArr(DATA.touchEffects,    function(x){ return x.n; }, "touch",     "✧", function(x){ return x.d; }, "点击特效");
+    addArr(DATA.stories,         function(x){ return x.n; }, "story",     "☰", function(x){ return x.d; }, "故事");
+    addArr(DATA.drawingColls,    function(x){ return x.n; }, "drawing",   "✍", function(x){ return x.d; }, "绘本");
+    addArr(DATA.encyItems,       function(x){ return x.n; }, "ency",      "⌘", function(x){ return x.s; }, "百科");
+    addArr(DATA.encytravel,      function(x){ return x.n; }, "ency",      "⌘", null, "百科");
+    addArr(DATA.provFlowers,     function(x){ return x.n; }, "flowerbook","❀", function(x){ return x.p; }, "省花");
+    addArr(DATA.museums,         function(x){ return x.n; }, "museum",    "★", function(x){ return x.d && String(x.d).slice(0, 40); }, "博物馆");
+    addArr(DATA.tasks,           function(x){ return x.t; }, "task",      "✓", function(x){ return x.d; }, "任务");
+    addArr(DATA.planTasks,       function(x){ return x.t; }, "task",      "✓", function(x){ return x.d; }, "清单");
+    addArr(DATA.mailPresets,     function(x){ return x.t; }, "mail",      "✉", function(x){ return x.c; }, "邮件");
+    addArr(DATA.decoration,      function(x){ return x.n; }, "furniture", "❁", function(x){ return x.d; }, "摆件");
+    addArr(DATA.partners,        function(x){ return x.n; }, "story",     "☺", function(x){ return x.p; }, "旅伴");
+    IDX = { ent: ENT, page: PAGE_ENT };
+    return IDX;
+  }
+
+  function score(e, q){
+    var t = norm(e.t);
+    if (t === q) return 100;
+    var i = t.indexOf(q);
+    if (i === 0) return 86;
+    if (i > 0) return 66 - Math.min(i, 20) * 0.4;
+    if (e.id != null && String(e.id).indexOf(q) >= 0) return 46;
+    var s = norm(e.s);
+    if (s && s.indexOf(q) >= 0) return 30;
+    return 0;
+  }
+
+  function hl(text, q){
+    if (!q) return E(text);
+    var i = String(text).toLowerCase().indexOf(q);
+    if (i < 0) return E(text);
+    return E(text.slice(0, i)) + "<mark>" + E(text.slice(i, i + q.length)) + "</mark>" + E(text.slice(i + q.length));
+  }
+
+  function pageLabel(k){
+    try{
+      if (typeof PAGES_BY_K !== "undefined" && PAGES_BY_K[k]) return PAGES_BY_K[k].t;
+    }catch(e){}
+    return "";
+  }
+
+  /* ---------- 面板 ---------- */
+  var cmdk = document.getElementById("cmdk");
+  var cinput = document.getElementById("cmdkInput");
+  var clist = document.getElementById("cmdkList");
+  var cmeta = document.getElementById("cmdkMeta");
+  var state = { items: [], idx: 0, sort: "rel", q: "" };
+
+  function isOpen(){ return !!(cmdk && cmdk.classList.contains("on")); }
+
+  function buildResults(){
+    var q = norm(cinput ? cinput.value : "");
+    state.q = q;
+    var ix = buildIndex(), pg = [], en = [];
+    if (!q){
+      // 默认：先给页面入口
+      pg = ix.page.slice(0, 14).map(function(e){ return { s: 0, e: e }; });
+      return { pg: pg, en: en, total: pg.length };
+    }
+    ix.page.forEach(function(e){ var s = score(e, q); if (s > 0) pg.push({ s: s + 12, e: e }); });
+    ix.ent.forEach(function(e){ var s = score(e, q); if (s > 0) en.push({ s: s, e: e }); });
+    var cmp = state.sort === "name"
+      ? function(a, b){ return String(a.e.t).localeCompare(String(b.e.t), "zh-Hans-CN"); }
+      : function(a, b){ return b.s - a.s; };
+    pg.sort(cmp); en.sort(cmp);
+    pg = pg.slice(0, 8); en = en.slice(0, 40);
+    return { pg: pg, en: en, total: pg.length + en.length };
+  }
+
+  function renderResults(){
+    if (!clist) return;
+    var r = buildResults();
+    var items = [], html = "";
+    if (!r.pg.length && !r.en.length){
+      clist.innerHTML = '<div class="cmdk-empty">没有找到「' + E(state.q) + '」<br>换个词试试：道具名、图鉴名、家具名、页面名</div>';
+      state.items = []; state.idx = 0;
+      if (cmeta) cmeta.textContent = "0 条";
+      return;
+    }
+    if (r.pg.length){
+      html += '<div class="cmdk-grp">页面</div>';
+      r.pg.forEach(function(o){
+        var i = items.length; items.push(o.e);
+        html += '<div class="cmdk-item" role="option" data-i="' + i + '">' +
+          '<span class="ci">' + o.e.ic + '</span>' +
+          '<span class="ct"><b>' + hl(o.e.t, state.q) + '</b>' +
+          (state.q ? '<span>' + E(o.e.s) + '</span>' : '') + '</span>' +
+          '<span class="cp">' + E(o.e.s) + '</span></div>';
+      });
+    }
+    if (r.en.length){
+      html += '<div class="cmdk-grp">数据 · ' + r.en.length + ' 条</div>';
+      r.en.forEach(function(o){
+        var i = items.length; items.push(o.e);
+        html += '<div class="cmdk-item" role="option" data-i="' + i + '">' +
+          '<span class="ci">' + o.e.ic + '</span>' +
+          '<span class="ct"><b>' + hl(o.e.t, state.q) + '</b>' +
+          '<span>' + E(o.e.g) + (o.e.id != null ? ' · ' + E(o.e.id) : '') + '</span></span>' +
+          '<span class="cp">' + E(pageLabel(o.e.page)) + '</span></div>';
+      });
+    }
+    clist.innerHTML = html;
+    state.items = items;
+    state.idx = 0;
+    paintSel();
+    if (cmeta) cmeta.textContent = "共 " + r.total + " 条";
+  }
+
+  function paintSel(){
+    if (!clist) return;
+    var nodes = clist.querySelectorAll(".cmdk-item");
+    for (var i = 0; i < nodes.length; i++){
+      nodes[i].classList.toggle("on", i === state.idx);
+    }
+    var on = clist.querySelector(".cmdk-item.on");
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" });
+  }
+
+  function openPalette(){
+    if (!cmdk) return;
+    cmdk.classList.add("on");
+    cmdk.setAttribute("aria-hidden", "false");
+    if (cinput) cinput.value = "";
+    state.sort = "rel"; state.idx = 0;
+    var segs = document.querySelectorAll(".cmdk-foot .seg button");
+    for (var i = 0; i < segs.length; i++) segs[i].classList.toggle("on", segs[i].getAttribute("data-sort") === "rel");
+    renderResults();
+    if (cinput) setTimeout(function(){ try{ cinput.focus(); }catch(e){} }, 20);
+  }
+  function closePalette(){
+    if (!cmdk) return;
+    cmdk.classList.remove("on");
+    cmdk.setAttribute("aria-hidden", "true");
+  }
+
+  function goTo(e){
+    if (!e) return;
+    closePalette();
+    try{
+      PAGE = e.page;
+      if (typeof GROUP_OF !== "undefined" && GROUP_OF[PAGE] && typeof OPEN_GROUP !== "undefined"){
+        OPEN_GROUP = GROUP_OF[PAGE];
+      }
+      render(true);
+    }catch(err){ return; }
+    if (e.type === "ent" && e.t){
+      setTimeout(function(){ if (window.__findSet) window.__findSet(e.t); }, 40);
+    }
+  }
+
+  /* ---------- 页内查找 ---------- */
+  var F = { q: "", els: [], idx: -1, page: "" };
+  var FIND_SEL = ".trow,.irow,.vrow,.cell,.pcard,.thing,.tb-thumb,.task-row,.slotrow," +
+                 ".pic-row,.row,tr,.album-grp,.fgroup,.card";
+
+  function paneEl(){ return (typeof pane !== "undefined" && pane) ? pane : document.getElementById("pane"); }
+
+  function clearFind(){
+    var p = paneEl(); if (!p || !p.querySelectorAll) { F.els = []; F.idx = -1; return; }
+    var hs = p.querySelectorAll("[data-find-hidden]");
+    for (var i = 0; i < hs.length; i++) hs[i].removeAttribute("data-find-hidden");
+    var fs = p.querySelectorAll(".find-hit");
+    for (var j = 0; j < fs.length; j++) fs[j].classList.remove("find-hit");
+    F.els = []; F.idx = -1;
+  }
+
+  function applyFind(q){
+    clearFind();
+    F.q = q || "";
+    if (!F.q) { updateFindCnt(); return 0; }
+    var p = paneEl(); if (!p || !p.querySelectorAll) return 0;
+    var key = norm(F.q);
+    var cands = [];
+    try { cands = Array.prototype.slice.call(p.querySelectorAll(FIND_SEL)); } catch(e){ return 0; }
+    var hit = [];
+    cands.forEach(function(el){
+      var tx = (el.textContent || "").toLowerCase();
+      if (tx.indexOf(key) >= 0) hit.push(el);
+    });
+    // 只保留最外层命中，避免父卡片 + 子行重复计数
+    var matched = hit.filter(function(el){
+      return !hit.some(function(o){ return o !== el && el.contains(o); });
+    });
+    var keep = new Set();
+    matched.forEach(function(el){
+      var par = el.parentElement;
+      while (par && par !== p){ keep.add(par); par = par.parentElement; }
+    });
+    // 0 命中时不要隐藏任何东西，否则整页会被掏空
+    if (matched.length){
+      cands.forEach(function(el){
+        if (matched.indexOf(el) < 0 && !keep.has(el)) el.setAttribute("data-find-hidden", "");
+      });
+      // 展开含有命中的折叠卡片
+      matched.forEach(function(el){
+        var d = el;
+        while (d && d !== p){
+          if (d.tagName === "DETAILS" && !d.open) d.open = true;
+          d = d.parentElement;
+        }
+      });
+    }
+    F.els = matched; F.idx = matched.length ? 0 : -1;
+    if (F.idx === 0) focusHit(0, false);
+    updateFindCnt();
+    return matched.length;
+  }
+
+  function focusHit(i, doScroll){
+    var p = paneEl(); if (!p || !F.els.length) return;
+    var cur = p.querySelector(".find-hit");
+    if (cur) cur.classList.remove("find-hit");
+    if (i < 0) i = 0;
+    if (i >= F.els.length) i = F.els.length - 1;
+    F.idx = i;
+    var el = F.els[i];
+    if (!el) return;
+    el.classList.add("find-hit");
+    if (doScroll !== false && el.scrollIntoView){
+      try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch(e){ el.scrollIntoView(); }
+    }
+    updateFindCnt();
+    var prev = document.getElementById("findPrev"), next = document.getElementById("findNext");
+    if (prev) prev.disabled = F.els.length <= 1;
+    if (next) next.disabled = F.els.length <= 1;
+  }
+
+  function updateFindCnt(){
+    var el = document.getElementById("findCnt"); if (!el) return;
+    var n = F.els.length;
+    if (!F.q){ el.textContent = ""; el.className = "pf-cnt"; return; }
+    if (!n){ el.textContent = "无匹配"; el.className = "pf-cnt none"; return; }
+    el.textContent = "第 " + (F.idx + 1) + "/" + n;
+    el.className = "pf-cnt";
+  }
+
+  function findNext(step){
+    if (!F.els.length) return;
+    var n = F.els.length;
+    focusHit(((F.idx + step) % n + n) % n, true);
+  }
+
+  function mountPageBar(){
+    if (typeof S === "undefined" || !S) return;
+    var p = paneEl();
+    if (!p || !p.insertBefore || !document.createElement) return;
+
+    var old = p.querySelector ? p.querySelector(".pagebar") : null;
+    if (old && old.remove) old.remove();
+
+    // 换页才清空查找；同页重渲染保留关键词
+    if (F.page !== PAGE){ F.q = ""; F.els = []; F.idx = -1; }
+    F.page = PAGE;
+
+    var gname = "", pname = "";
+    try{
+      if (typeof NAV_GROUPS !== "undefined"){
+        var g = NAV_GROUPS.filter(function(x){ return x.items.indexOf(PAGE) >= 0; })[0];
+        if (g) gname = g.t;
+      }
+      if (!gname && typeof GROUP_OF !== "undefined" && GROUP_OF[PAGE]){
+        var g2 = (typeof NAV_GROUPS !== "undefined" ? NAV_GROUPS.filter(function(x){ return x.k === GROUP_OF[PAGE]; })[0] : null);
+        if (g2) gname = g2.t;
+      }
+      if (typeof PAGES_BY_K !== "undefined" && PAGES_BY_K[PAGE]) pname = PAGES_BY_K[PAGE].t;
+    }catch(e){}
+    var crumb = (gname && gname !== pname)
+      ? E(gname) + ' <span>›</span> <b>' + E(pname) + '</b>'
+      : '<b>' + E(pname) + '</b>';
+
+    var bar = document.createElement("div");
+    bar.className = "pagebar";
+    bar.innerHTML =
+      '<div class="pb-crumb">' + crumb + '</div>' +
+      '<div class="pb-find">' +
+        '<span class="pf-ic">⌕</span>' +
+        '<input id="findInput" type="text" placeholder="在本页查找…  Ctrl+F" autocomplete="off" aria-label="在本页查找">' +
+        '<span class="pf-cnt" id="findCnt"></span>' +
+        '<button id="findPrev" type="button" title="上一个 (Shift+Enter)" aria-label="上一个">↑</button>' +
+        '<button id="findNext" type="button" title="下一个 (Enter)" aria-label="下一个">↓</button>' +
+        '<button id="findClear" type="button" title="清除 (Esc)" aria-label="清除">×</button>' +
+      '</div>';
+    p.insertBefore(bar, p.firstChild);
+
+    var inp = document.getElementById("findInput");
+    if (!inp) return;
+    try{ if (window.innerWidth && window.innerWidth < 720) inp.placeholder = "在本页查找…"; }catch(e){}
+    if (F.q) { inp.value = F.q; applyFind(F.q); }
+    else updateFindCnt();
+
+    inp.addEventListener("input", function(){ applyFind(inp.value); });
+    inp.addEventListener("keydown", function(ev){
+      if (ev.isComposing) return;
+      if (ev.key === "Enter"){ ev.preventDefault(); findNext(ev.shiftKey ? -1 : 1); }
+      else if (ev.key === "Escape"){ ev.preventDefault(); inp.value = ""; applyFind(""); try{ inp.blur(); }catch(e){} }
+    });
+    var bp = document.getElementById("findPrev"), bn = document.getElementById("findNext"), bc = document.getElementById("findClear");
+    if (bp) bp.addEventListener("click", function(){ findNext(-1); });
+    if (bn) bn.addEventListener("click", function(){ findNext(1); });
+    if (bc) bc.addEventListener("click", function(){ inp.value = ""; applyFind(""); });
+  }
+
+  // 供全局搜索定位用：把关键词填进页内查找并高亮
+  window.__findSet = function(q){
+    var inp = document.getElementById("findInput");
+    if (!inp){ setTimeout(function(){ if (window.__findSet) window.__findSet(q); }, 70); return; }
+    inp.value = q || "";
+    var n = applyFind(q);
+    if (!n && typeof toast === "function") toast("本页没有显示「" + q + "」，可能未收录或未解锁", "warn");
+    try{ inp.focus(); }catch(e){}
+  };
+
+  /* ---------- 事件绑定 ---------- */
+  if (cinput){
+    cinput.addEventListener("input", function(){ renderResults(); });
+    cinput.addEventListener("keydown", function(ev){
+      if (ev.isComposing) return;
+      if (ev.key === "ArrowDown"){ ev.preventDefault(); if (state.items.length){ state.idx = (state.idx + 1) % state.items.length; paintSel(); } }
+      else if (ev.key === "ArrowUp"){ ev.preventDefault(); if (state.items.length){ state.idx = (state.idx - 1 + state.items.length) % state.items.length; paintSel(); } }
+      else if (ev.key === "Enter"){ ev.preventDefault(); goTo(state.items[state.idx]); }
+      else if (ev.key === "Escape"){ ev.preventDefault(); closePalette(); }
+    });
+  }
+  if (clist){
+    clist.addEventListener("mousemove", function(ev){
+      var it = ev.target.closest ? ev.target.closest(".cmdk-item") : null;
+      if (!it) return;
+      var i = Number(it.getAttribute("data-i"));
+      if (!isNaN(i) && i !== state.idx){ state.idx = i; paintSel(); }
+    });
+    clist.addEventListener("click", function(ev){
+      var it = ev.target.closest ? ev.target.closest(".cmdk-item") : null;
+      if (!it) return;
+      var i = Number(it.getAttribute("data-i"));
+      goTo(state.items[i]);
+    });
+  }
+  if (cmdk){
+    cmdk.addEventListener("click", function(ev){ if (ev.target === cmdk) closePalette(); });
+  }
+  var cclose = document.getElementById("cmdkClose");
+  if (cclose) cclose.addEventListener("click", closePalette);
+  var segs = document.querySelectorAll(".cmdk-foot .seg button");
+  for (var si = 0; si < segs.length; si++){
+    (function(btn){
+      btn.addEventListener("click", function(){
+        state.sort = btn.getAttribute("data-sort") || "rel";
+        for (var k = 0; k < segs.length; k++) segs[k].classList.toggle("on", segs[k] === btn);
+        renderResults();
+      });
+    })(segs[si]);
+  }
+
+  var btnSearch = document.getElementById("btnSearch");
+  if (btnSearch) btnSearch.addEventListener("click", openPalette);
+  var navSearch = document.getElementById("navSearchBtn");
+  if (navSearch) navSearch.addEventListener("click", openPalette);
+
+  document.addEventListener("keydown", function(ev){
+    var key = (ev.key || "").toLowerCase();
+    var mod = ev.ctrlKey || ev.metaKey;
+    var tag = (ev.target && ev.target.tagName) || "";
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (ev.target && ev.target.isContentEditable);
+    if (mod && key === "k"){ ev.preventDefault(); openPalette(); return; }
+    if (mod && key === "f"){
+      if (isOpen()) return;
+      var fi = document.getElementById("findInput");
+      if (fi){ ev.preventDefault(); fi.focus(); if (fi.select) fi.select(); }
+      return;
+    }
+    if (key === "escape" && isOpen()){ closePalette(); return; }
+    if (key === "/" && !typing && !mod){ ev.preventDefault(); openPalette(); }
+  });
+
+  window.mountPageBar = mountPageBar;
+  try { if (typeof S !== "undefined" && S) mountPageBar(); } catch(e){}
+})();
 </script>
 </body>
 </html>
