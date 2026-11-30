@@ -128,7 +128,7 @@ nav{
 .page-h{display:flex;align-items:baseline;gap:10px;margin:0 0 4px}
 .page-h h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
 .page-h .sub{color:var(--ink3);font-size:12.5px}
-.page-desc{color:var(--ink2);font-size:13px;margin:0 0 18px;max-width:760px}
+.page-desc{color:var(--ink3);font-size:12px;line-height:1.75;margin:0 0 16px;max-width:74ch}
 
 .card{
   background:var(--panel);border:1px solid var(--line);border-radius:14px;
@@ -471,7 +471,9 @@ td:first-child{color:var(--ink3);width:56px;font-variant-numeric:tabular-nums}
 .pd-err{margin-top:8px;color:var(--red);font-size:12px}
 
 /* 空状态 */
-.empty{height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+/* height:100% + 居中，内容一高就从顶部溢出且滚不回去；用 min-height 让容器能长高 */
+.empty{min-height:100%;height:auto;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;padding:28px 0;box-sizing:border-box}
 .dropzone{
   width:min(520px,82%);padding:46px 30px;border:2px dashed #cdd8ce;border-radius:18px;
   background:#fff;text-align:center;transition:all .16s;cursor:pointer;
@@ -765,89 +767,114 @@ footer .m{margin-left:auto;font-variant-numeric:tabular-nums}
   header .btn{font-size:11.5px}
 }
 
-/* ===== 吉卜力风覆盖层：天空蓝 / 草木绿 / 奶油纸面 / 邮筒红 ===== */
+/* ===== 视觉校准层：收回到"工具"该有的安静度 =====
+   上一版是一整套吉卜力覆盖（奶油纸 / 云 / 草坡 / 蓝绿渐变顶栏 / 贴纸按钮），
+   五套色系在打架。这里不新增装饰，只把层级、间距、颜色收回一条线。 */
 :root{
-  --bg:#f6f1e3; --panel:#fffdf5; --line:#e5ddc7; --line2:#f0e9d6;
-  --ink:#303d34; --ink2:#5b6a5d; --ink3:#8e957f;
-  --green:#4e8b5b; --green2:#67a670; --greenL:#e7f1df; --greenB:#b6d4a8;
-  --amber:#a97436; --red:#bf5846; --blue:#6097b7;
-  --shadow:0 2px 5px rgba(76,88,60,.05),0 12px 28px rgba(76,88,60,.09);
+  --bg:#fafaf7; --panel:#ffffff; --line:#e7e7e0; --line2:#f3f3ee;
+  --ink:#1f2621; --ink2:#59645d; --ink3:#8f978f;
+  --green:#3f7a56; --green2:#4c8c64; --greenL:#edf4ef; --greenB:#b8d3c2;
+  --amber:#96692c; --red:#ab5138; --blue:#4a7590;
+  --shadow:0 1px 2px rgba(28,38,32,.04);
+  /* v3.25 删了这两个变量却留着 var() 引用，一直在吃 fallback 的旧色（#4a9 / #fafafa），
+     和现在的主绿 #3f7a56 不是一个颜色。这里补回来，指向新色系。 */
+  --ok:var(--green);
+  --card2:#fbfbf8;
 }
-body{
-  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Segoe UI",system-ui,-apple-system,sans-serif;
-  background:linear-gradient(180deg,#eef4e6 0%,#f6f1e3 26%,#f7f2e6 100%);
-}
-/* 云与草坡：纯 CSS 装饰，不拦点击 */
-body::before{
-  content:"";position:fixed;right:-30px;top:96px;width:300px;height:130px;
-  pointer-events:none;z-index:-1;opacity:.75;
-  background:
-    radial-gradient(circle at 28% 62%,rgba(255,255,255,.92) 0 21%,transparent 22%),
-    radial-gradient(circle at 50% 45%,rgba(255,255,255,.96) 0 27%,transparent 28%),
-    radial-gradient(circle at 72% 60%,rgba(255,255,255,.88) 0 20%,transparent 21%),
-    radial-gradient(ellipse 46% 24% at 50% 73%,rgba(255,255,255,.9) 0 62%,transparent 63%);
-  filter:drop-shadow(0 8px 12px rgba(96,151,183,.18));
-}
-body::after{
-  content:"";position:fixed;left:0;right:0;bottom:0;height:30px;
-  pointer-events:none;z-index:-1;opacity:.4;
-  background:
-    radial-gradient(ellipse 34px 26px at 6% 100%,#c8dcb0 0 60%,transparent 61%),
-    radial-gradient(ellipse 46px 34px at 20% 100%,#c2d8a8 0 60%,transparent 61%),
-    radial-gradient(ellipse 30px 22px at 34% 100%,#c8dcb0 0 60%,transparent 61%),
-    radial-gradient(ellipse 50px 30px at 62% 100%,#c2d8a8 0 60%,transparent 61%),
-    radial-gradient(ellipse 40px 28px at 84% 100%,#c8dcb0 0 60%,transparent 61%),
-    radial-gradient(ellipse 36px 24px at 97% 100%,#c2d8a8 0 60%,transparent 61%);
-}
-/* 顶栏：天空蓝过渡到草地绿 */
-header{
-  background:linear-gradient(180deg,#d6eaf4 0%,#eaf3e6 72%,#eef4e4 100%);
-  border-bottom:2px solid #b6d4a8;
-  box-shadow:0 3px 12px rgba(70,110,90,.10);
-}
-.brand .dot{background:var(--green);box-shadow:0 0 0 4px rgba(103,166,112,.22)}
-.app-ver{background:#e5f1dc;color:#3f7a4c;border:1px solid #c9dfbd}
-.fileinfo .tag{background:#e5f1dc;color:#3f7a4c}
-/* 左侧导航：奶油纸 */
-nav{background:rgba(255,253,245,.94);border-right:1px solid #e5ddc7}
-.nav-item,.nav-gh{border-radius:12px}
+body{background:var(--bg)}
+/* 云与草坡：纯装饰，滚长表格时只会碍事，去掉 */
+body::before,body::after{content:none;display:none}
+header{background:var(--panel);border-bottom:1px solid var(--line);box-shadow:none}
+.brand .dot{background:var(--green);box-shadow:none;width:8px;height:8px}
+.app-ver{background:var(--line2);color:var(--ink3);border:1px solid var(--line);font-weight:600}
+.fileinfo .tag{background:var(--line2);color:var(--ink2)}
+.fileinfo .tag.warn{background:#fbf3e4;color:var(--amber)}
+nav{background:var(--panel);border-right:1px solid var(--line)}
+.nav-item,.nav-gh{border-radius:8px}
 .nav-item.on,.nav-gh.cur{background:var(--greenL);color:var(--green)}
-.nav-item:hover,.nav-gh:hover,.nav-tmh:hover{background:#f0ead8}
-.nav-tmh{border-radius:10px}
-.nav-tmh .lb{color:var(--ink2)}
-.nav-tmsep{color:#9aa38a}
-/* 卡片：奶油纸面 + 大圆角 + 柔和阴影 */
-.card{
-  background:#fffdf6;border:1px solid #e6dec8;border-radius:18px;
-  box-shadow:var(--shadow);
-}
-details.card>summary{border-radius:18px 18px 0 0}
-details.card>summary::before{color:var(--green)}
-details.card>summary .fold-cnt{background:#e5f1dc;color:#3f7a4c}
-/* 按钮：圆润；邮筒红只点关键动作 */
-.btn{
-  background:#fffdf6;border-color:#ded6bd;border-radius:11px;
-}
-.btn:hover{background:var(--greenL);border-color:var(--greenB);color:var(--ink)}
-.btn.primary{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 3px 0 #3d7349}
+.nav-item:hover,.nav-gh:hover,.nav-tmh:hover{background:var(--line2)}
+.nav-tmh{border-radius:8px}
+.nav-tmsep{color:var(--ink3)}
+/* 卡片：小圆角 + 一条细边，不再用大圆角和重阴影 */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  box-shadow:var(--shadow);padding:16px 18px;margin-bottom:12px}
+details.card>summary{border-radius:10px 10px 0 0}
+details.card>summary::before{color:var(--ink3)}
+details.card>summary .fold-cnt{background:var(--line2);color:var(--ink2)}
+/* 按钮：扁平描边；主按钮实心绿，不再有"贴纸"底影 */
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  color:var(--ink2);height:32px;font-weight:500;box-shadow:none}
+.btn:hover{background:var(--line2);border-color:#d8dcd6;color:var(--ink)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff;box-shadow:none}
 .btn.primary:hover{background:var(--green2);border-color:var(--green2)}
-.btn.danger,.btn.sdel{color:var(--red);border-color:#e3c3b9}
-.btn.danger:hover,.btn.sdel:hover{background:#fbece7;border-color:var(--red)}
-/* 输入控件与表格：浅色纸面，弱化边框 */
-input[type=text],input[type=number],input[type=date],input[type=datetime-local],select,textarea{
-  border-color:#ded6bd;background:#fffef9;border-radius:8px;
-}
-table th{background:#f5f0de;color:#5d6a58}
-table.kvf th{background:#f5f0de}
-/* 影响等级：暖红只用在「重大·禁改」 */
-.imp.safe{background:var(--greenL);color:var(--green)}
-.imp.minor{background:#fdf0d2;color:#9a6e2c}
-.imp.major{background:#fae5df;color:#a94735}
-/* 时间记录行内缩略图：小尺寸、圆角、吉卜力奶油底 */
-.tm-thumb{width:30px;height:30px;object-fit:contain;border-radius:7px;background:#fffdf6;
+.btn.danger,.btn.sdel{color:var(--red);border-color:#e4cec6}
+.btn.danger:hover,.btn.sdel:hover{background:#fbf0ec;border-color:var(--red)}
+/* 输入控件 */
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],
+select,textarea{border-color:var(--line);background:var(--panel);border-radius:6px}
+input:focus,select:focus,textarea:focus{border-color:var(--greenB);outline:2px solid var(--greenL);outline-offset:0}
+/* 表格：去掉米黄表头与斑马纹，只用一条底线 */
+table th{background:transparent;color:var(--ink3);font-weight:600}
+table.kvf th{background:transparent}
+table.kvf th{color:var(--ink2)}
+/* 影响等级：只在"已锁定"时才出声 */
+.imp{font-weight:600}
+.imp.safe{background:var(--line2);color:var(--ink3)}
+.imp.minor{background:var(--line2);color:var(--ink3)}
+.imp.major{background:#fbf0ec;color:var(--red);border:1px solid #ebd3cb}
+/* 时间行：输入框 + 一行灰色 meta，不再叠三层 */
+.tm-abs{display:block;font-size:11.5px;color:var(--ink3);margin-top:3px;
+  white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.1px}
+.tm-rel{display:none}   /* 相对时间已并入 tm-abs 那一行 */
+.tm-cell .imp{display:none}
+.tm-cell .imp.major{display:inline-block;margin-bottom:3px}
+/* 缩略图 */
+.tm-thumb{width:30px;height:30px;object-fit:contain;border-radius:6px;background:var(--panel);
   border:1px solid var(--line);flex:none;margin-right:7px;vertical-align:middle}
 .tm-craft-thumb{display:inline-flex;align-items:center;margin-left:8px}
 @media(max-width:720px){.tm-thumb{width:26px;height:26px;margin-right:5px}}
+
+/* ---- 顶栏"更多"收纳：7 个平铺按钮 → 4 个 + 一个菜单 ---- */
+.more{position:relative;flex:none}
+.more-btn{user-select:none}
+.more-btn::after{content:"▾";font-size:9px;color:var(--ink3);margin-left:2px}
+.more-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:160px;z-index:40;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  box-shadow:0 6px 20px rgba(28,38,32,.10);padding:5px;
+  display:none;flex-direction:column;gap:2px}
+.more-menu.open{display:flex}
+.more-menu .btn{width:100%;justify-content:flex-start;border:0;background:transparent;
+  height:32px;padding:0 10px;border-radius:6px;font-weight:500}
+.more-menu .btn:hover:not(:disabled){background:var(--line2)}
+.more-menu .btn:disabled{opacity:.4}
+
+/* v3.25：键值区改成网格，值按列对齐；行分隔线统一实线 */
+/* 只在需要按列对齐的页用；含长句的 .kv 仍走 flex */
+.kv.kv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));
+  gap:10px 20px;align-items:baseline}
+.row{border-bottom:1px solid var(--line2)}
+/* 窄屏：时间输入框撑满单元格，别越过卡片右边界 */
+/* 筛选胶囊：选中用浅绿底而不是实心深绿，一页十几个胶囊时不至于满屏色块 */
+.tab.on{background:var(--greenL);color:var(--green);border-color:var(--greenB);font-weight:600}
+.tab.on:hover{background:#e4efe8}
+/* 行内「日本」标签：分组标题已经写明地区，这里只是辅助，不该用蓝色抢注意力 */
+.jp-tag{background:var(--line2);color:var(--ink3);border:1px solid var(--line)}
+/* 每行一个删除按钮，几十行就是几十个红框；平时保持中性，指上去才红 */
+.irow .del{color:var(--ink3);border-color:var(--line)}
+.irow .del:hover{background:#fdf1ee;border-color:#e3bdb4;color:var(--red)}
+/* flex 子项默认 min-width:auto，会被宽表的最小内容宽度顶开，撑破整个页面 */
+main,#pane,nav{min-width:0}
+@media(max-width:720px){
+  .tm-cell{width:100%;min-width:0}
+  .tm-cell .tm-edit{width:100%;max-width:100%;min-width:0;box-sizing:border-box;display:block}
+  .m-table td{min-width:0}
+}
+@media(max-width:720px){
+  .more{position:static}
+  .more-menu{position:fixed;right:10px;top:auto;bottom:calc(46px + env(safe-area-inset-bottom));left:10px;min-width:0}
+  .more-menu .btn{height:38px}
+}
+
 /* 尊重减少动态效果 */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
@@ -859,15 +886,20 @@ table.kvf th{background:#f5f0de}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.24</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.30</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnRevert" disabled>还原</button>
     <button class="btn" id="btnOpen">打开存档</button>
     <button class="btn" id="btnMerge" disabled title="把另一份存档的收集/记录与仓库道具并进当前存档；同一 id 取更完整的版本，唯一道具数量锁1">合并存档</button>
-    <button class="btn" id="btnPartExport" disabled title="按页签拆分存档，单独导出某一部分或勾选多个部分">部分导出</button>
-    <button class="btn" id="btnPartMerge" disabled title="读取「部分导出」的片段，只合并勾选的部分">部分合并</button>
-    <button class="btn" id="btnExportV4" disabled title="导出成离线版 4.0 格式（saveVersion:1 扁平结构），APK 4.0 可读取">导出4.0</button>
+    <div class="more">
+      <button class="btn more-btn" id="btnMore" aria-expanded="false" aria-haspopup="true" title="低频操作">更多</button>
+      <div class="more-menu" id="moreMenu" role="menu">
+        <button class="btn" id="btnPartExport" role="menuitem" disabled title="按页签拆分存档，单独导出某一部分或勾选多个部分">部分导出</button>
+        <button class="btn" id="btnPartMerge" role="menuitem" disabled title="读取「部分导出」的片段，只合并勾选的部分">部分合并</button>
+        <button class="btn" id="btnExportV4" role="menuitem" disabled title="导出成离线版 4.0 格式（saveVersion:1 扁平结构），APK 4.0 可读取">导出 4.0 格式</button>
+      </div>
+    </div>
     <button class="btn primary" id="btnSave" disabled title="导出成单机版 v14 可导入存档（官服/明文格式，含日版道具）">导出v14</button>
   </div>
 </header>
@@ -1875,6 +1907,20 @@ function openPartImportDlg(text){
   };
   if (text && text.trim()) tryParsePartText(text.trim());
 }
+/* 顶栏"更多"菜单：点外部或按 Esc 收起 */
+(function(){
+  const mb = $('#btnMore'), mm = $('#moreMenu');
+  if (!mb || !mm) return;
+  const shut = () => { mm.classList.remove('open'); mb.setAttribute('aria-expanded', 'false'); };
+  mb.onclick = e => {
+    e.stopPropagation();
+    const on = mm.classList.toggle('open');
+    mb.setAttribute('aria-expanded', on ? 'true' : 'false');
+  };
+  document.addEventListener('click', e => { if (!mm.contains(e.target) && e.target !== mb) shut(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+  mm.addEventListener('click', e => { if (e.target.closest('.btn') && !e.target.disabled) shut(); });
+})();
 $('#btnPartExport').onclick = () => { if (S) openPartExportDlg(); };
 $('#btnPartMerge').onclick = () => { if (S) openPartImportDlg(''); };
 $('#partInput').onchange = e => {
@@ -2464,32 +2510,25 @@ function paneMoney(){
       '<div class="row"><label>昵称</label><div class="ctl">' +
         '<input type="text" class="wide" id="f_name" value="' + esc(r.name || '') + '" maxlength="12">' +
         '<span class="unit">最多 12 字</span></div></div>' +
-      numRow('三叶草', 'f_clover', r.clover || 0, 'clover',
+      numRow('三叶草', 'f_clover', r.clover || 0, '',
         '<button class="chip" data-add="f_clover" data-v="1000">+1千</button>' +
         '<button class="chip" data-add="f_clover" data-v="10000">+1万</button>' +
         '<button class="chip" data-add="f_clover" data-v="100000">+10万</button>' +
         '<button class="chip" data-set="f_clover" data-v="999999999">拉满</button>') +
-      numRow('船票', 'f_ticket', r.ticket || 0, 'ticket',
+      numRow('船票', 'f_ticket', r.ticket || 0, '',
         '<button class="chip" data-add="f_ticket" data-v="100">+100</button>' +
         '<button class="chip" data-add="f_ticket" data-v="1000">+1千</button>' +
         '<button class="chip" data-add="f_ticket" data-v="9999">+9999</button>') +
-      numRow('今日步数', 'f_step', r.today_step || 0, 'today_step') +
+      numRow('今日步数', 'f_step', r.today_step || 0, '') +
     '</div>' +
 
     '<div class="card">' +
-      '<div class="card-h"><h2>当前快照</h2><span class="hint">导出后游戏里应显示同样的数</span></div>' +
-      '<div class="kv">' +
-        '<span>称号 <b>' + ((r.achieves || []).length) + '</b> 个</span>' +
-        '<span>佩戴中 <b>' + (r.cur_achieve ?? 0) + '</b></span>' +
-        '<span>状态 <b>' + (r.status ?? 0) + '</b></span>' +
-      '</div>' +
-    '</div>' +
-
-    '<div class="card">' +
-      '<div class="card-h"><h2>全部顶栏数值</h2></div>' +
-      '<div class="kv">' +
-        ['clover', 'ticket', 'today_step', 'cur_achieve', 'status', 'motion', 'icon', 'pic_show']
-          .map(k => '<span>' + k + ' <b>' + fmt(r[k]) + '</b></span>').join('') +
+      '<div class="card-h"><h2>角色状态</h2><span class="hint">导出后游戏顶栏应显示同样的数</span></div>' +
+      '<div class="kv kv-grid">' +
+        [['称号', ((r.achieves || []).length) + ' 个'], ['佩戴中', fmt(r.cur_achieve ?? 0)],
+         ['状态', fmt(r.status ?? 0)], ['当前动作', fmt(r.motion ?? 0)],
+         ['图标', fmt(r.icon ?? 0)], ['照片展示', fmt(r.pic_show ?? 0)]]
+          .map(x => '<span>' + x[0] + ' <b>' + x[1] + '</b></span>').join('') +
       '</div>' +
     '</div>' +
   '</div>';
@@ -2819,8 +2858,10 @@ const JP_ITEM_IDS = new Set((DATA.japanItems || []).map(x => x.id));
    - CRAFT_RECIPES_BY_TYPE：部位 type 1–28 → 普通材料用量，顺序 松木/楠竹/砂石/灯芯草/粗布/毛边纸/铜块
    - MATERIAL_TOOL_KIND：材料 → 工具（1 锯 / 2 刷 / 3 敲 / 4 织 / 5 裁）
    - STYLE_SPECIAL_MATERIAL：风格 → 特殊材料；素 1 / 夕拾 100 / 许愿 101 不需要
-   - CRAFT_HOURS 6–8 小时、STEP_MINUTES 每道 90–150 分、CRAFT_SPEED_BY_TIER 工具速度倍率
-   工序规则：每一件普通材料算一道工序，特殊材料不单独占工序；工具档位越高，每道秒数乘的倍率越小。 */
+   - STEP_MINUTES 每道 90–150 分、CRAFT_SPEED_BY_TIER 工具速度倍率（1 简易 / 2 实用 0.7 / 3 精制 0.7）
+   工序规则：每一件普通材料算一道工序，特殊材料不单独占工序；工具档位越高，每道秒数乘的倍率越小。
+   注意：源码里还有个 CRAFT_HOURS = [6, 8]，但 14.3 只有定义、没有任何引用 —— 真正决定完工时刻的是
+   「各道 90–150 分之和」，27 号这种 6 道材料的部位实际要 9–15 小时，别拿 6–8 小时去解释。 */
 const CRAFT = {
   matIds: [10001, 10002, 10003, 10004, 10005, 10006, 10007],
   toolOf: { 10001: 2, 10002: 1, 10003: 3, 10004: 4, 10005: 5, 10006: 5, 10007: 3 },
@@ -2840,7 +2881,8 @@ const CRAFT = {
   },
   styleSpecial: { 2: 10101, 3: 10102, 4: 10103, 5: 10104, 6: 10105, 7: 10106, 8: 10107,
                   9: 10108, 10: 10102, 11: 10108, 12: 10102, 13: 10103, 14: 10108, 102: 10101 },
-  hours: [6, 8], stepMinutes: [90, 150],
+  hours: [6, 8],   /* 已失效：源码只有定义没有引用，保留只为对照，别拿它算时长 */
+  stepMinutes: [90, 150],
   speedTier: { 1: 1, 2: 0.7, 3: 0.7 },
   /* 在家动作：FrogMotionName，0 读书 1 打瞌睡 2 写字 3 做手工 4 吃饭 5–9 制作 10–13 睡觉 */
   motionAct: { 0: '看书', 1: '打瞌睡', 2: '写信', 3: '做手工', 4: '吃饭',
@@ -2974,7 +3016,7 @@ function furCraftBrief(craft){
   const tools = furToolsOf(fid).map(k => CRAFT.toolName[k]).join(' + ') || '—';
   const line = [];
   line.push('<div class="cb-top"><b>' + esc(def ? def.n : ('#' + fid)) + '</b>' +
-    '<span class="cb-id">#' + fid + ' · ' + esc(furTypeName(def ? def.t : 0)) + ' · 图纸 ' + furDrawingOf(fid) + '</span></div>');
+    '<span class="cb-id">#' + fid + ' · ' + esc(furTypeName(def ? def.t : 0)) + ' · ' + esc(furDrawingNote(fid)) + '</span></div>');
   line.push('<div class="cb-mats">' + chips + '<span class="cb-tools">工具：' + esc(tools) + '</span></div>');
   line.push('<div class="cbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>');
   const st = [];
@@ -3016,32 +3058,73 @@ function hcRest(mk, now){
   const base = Number(mk.pausedAt) > 0 ? Number(mk.pausedAt) : now;
   return Math.max(0, fin - base);
 }
-/* 手工进度块：一次只做一件，两张卡片（祈愿物 / 纪念品）都显示，省得找错地方 */
+/* 手工进度块：一次只做一件，两张卡片（祈愿物 / 纪念品）都显示，省得找错地方。
+   手工台的时间只有三个字段：start（开工）、endAt（累计工时到期）、pausedAt（暂停那一刻）。
+   endAt 不是墙钟：青蛙换动作或出门时游戏会把它顺延（offline-core.js:262 syncWork），
+   只有「做手工」这个动作期间才真的在走，所以这里必须讲清楚，否则用户会以为改成明天就一定明天好。 */
+function hcNewOptions(){
+  const out = [{ v: 'wood:0', n: '朽木加工 · 得一块木片（不上桌、不进手工册）' }];
+  for (let i = 1; i <= 7; i++) out.push({ v: 'wish:' + i, n: '祈愿物 · ' + wishName(i) + '（' + i + ' 号）' });
+  (DATA.stamps || []).forEach(s => out.push({ v: 'stamp:' + Number(s.i), n: '印章 ' + Number(s.i) + ' 号 · 第 ' + Number(s.t) + ' 色' }));
+  return out;
+}
+/* 排一件手工（写档）：形状照 offline-handcraft.js:216 tryStart —— h.seq++ 后 making = { kind, id, u_id, start, endAt }。
+   完工结算 finishRow 只认 kind / id / endAt，所以自造不会坏档；返回被替换掉的那件的说明（没有则空串）。 */
+function hcStart(kind, id){
+  const now = Math.floor(Date.now() / 1000);
+  const sec = kind === 'wish' ? 9 * 3600 : 5 * 3600;   // 祈愿物 6–12h、印章与朽木 4–6h，取中值
+  S.handcraft = S.handcraft || {};
+  const h = S.handcraft;
+  const had = h.making ? hcMakeName(h.making) : '';
+  h.seq = (Number(h.seq) || 0) + 1;
+  h.making = { kind: kind, id: Number(id) || 0, u_id: h.seq, start: now, endAt: now + sec };
+  dirty.add('handcraft');
+  return had;
+}
+function hcNewLabel(kind, id){
+  return kind === 'wish' ? ('祈愿物 · ' + wishName(id)) : kind === 'wood' ? '朽木加工' : ('印章 ' + id + ' 号');
+}
 function hcMakingHtml(){
   const mk = hcMaking();
-  if (!mk) {
-    return '<p class="unit" style="margin:10px 0 0"><b>手工台上现在空着。</b>' +
-      '（<code>handcraft.making</code> 没有记录）青蛙只有抽到「做手工」这个动作才开工，做完一件不会自动接着做。' +
-      '手里有没生效的祈愿物（<code>handcraft.pendingWish</code>）时只做印章。</p>';
-  }
   const now = Math.floor(Date.now() / 1000);
-  const fin = Number(mk.endAt) || 0, paused = Number(mk.pausedAt) > 0, rest = hcRest(mk, now);
-  const state = paused
-    ? '暂停中（' + clockAt(Number(mk.pausedAt)) + ' 停的，还剩 ' + phraseDur(rest) + '）'
-    : (fin > now ? '还在做，' + phraseDur(rest) + '后完工' : '已到完工时刻，等游戏推进时结算');
-  const rows =
-    '<tr><td>在做</td><td>' + esc(hcMakeName(mk)) + '</td><td>' + state + '</td></tr>' +
-    '<tr><td>开工时间</td><td><code>handcraft.making.start</code></td><td>' + tmInput('hc-making', '', mk.start, 'start', 'minor') + '</td></tr>' +
-    '<tr><td>预计完工</td><td><code>handcraft.making.endAt</code></td><td>' + tmInput('hc-making', '', mk.endAt, 'endAt', 'minor') + '</td></tr>' +
-    (paused
-      ? '<tr class="tm-major"><td>暂停于</td><td><code>handcraft.making.pausedAt</code></td><td>' + tmBadge('major') + tmAbs(Number(mk.pausedAt)) + '</td></tr>'
-      : '') +
-    (mk.boosted ? '<tr><td>加速</td><td><code>handcraft.making.boosted</code></td><td>这一件吃了心情 / 花瓶 / 蜂蜜厚多士的加速倍率</td></tr>' : '');
-  return '<p class="unit" style="margin:12px 0 4px"><b>手工台上正在做的那件</b></p>' +
-    '<table class="kvf m-table"><tr><th>项目</th><th>字段</th><th>时间 / 状态</th></tr>' + rows + '</table>' +
-    '<p class="unit" style="margin:8px 0 0">原版只在做手工动作期间计时：换动作或出门就把 <code>endAt</code> 顺延，<code>pausedAt</code> 记停下的那一刻。' +
-    '时长按截断正态取：印章 4–6 小时、祈愿物 6–12 小时、朽木加工同印章，再乘心情 / 花瓶 / 厚多士的倍率。' +
-    '改 <code>endAt</code> 直接决定「还有多久做好」，改 <code>start</code> 只影响这里的显示。</p>';
+  let table = '';
+  if (!mk) {
+    table = '<p class="unit" style="margin:10px 0 0"><b>手工台上现在空着。</b>' +
+      '（<code>handcraft.making</code> 没有记录）青蛙只有抽到「做手工」这个动作才开工，做完一件不会自动接着做；' +
+      '手里有没生效的祈愿物（<code>handcraft.pendingWish</code>）时只做印章。' +
+      '想让它做一件，用下面「排一件手工」直接按原版规则写进去。</p>';
+  } else {
+    const fin = Number(mk.endAt) || 0, paused = Number(mk.pausedAt) > 0, rest = hcRest(mk, now);
+    const state = paused
+      ? '暂停中（' + clockAt(Number(mk.pausedAt)) + ' 停的，还剩 ' + phraseDur(rest) + '）'
+      : (fin > now ? '还在做，' + phraseDur(rest) + '后完工' : '已到完工时刻，等游戏推进时结算');
+    table = '<p class="unit" style="margin:12px 0 4px"><b>手工台上正在做的那件</b> · ' + state + '</p>' +
+      '<table class="kvf m-table"><tr><th>项目</th><th>字段</th><th>时间 / 说明</th></tr>' +
+      '<tr><td>在做</td><td><code>kind</code> / <code>id</code></td><td>' + esc(hcMakeName(mk)) + '</td></tr>' +
+      '<tr><td>开工</td><td><code>start</code></td><td>' + tmInput('hc-making', '', mk.start, 'start', 'minor') + '</td></tr>' +
+      '<tr><td>预计完工</td><td><code>endAt</code></td><td>' + tmInput('hc-making', '', mk.endAt, 'endAt', 'minor') + '</td></tr>' +
+      (paused
+        ? '<tr><td>暂停于</td><td><code>pausedAt</code></td><td>' + tmInput('hc-making', '', mk.pausedAt, 'pausedAt', 'minor') + '</td></tr>'
+        : '') +
+      (mk.boosted ? '<tr><td>加速</td><td><code>boosted</code></td><td>这一件吃了心情 / 花瓶 / 蜂蜜厚多士的加速倍率</td></tr>' : '') +
+      '</table>' +
+      '<p style="margin:8px 0 0">' +
+      '<button type="button" class="btn sm" data-timeshift="hc" data-sec="3600">+1 小时</button> ' +
+      '<button type="button" class="btn sm" data-timeshift="hc" data-sec="10800">+3 小时</button> ' +
+      '<button type="button" class="btn sm" data-timeshift="hc" data-sec="-99999999">立刻完成</button></p>';
+  }
+  const pick = '<div class="row" style="margin-top:10px"><label>排一件手工</label><div class="ctl">' +
+      '<select id="hcNewPick" class="wide">' +
+        hcNewOptions().map(o => '<option value="' + esc(o.v) + '">' + esc(o.n) + '</option>').join('') +
+      '</select>' +
+      '<button type="button" class="btn sm" data-hc-new="1">排上 / 换一件</button>' +
+      '<span class="unit">按原版区间取中值：印章与朽木 5 小时（4–6）、祈愿物 9 小时（6–12）。' +
+      '原版开工要仓库里有刻刀 7000 + 手工材料 8000（朽木要朽木 8001），编辑器不查库存；' +
+      '已经有一件在做时，这里会把它替换掉。</span></div></div>';
+  return table +
+    '<p class="unit" style="margin:10px 0 0">原版只在做手工动作期间计时：换动作或出门就把 <code>endAt</code> 顺延，' +
+    '<code>pausedAt</code> 记停下的那一刻。所以 <code>endAt</code> 是<b>累计工时</b>的到期点，不是墙钟 —— ' +
+    '写成「明天早上」不等于明早一定做好，得看青蛙这段时间抽到几次做手工。想让它马上好，点「立刻完成」。</p>' + pick;
 }
 /* 写笔记：旅行带回的见闻（noteToWrite）回家后第一个动作去书桌写；写字动作 30 分–2 小时 */
 function writeNoteInfo(){
@@ -3056,20 +3139,25 @@ function writeNoteHtml(){
   const w = writeNoteInfo();
   const meta = w.pending ? noteMeta(w.pending) : null;
   const state = w.writing
-    ? '正在书桌前写（<code>role.motion = 2</code>）' + (w.left > 0 ? '，还有 ' + phraseDur(w.left) + ' 写完' : '，写完时刻没记')
+    ? '正在书桌前写（<code>role.motion = 2</code>）' + (w.left > 0 ? '，还有 ' + phraseDur(w.left) + ' 写完' : '，结束时刻没记')
     : (w.motion >= 0 ? '当前动作不是写字（<code>role.motion = ' + w.motion + '</code>）' : '现在不在家或动作未知');
   const rows =
     '<tr><td>这趟带回的见闻</td><td><code>noteToWrite</code></td><td>' +
       (w.pending ? ('#' + w.pending + (meta ? '（见闻表里有这一号）' : '（见闻表里查不到，可能是别的版本加的）') + '，还没落笔') : '没有待写的见闻') +
     '</td></tr>' +
     '<tr><td>现在在写吗</td><td><code>role.motion</code></td><td>' + state + '</td></tr>' +
-    '<tr class="tm-major"><td>下次换动作 / 写完</td><td><code>nextHomeMotionAt</code></td><td>' + tmBadge('major') +
-      tmAbs(w.next) + '</td></tr>';
+    '<tr><td>当前动作结束 / 写完</td><td><code>nextHomeMotionAt</code></td><td>' +
+      tmInput('note-write', '', w.next, 'nextHomeMotionAt', 'minor') + '</td></tr>';
   return '<p class="unit" style="margin:12px 0 4px"><b>写笔记（书桌前的写字动作）</b></p>' +
     '<table class="kvf m-table"><tr><th>项目</th><th>字段</th><th>状态 / 时间</th></tr>' + rows + '</table>' +
+    '<p style="margin:8px 0 0">' +
+      '<button type="button" class="btn sm" data-timeshift="note" data-sec="1800">+30 分钟</button> ' +
+      '<button type="button" class="btn sm" data-timeshift="note" data-sec="3600">+1 小时</button> ' +
+      '<button type="button" class="btn sm" data-timeshift="note" data-sec="-99999999">立刻结束</button></p>' +
     '<p class="unit" style="margin:8px 0 0">规则（offline-home-motion.js）：旅行带回见闻后，回家后<b>第一个动作一定是在书桌前写字</b>，只写一次；' +
-    '写字（<code>FrogMotionName 2</code>）时长 30 分–2 小时，花瓶鲜花期会再缩短一点，所以 <code>nextHomeMotionAt</code> 就是这一篇写完的时刻。' +
-    '这篇见闻的<b>获得时刻</b>在 <code>notes[].timestamp</code>，即下面「见闻」表里的时间；两者不是一回事：先拿到（旅行归来那一刻），回家才写。</p>';
+    '写字（<code>FrogMotionName 2</code>）时长 30 分–2 小时，花瓶鲜花期会再缩短一点。' +
+    '<code>nextHomeMotionAt</code> 是「当前这个动作什么时候结束」的通用字段：<b>青蛙正在写（motion = 2）时，它就是写完的时刻</b>；' +
+    '没在写时改它只是让青蛙早点 / 晚点换动作。这篇见闻的<b>获得时刻</b>在 <code>notes[].timestamp</code>（下面「见闻」表），两者不是一回事。</p>';
 }
 /* ---- 土壤肥力衰减（offline-garden.js growPlants）：有植物在长的时段里连续流失，每株每天 0.15 份（DRAIN_PER_DAY）。
    注意扣的是「份数」不是「点数」：肥力 2 以上有收益递减（effortOf），所以同样 0.15 份在不同星级掉的点数不一样。
@@ -3099,12 +3187,13 @@ function gardenHoursForDrop(from, drop, n){
   const perHour = (GARDEN_DRAIN_PER_DAY / 24) * Math.max(1, Number(n) || 1);
   return lose / perHour;
 }
-/* 掉到下一颗星要掉几点（星 = floor(肥力)，3 星是上限） */
+/* 掉到下一个整数档要掉几点（星 = floor(肥力)）。
+   旧实现在 f 正好是整数（1.0 / 2.0）时返回 0，页面于是说「3 星以上不再换星」——
+   可是 2.0 → 1.999 就掉一颗星了。这里按「下一个整数边界」算：2.5→0.5（到 2.0）、2.0→1.0（到 1.0）、1.0→1.0（到 0）。 */
 function gardenNextStarDrop(f){
   f = Math.max(0, Math.min(4, Number(f) || 0));
-  if (f > 3) return f - 3;
-  const s = Math.floor(f + 1e-9);
-  return f - s;
+  if (!(f > 0)) return 0;
+  return f - Math.max(0, Math.floor(f - 1e-9));
 }
 function drainSpanText(hours){
   if (!(hours > 0)) return '—';
@@ -3129,15 +3218,19 @@ function fertDrainHtml(){
     '<tr><td>现在总共每天掉</td><td>' + (Math.round(perPlant * n * 1000) / 1000) + ' 点</td><td>' + (growing ? growing + ' 株同时在长，按株数叠加' : '没有植物在长，实际不扣') + '</td></tr>' +
     '<tr><td><b>每下降 0.1 要多久</b></td><td><b>' + (growing ? drainSpanText(h01) : '不掉（空盆）') + '</b></td><td>单株时 ' + drainSpanText(h01one) + '</td></tr>' +
     (drop > 0
-      ? '<tr><td>掉到下一颗星</td><td>' + drainSpanText(hStar) + '</td><td>还要掉 ' + (Math.round(drop * 1000) / 1000) + ' 点到 ' + (Math.floor(f + 1e-9)) + ' 星</td></tr>'
-      : '<tr><td>掉到下一颗星</td><td>—</td><td>3 星以上不再换星（显示封顶）</td></tr>') +
+      ? '<tr><td>掉到下一个整数</td><td>' + drainSpanText(hStar) + '</td><td>还要掉 ' + (Math.round(drop * 1000) / 1000) +
+        ' 点，肥力降到 ' + (Math.round((f - drop) * 100) / 100) +
+        (Math.floor(f - drop + 1e-9) < Math.floor(f + 1e-9)
+          ? '（同时掉到 ' + Math.floor(f - drop + 1e-9) + ' 星）'
+          : '（星数不变，要掉满一整点才换星）') + '</td></tr>'
+      : '<tr><td>掉到下一个整数</td><td>—</td><td>已经是 0，不再往下掉</td></tr>') +
     (f > 0
       ? '<tr><td>掉到 0（停止生长）</td><td>' + drainSpanText(hZero) + '</td><td>0 肥力时植物不长，但仍在扣到 0 为止</td></tr>'
       : '');
   const rateTable =
     '<table class="kvf m-table" style="margin-top:10px"><tr><th>肥力区间</th><th>1 份 = 几点</th><th>每株每天掉</th><th>每 0.1 点（单株）</th></tr>' +
     '<tr><td>0 – 2</td><td>1</td><td>0.150 点</td><td>16 小时</td></tr>' +
-    '<tr><td>2 – 3</td><td>1 → 0.5（' + '2.0 时 1、2.5 时 0.667、3.0 时 0.5）</td><td>0.150 → 0.075 点</td><td>16 → 32 小时（2.5 时约 24 小时）</td></tr>' +
+    '<tr><td>2 – 3</td><td>1 → 0.5（2.0 时 1、2.5 时 0.667、3.0 时 0.5）</td><td>0.150 → 0.075 点</td><td>16 → 32 小时（2.5 时约 23 小时）</td></tr>' +
     '<tr><td>3 – 4</td><td>0.5</td><td>0.075 点</td><td>32 小时</td></tr>' +
     '</table>';
   const lucky = '<p class="unit" style="margin:8px 0 0"><b>另一条下降途径：</b>三叶草田里每长出一朵幸运花扣 0.2 份' +
@@ -3211,8 +3304,7 @@ function frogNowHtml(){
   if (S.trip && Number(S.trip.restUntil) > now) add('休息中', '还有 ' + phraseDur(Number(S.trip.restUntil) - now) + ' 才肯再出门');
   return '<details class="card frog-now" open><summary><h2>青蛙此刻在做什么</h2><span class="hint">时间词按本机当前时刻算</span></summary>' +
     '<ul class="now-list">' + items.join('') + '</ul>' +
-    '<p class="unit" style="margin:8px 0 0">依据 <code>trip.inTrip</code> / <code>role.motion</code> / ' +
-    '<code>furniture.craft</code> / <code>kitchen.job</code> 推出来的，只读，不写存档。</p></details>';
+    '<p class="unit" style="margin:10px 0 0 2px">按存档里的出门状态和手上活儿算的，只读。</p></details>';
 }
 
 /* 添加页 HTML 拆块：切分类/批量加时只更新对应一块，整页不重建。 */
@@ -3286,9 +3378,11 @@ function warehouseInnerHtml(){
   if (groups['未知']) order.push('未知');
 
   const groupsHtml = order.map(c => {
+    /* 整组都是日本道具时，分组标题已经说明了，行内再标一遍就是 74 次重复 */
+    const allJp = groups[c].every(x => JP_ITEM_IDS.has(x.row.item_id));
     const rows = groups[c].map(({ i, row, it }) => {
       const nm = it ? it.n : ('未知 id ' + row.item_id);
-      const jpTag = JP_ITEM_IDS.has(row.item_id) ? '<span class="jp-tag">日本</span>' : '';
+      const jpTag = (!allJp && JP_ITEM_IDS.has(row.item_id)) ? '<span class="jp-tag">日本</span>' : '';
       return '<div class="irow" data-row="' + i + '" data-k="' + esc(nm) + ' ' + row.item_id + '">' +
         iconSm('it', row.item_id) +
         '<span class="iname" title="' + esc(nm) + '">' + jpTag + esc(nm) + '</span>' +
@@ -3335,10 +3429,8 @@ function paneItems(){
 
   return '<div class="wrap">' +
     '<div class="page-h"><h1>仓库</h1><span class="sub">' + h.length + ' 种 · ' + order.length + ' 类</span></div>' +
-    '<p class="page-desc">仓库里的所有道具，含 <b>' + JP_ITEM_IDS.size + ' 种日本道具/材料</b>（食物·护身符车票·旅行道具·特产食材，' +
-      '带「日本」标签并单列一组）。分类用游戏自己的标签——<b>材料</b>（手工材料、家具木料）、' +
-      '<b>庭院</b>（种植相关）、<b>其他</b>（杂项）。数量直接改，删掉不要的点行尾「删」；' +
-      '批量新增去左侧「添加道具」页（有全部+1 / 全部+10）。</p>' +
+    '<p class="page-desc">仓库里的所有道具，含 <b>' + JP_ITEM_IDS.size + ' 种日本道具</b>（单独一组）。' +
+      '数量直接改；删掉不要的点行尾「删」，批量加去「添加道具」页。</p>' +
     '<div class="card" id="houseCard">' + warehouseInnerHtml() + '</div>' +
     '<p class="unit" style="margin-top:12px">添加道具在左侧「添加道具」页；背包 / 桌面在左侧「桌面 / 背包」页；庭院摆件与种植在左侧「庭院」页。</p>' +
   '</div>';
@@ -5428,9 +5520,15 @@ function paneWish(){
 /* ---- 家具/厨房写回所需的辅助：游戏靠这些字段判断"做哪件/哪道菜"，缺了就白改时间 ---- */
 /* 选一个默认家具：优先当前 craft 里已有的 furnitureId，其次第一件可制作的普通家具。
    repairCraftState 要求 craftableFurniture：排除 style 100(夕拾)/101(许愿)/15(日和)/1028(收音机)。 */
+/* 青蛙不会做的家具，照 offline-furniture.js:1410 craftableFurniture 的五个条件：
+   夕拾（100，聚会小收藏解锁）/ 许愿池（101，家具礼袋）/ 日和（15，日版小伙伴聚会解锁）/
+   收音机 1028（商店买）/ 成品货架直接卖的（FINISHED_GOODS：1531 书桌·古琴、1532 衣柜·古琴 等）。
+   漏掉最后一条的后果不是显示错——repairCraftState 会判 not-craftable，把任务释放、进度清零。 */
+const FINISHED_FUR_IDS = new Set([1531, 1532, 10017, 10018, 10019]);
 function craftableFurList(){
   return (DATA.furniture || []).filter(x =>
-    Number(x.s) !== 100 && Number(x.s) !== 101 && Number(x.s) !== 15 && Number(x.id) !== 1028);
+    Number(x.s) !== 100 && Number(x.s) !== 101 && Number(x.s) !== 15 &&
+    Number(x.id) !== 1028 && !FINISHED_FUR_IDS.has(Number(x.id)));
 }
 function craftDefaultFur(){
   const cur = (((S.furniture || {}).craft || {}).furnitureId);
@@ -5438,13 +5536,30 @@ function craftDefaultFur(){
   const list = craftableFurList();
   return list.length ? Number(list[0].id) : 10001;
 }
-/* 图纸 item id：普通家具 10301–10328；type 28 音乐装置固定 10328。
-   精确映射在配置表 furnitureData_json.json 的 drawing 字段，编辑器没带，取不到就按段兜底。 */
+/* 图纸 item id = 10300 + 部位 type（type 1–28 全覆盖，不需要外部配置表）。
+   四条依据：
+   · offline-furniture.js:1264 注释「奇怪的帽架子 10004 与图纸 10323」—— 10004 的 t 就是 23；
+   · 同段「古琴挂在博古书桌 / 衣柜图纸下」—— 1531 t=12→10312、1532 t=26→10326；
+   · 源码 MUSIC_BLUEPRINT_ID = 10328，音乐装置 t = 28；
+   · 道具表 10301–10328 这 28 件的名字与 furTypes 的 28 个部位逐一对位
+     （10301 墙壁粉刷图册 ↔ 墙壁 … 10327 杂物储藏技巧 ↔ 杂物、10328 音乐装置图解 ↔ 音乐装置）。
+   注：配置表 furnitureData_json.json 里确有个 drawing 字段，但离线版解包目录里没带这张表；
+   上面的规律是从源码注释与道具名反推并三处交叉验证过的，不是猜的。 */
+const FUR_DRAWING_BASE = 10300;
+const FUR_DRAWING_FALLBACK = 10301;
 function furDrawingOf(fid){
   const def = (DATA.furniture || []).find(x => Number(x.id) === Number(fid));
-  if (def && Number(def.t) === 28) return 10328;
+  const t = def ? Number(def.t) : 0;
+  if (t >= 1 && t <= 28) return FUR_DRAWING_BASE + t;
   const map = DATA.furDrawings || {};
-  return Number(map[fid]) || 10301;
+  return Number(map[fid]) || 0;   // 0 = 查不到，由调用方决定兜底
+}
+/* 展示文案：图纸编号 + 道具名，方便对照游戏里手上那张图 */
+function furDrawingNote(fid){
+  const id = furDrawingOf(fid);
+  if (!id) return '图纸未知（部位不在 1–28）';
+  const it = ITEM_MAP.get(Number(id));
+  return '图纸 ' + id + (it && it.n ? '（' + it.n + '）' : '');
 }
 /* toolKind 1锯/2刷/3敲/4织/5裁：离线版 14.3 是"每件材料一道工序、按材料定工具"，
    所以第一道用第一件普通材料的工具；配方缺失时才退回老的按 type 轮转。 */
@@ -5454,15 +5569,198 @@ function furToolKindOf(def){
   if (first) return first.kind;
   return (((Number(def && def.t) || 1) - 1) % 5) + 1;
 }
-/* 按配方铺一整套工序（每件普通材料一道，90–150 分钟截断正态 × 工具速度；特殊材料不占工序） */
-function furBuildSteps(fid){
+/* 按配方铺一整套工序（每件普通材料一道，90–150 分钟 × 工具速度；特殊材料不占工序）。
+   tier 是工作台上那几把工具的档次：1 简易（1×）/ 2 实用（0.7）/ 3 精制（0.7），对应
+   offline-furniture.js:132 的 CRAFT_SPEED_BY_TIER。编辑器不模拟台面摆了什么工具，
+   所以默认按最慢的简易档算；换了实用 / 精制工具，实际每道只有这里算出来的 70%。 */
+function furBuildSteps(fid, tier){
+  const sp = CRAFT.speedTier[Number(tier) || 1] || 1;
   const mats = furMaterialsOf(fid).list.filter(m => !m.special);
   const lo = CRAFT.stepMinutes[0] * 60, hi = CRAFT.stepMinutes[1] * 60, out = [];
   mats.forEach(m => {
     for (let i = 0; i < m.n; i++)
-      out.push({ item: m.id, kind: m.kind || furToolKindOf(null), seconds: Math.round(lo + Math.random() * (hi - lo)) });
+      out.push({ item: m.id, kind: m.kind || furToolKindOf(null),
+                 seconds: Math.max(60, Math.round((lo + Math.random() * (hi - lo)) * sp)) });
+  });
+  return out.length ? out : [{ item: 10001, kind: 2, seconds: Math.round(90 * 60 * sp) }];
+}
+/* ===== 庭院物什（offline-furniture.js:165 COURTYARD_DRAWINGS / :195 YARD_COMMON / :228 STYLE_YARD）
+   五个图纸 10401 不倒翁 / 10501 堆肥箱 / 10601 挂兜 / 10701 花盆 / 10801 信箱。
+   它们和普通家具共用同一个 furniture.craft，靠 craft.courtyard 区分；furnitureId 是「成品编号的负数」
+   （maybeStartCraft 写的就是 furnitureDef.id = -product）。
+   repairCraftState 里 idOk / craftableFurniture 两道校验都包在 if (!c.courtyard) 里（:1642 / :1650），
+   所以物什任务只要 courtyard 齐 + finishAt > 0 就不会被判废。
+   材料规则照源码：每件普通材料一道工序（90–150 分 × 工具倍率），特殊材料 / 风格材料不占工序。 */
+const YARD_KINDS = {
+  tumbler:   { dw: 10401, name: '不倒翁', sp: 11001, list: 'tumbler_list', base: 20011, pool: 'tumbler' },
+  compost:   { dw: 10501, name: '堆肥箱', sp: 11101, list: 'compost_list', base: 21000, pool: 'compost' },
+  pocket:    { dw: 10601, name: '挂兜',   sp: 11102, list: 'list',         base: 22001, pool: 'pocket' },
+  flowerpot: { dw: 10701, name: '花盆',   sp: 11002, list: 'list',         base: 23001, pool: 'pot' },
+  mailbox:   { dw: 10801, name: '信箱',   sp: 11003, list: 'list',         base: 24001, pool: 'mailbox' }
+};
+const YARD_KIND_ORDER = ['tumbler', 'compost', 'pocket', 'flowerpot', 'mailbox'];
+/* YARD_COMMON：可重复写同一种材料表示多件（信箱 = 楠竹 2 + 铜块 1） */
+const YARD_COMMON = {
+  tumbler:   [10001, 10006],
+  compost:   [10001, 10002, 10004, 10007],
+  pocket:    [10004, 10005, 10006],
+  flowerpot: [10003, 10004, 10005],
+  mailbox:   [10002, 10002, 10007]
+};
+/* 普通款（只放基础特殊材料就能做）：COMPOST_STYLES / POCKET_STYLES / POT_COLORS / MAILBOX_PLAIN。
+   黄彩花盆 23004 在源码 RETIRED_POTS 里停用了，不列。 */
+const YARD_PLAIN = {
+  compost: [21001, 21002, 21003, 21004, 21011, 21012, 21013, 21014, 21021, 21022, 21023, 21024],
+  pocket: [22011, 22012, 22013],
+  flowerpot: [23003, 23005, 23006, 23007],
+  mailbox: [24002, 24003, 24004, 24005]
+};
+/* 风格款：额外再要 1 个风格材料（STYLE_YARD，键是风格材料 → 成品） */
+const YARD_STYLE = {
+  compost: { 10101: 21031, 10106: 21041, 10102: 21051, 10103: 21061, 10104: 21071, 10105: 21081, 10107: 21091, 10108: 21101 },
+  pocket:  { 10103: 22021, 10104: 22031, 10102: 22041, 10101: 22051, 10105: 22061, 10106: 22071, 10107: 22081, 10108: 22091 },
+  flowerpot: { 10101: 23011, 10103: 23012, 10104: 23013, 10105: 23014, 10106: 23015, 10107: 23016, 10108: 23017, 10102: 23002 },
+  mailbox: { 10101: 24011, 10102: 24012, 10103: 24013, 10104: 24014, 10105: 24015, 10106: 24016, 10107: 24017, 10108: 24018 }
+};
+let YARD_KIND_PICK = '';   // 下拉里刚选、还没写进存档的类型
+function yardPool(kind){
+  const y = YARD_KINDS[kind]; if (!y) return [];
+  return ((DATA.yard || {})[y.pool] || []).slice();
+}
+function yardOwned(kind){
+  const y = YARD_KINDS[kind]; if (!y) return [];
+  const e = ((S.furniture || {}).extras || {})[kind] || {};
+  const arr = e[YARD_KINDS[kind].list];
+  return Array.isArray(arr) ? arr.map(x => Number(typeof x === 'object' && x ? x.id : x)) : [];
+}
+function yardProductName(kind, id){
+  const t = yardPool(kind).find(x => Number(x.id) === Number(id));
+  return t ? t.n : ('#' + id);
+}
+/* 还没拥有的普通款（源码挑候选时同样只做没有的） */
+function yardUnowned(kind){
+  const have = yardOwned(kind);
+  return (YARD_PLAIN[kind] || yardPool(kind).map(x => Number(x.id)))
+    .filter(id => have.indexOf(Number(id)) < 0);
+}
+function yardMaterialsText(kind, extra){
+  const merged = [];
+  (YARD_COMMON[kind] || []).forEach(id => {
+    const i = merged.findIndex(x => x.id === id);
+    if (i >= 0) merged[i].n++; else merged.push({ id: id, n: 1 });
+  });
+  const parts = merged.map(x => itemName(x.id) + ' ×' + x.n);
+  parts.push(itemName(YARD_KINDS[kind].sp) + ' ×1');
+  if (extra) parts.push(itemName(extra) + ' ×1');
+  return parts.join(' + ');
+}
+function yardBuildSteps(kind, tier){
+  const sp = CRAFT.speedTier[Number(tier) || 1] || 1;
+  const lo = CRAFT.stepMinutes[0] * 60, hi = CRAFT.stepMinutes[1] * 60, out = [];
+  (YARD_COMMON[kind] || []).forEach(id => {
+    out.push({ item: id, kind: CRAFT.toolOf[id] || 2,
+               seconds: Math.max(60, Math.round((lo + Math.random() * (hi - lo)) * sp)) });
   });
   return out.length ? out : [{ item: 10001, kind: 2, seconds: 90 * 60 }];
+}
+/* 造一份合法的物什制作任务，形状照 offline-furniture.js:1438 */
+function yardMakeCraft(kind, product, extra){
+  const y = YARD_KINDS[kind]; if (!y) return null;
+  const now = Math.floor(Date.now() / 1000);
+  const steps = yardBuildSteps(kind);
+  const pid = Number(product) || y.base;
+  const cy = { kind: kind, list: y.list, product: pid, special: y.sp };
+  if (extra) cy.extra = Number(extra);
+  return {
+    courtyard: cy,
+    furnitureId: -pid,
+    drawing: y.dw,
+    toolId: 0,
+    toolKind: steps[0].kind,
+    stage: 0,
+    startedAt: now,
+    finishAt: now + steps.reduce((a, s) => a + s.seconds, 0),
+    steps: steps,
+    reserved: 1,
+    benchSlots: [],
+    houseUse: []
+  };
+}
+/* 下拉候选：已拥有的不再列（当前正在做的那款除外），避免做出重复的一件 */
+function yardProductChoices(kind){
+  const cur = (((S.furniture || {}).craft || {}).courtyard) || null;
+  if (kind === 'tumbler') return [{ id: YARD_KINDS.tumbler.base, n: '随机组合（不与已有的重复）', extra: 0 }];
+  const own = yardOwned(kind), out = [];
+  const push = (id, extra) => {
+    const v = Number(id);
+    if (own.indexOf(v) >= 0 && !(cur && cur.kind === kind && Number(cur.product) === v)) return;
+    out.push({ id: v, n: yardProductName(kind, v), extra: extra || 0 });
+  };
+  (YARD_PLAIN[kind] || []).forEach(id => push(id, 0));
+  const st = YARD_STYLE[kind] || {};
+  Object.keys(st).forEach(ext => push(st[ext], Number(ext)));
+  return out;
+}
+function yardCraftCard(){
+  const fur = S.furniture || {}, c = fur.craft || {}, cy = c.courtyard || null;
+  const now = Math.floor(Date.now() / 1000);
+  const curKind = YARD_KIND_PICK || (cy ? String(cy.kind) : '');
+  const choices = curKind ? yardProductChoices(curKind) : [];
+  const curPid = cy ? Number(cy.product) : 0;
+  let head;
+  if (cy) {
+    const y = YARD_KINDS[String(cy.kind)];
+    const nm = y ? yardProductName(cy.kind, cy.product) : ('#' + cy.product);
+    const fin = Number(c.finishAt) || 0, paused = Number(c.pausedAt) > 0;
+    const left = fin ? Math.max(0, fin - (paused ? Number(c.pausedAt) : now)) : 0;
+    const st = paused ? ('暂停中（' + clockAt(Number(c.pausedAt)) + ' 停的，还剩 ' + phraseDur(left) + '）')
+      : (fin > now ? ('还在做，' + phraseDur(left) + '后完工') : '已到完工时刻，等游戏推进时结算');
+    head = '<p class="unit" style="margin:0 0 6px"><b>正在做：' + esc(nm) + '</b>（' + esc(y ? y.name : String(cy.kind)) +
+      ' · 图纸 ' + (Number(c.drawing) || (y ? y.dw : 0)) + '）· ' + st + '</p>' +
+      '<p class="unit" style="margin:0 0 10px">材料：' + esc(yardMaterialsText(String(cy.kind), cy.extra)) +
+      '（共 ' + ((c.steps || []).length) + ' 道工序）</p>';
+  } else if (Object.keys(c).length) {
+    const fdef = (DATA.furniture || []).find(x => Number(x.id) === Number(c.furnitureId)) || null;
+    head = '<p class="unit" style="margin:0 0 10px"><b>家具工坊现在在做普通家具</b>（' +
+      esc(fdef ? fdef.n : ('#' + c.furnitureId)) + '）。物什和家具共用同一处任务，同一时间只能做一样；' +
+      '在这里选物什会<b>覆盖掉</b>当前这件家具的制作。</p>';
+  } else {
+    head = '<p class="unit" style="margin:0 0 10px">家具工坊现在空着。选一件物什，会按源码的配方补齐图纸 / 材料 / 工序，游戏才认这次制作。</p>';
+  }
+  const pickRow =
+    '<div class="row"><label>做什么</label><div class="ctl">' +
+      '<select id="yardPickKind" class="wide">' +
+        '<option value="">（不做物什 / 保持现状）</option>' +
+        YARD_KIND_ORDER.map(k => '<option value="' + k + '"' + (curKind === k ? ' selected' : '') + '>' +
+          YARD_KINDS[k].name + ' · 图纸 ' + YARD_KINDS[k].dw + '</option>').join('') +
+      '</select><span class="unit">图纸编号 + 特殊材料由源码固定，选了就按它算</span></div></div>' +
+    '<div class="row"><label>做哪一款</label><div class="ctl">' +
+      '<select id="yardPickProduct" class="wide"' + (curKind ? '' : ' disabled') + '>' +
+        (curKind
+          ? (choices.length
+              ? choices.map(x => '<option value="' + x.id + (x.extra ? ':' + x.extra : '') + '"' +
+                  (curPid === x.id && cy && cy.kind === curKind ? ' selected' : '') + '>' +
+                  esc(x.n) + (x.extra ? '（要 ' + itemName(x.extra) + '）' : '') + '</option>').join('')
+              : '<option value="">（这款式已经全有了）</option>')
+          : '<option value="">先选上面的类型</option>') +
+      '</select><span class="unit">已拥有的不再列出；风格款另要 1 个对应风格材料</span></div></div>';
+  const table = cy
+    ? ('<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
+        '<tr><td>开工</td><td><code>craft.startedAt</code></td><td>' + tmInput('yard-craft', '', c.startedAt, 'startedAt', 'minor') + '</td></tr>' +
+        '<tr><td>预计完工</td><td><code>craft.finishAt</code></td><td>' + tmInput('yard-craft', '', c.finishAt, 'finishAt', 'minor') + '</td></tr>' +
+        '<tr><td>暂停于</td><td><code>craft.pausedAt</code></td><td>' + tmInput('yard-craft', '', c.pausedAt, 'pausedAt', 'minor') + '</td></tr>' +
+        '</table>' +
+        '<p style="margin:8px 0 0"><button type="button" class="btn sm" data-timeshift="yard" data-sec="3600">+1 小时</button> ' +
+        '<button type="button" class="btn sm" data-timeshift="yard" data-sec="21600">+6 小时</button> ' +
+        '<button type="button" class="btn sm" data-timeshift="yard" data-sec="-99999999">立刻完成</button></p>')
+    : '';
+  return '<details class="card" data-tc="家具工坊|庭院物什"><summary><h2>庭院物什 · 制作时间</h2>' +
+    '<span class="hint">不倒翁 / 堆肥箱 / 挂兜 / 花盆 / 信箱</span></summary><div class="fold-body">' +
+    head + pickRow + table +
+    '<p class="unit" style="margin:10px 0 0">规则（offline-furniture.js）：五个图纸各配一种特殊材料（植物果实 / 手工合页 / 彩色编绳 / 彩色彩泥 / 结实木板），' +
+    '普通材料照 YARD_COMMON 每件一道工序。完工时游戏把成品塞进 <code>furniture.extras.{类型}.{列表}</code>，第一次拥有会直接摆出来。' +
+    '编辑器不往 <code>houseUse</code> 里塞材料，所以<b>不会扣你的库存</b>（等于白得一件）；要真实消耗，把材料留在仓库里就行，游戏完工只扣 houseUse 里记的那份。</p>' +
+    '</div></details>';
 }
 /* 默认成品菜：优先当前 job.result / notice.item，其次商店食品 0（有效 Item id）。 */
 function kitchenDefaultDish(){
@@ -5508,12 +5806,20 @@ function tmBadge(lv){
      '核心时钟/一致性字段，改动会导致存档异常，已锁定') +
     '">' + t + '</span>';
 }
+/* 一行 meta 取代原来的 tmAbs + tmRel 两行 */
+function tmMeta(sec){
+  if (!(Number(sec) > 0)) return '<span class="tm-abs">未设置</span>';
+  const rel = phraseAt(sec) || '';
+  /* phraseAt 对久远时间返回的是日期串，那和输入框里已经显示的内容重复，就不再说一遍 */
+  const short = rel && rel.indexOf('-') < 0;
+  return '<span class="tm-abs">' + (short ? esc(rel) + ' · ' : '') + 'Unix ' + Math.floor(sec) + '</span>';
+}
 function tmAbs(sec){
   if (!(Number(sec) > 0)) return '<span class="tm-abs">— 未设置（0）</span>';
   const d = new Date(Number(sec) * 1000), p2 = n => String(n).padStart(2, '0');
   const s = d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) + ' ' +
             p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
-  return '<span class="tm-abs">实际：' + s + '　Unix ' + Math.floor(sec) + '</span>';
+  return '<span class="tm-abs">' + s + ' · Unix ' + Math.floor(sec) + '</span>';
 }
 function tmInput(kind, idx, sec, field, lv){
   lv = lv || 'minor';
@@ -5522,7 +5828,9 @@ function tmInput(kind, idx, sec, field, lv){
     (lock ? ' disabled' : '') + ' data-kind="' + kind +
     '" data-i="' + (idx === '' ? '' : idx) + '" data-f="' + field +
     '" value="' + dtLocal(sec) + '" title="' + esc(field) + '">';
-  return '<div>' + tmBadge(lv) + inp + tmAbs(sec) + tmRel(sec) + '</div>';
+  /* 输入框本身已经显示日期时间，后面再复述一遍"实际：2022-08-16 10:41:16"是冗余。
+     只留一行 meta：相对说法 · Unix 时间戳。 */
+  return '<div class="tm-cell">' + (lock ? tmBadge('major') : '') + inp + tmMeta(sec) + '</div>';
 }
 /* ===== 从抓取器原始数据里读官服注册时间（纯前端，文件不上传） =====
    支持：协议 JSON（client.load_role.json）、_全部消息.jsonl（会话标签<TAB>消息）、
@@ -5647,9 +5955,10 @@ function timeEntryList(){
    ['旅友离开', visitor, 'leaveTime', 'visitor-time', 'safe'],
    ['上次离开', visitor, 'lastLeaveTime', 'visitor-time', 'safe']]
     .forEach(a => tlAdd('旅行 / 访客', a[0], a[2], a[3], '', a[1] ? a[1][a[2]] : 0, a[4]));
+  const craftG = craft.courtyard ? '庭院物什' : '家具工坊';
   [['开工', 'startedAt', 'fur-craft', 'minor'], ['预计完工', 'finishAt', 'fur-craft', 'minor'],
    ['暂停于', 'pausedAt', 'fur-craft', 'minor']].forEach(a =>
-    tlAdd('家具工坊', a[0], a[1], a[2], a[1], craft[a[1]], a[3]));
+    tlAdd(craftG, a[0], a[1], a[2], a[1], craft[a[1]], a[3]));
   tlAdd('家具工坊', '上次完工', 'workFinishedAt', 'fur-work', '', S.workFinishedAt, 'safe');
   tlAdd('家具工坊', '上次修复', 'at', 'fur-repair', 'at', lastRepair.at, 'safe');
   [['下锅', 'startedAt', 'kitchen-job', 'minor'], ['出锅（完成）', 'endAt', 'kitchen-job', 'minor'],
@@ -5765,19 +6074,15 @@ function paneTime(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>时间记录</h1><span class="sub">存档里的时间，全部可见，按影响分级</span></div>' +
     frogNowHtml() +
-    '<p class="page-desc">每个字段都显示<b>具体时间</b>（本机时区）和 Unix 秒。改完即时写回内存，导出存档时落盘。' +
-      '点各卡片标题可展开/收起；左侧导航「时间记录」下点分类标题可直达对应卡片。「部分导出 / 合并」里这些字段归在时间记录一组，可单独带走。</p>' +
-    '<div class="tm-legend"><span>修改影响：</span>' +
-      '<span><span class="imp safe">安全</span>纯记录，改了只影响显示</span>' +
-      '<span><span class="imp minor">轻微</span>影响进度节奏，小幅调整一般无害</span>' +
-      '<span><span class="imp major">重大·禁改</span>核心时钟，已锁定，只能看时间</span>' +
-      '</div>' +
+    '<p class="page-desc">时间按本机时区显示，右侧是 Unix 秒。改完即时写回，导出时落盘；点卡片标题折叠，左侧分类可直达。</p>' +
+    '<div class="tm-legend"><span class="imp major">已锁定</span>' +
+      '<span>核心时钟，改了存档会乱，所以只能看。</span></div>' +
 
     '<details class="card" data-tc="手工台 · 祈愿物"><summary><h2>手工台 · 祈愿物</h2>' +
       '<span class="fold-cnt">' + wishes.length + ' 件</span>' +
-      '<span class="hint">做好的时间 / 盖章时间</span></summary><div class="fold-body">' +
-      '<table class="kvf m-table"><tr><th>序号</th><th>款式</th><th>完成度</th><th>做好的时间 make_time</th>' +
-      '<th>盖章时间 stamp_time</th><th>盖章状态</th></tr>' + wishRows + '</table>' +
+      '</summary><div class="fold-body">' +
+      '<table class="kvf m-table"><tr><th>序号</th><th>款式</th><th>完成度</th><th>做好的时间</th>' +
+      '<th>盖章时间</th><th>盖章状态</th></tr>' + wishRows + '</table>' +
       hcMakingHtml() +
       '<p class="unit" style="margin:10px 0 0">' + (hc.pendingWish
         ? ('<b>手里有还没生效的祈愿物</b>（<code>handcraft.pendingWish</code>：' + wishName(hc.pendingWish.id) +
@@ -5788,7 +6093,7 @@ function paneTime(){
 
     '<details class="card" data-tc="手工台 · 纪念品"><summary><h2>手工台 · 纪念品（印章）</h2>' +
       '<span class="fold-cnt">' + stamps.length + ' 枚</span>' +
-      '<span class="hint">刻制时间 handcraft.stamps[].time</span></summary><div class="fold-body">' +
+      '<span class="hint">刻制时间</span></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>款式 id</th><th>印过几次</th><th>刻制时间</th></tr>' + stampRows + '</table>' +
       hcMakingHtml() +
       '<p class="unit" style="margin:8px 0 0">同一款印章最多印 3 次（<code>state</code>），收进手工册时合并成一条、<code>count</code> 记实际次数；' +
@@ -5831,7 +6136,7 @@ function paneTime(){
       '</table></div></details>' +
 
     '<details class="card" data-tc="家具工坊"><summary><h2>家具工坊 · 制作时间</h2>' +
-      '<span class="hint">正在做的家具 craft</span></summary><div class="fold-body">' +
+      '<span class="hint">正在做的家具，含工序进度</span></summary><div class="fold-body">' +
       '<div class="row"><label>正在做哪件家具</label><div class="ctl">' +
         '<select id="furPickCraft" class="wide">' +
           '<option value="0">（保持存档里的家具 / 不选）</option>' +
@@ -5853,10 +6158,14 @@ function paneTime(){
       '</table><p class="unit" style="margin:8px 0 0">游戏结算读 <code>craft.furnitureId</code> / <code>steps</code> / <code>toolKind</code>，' +
       '只改时间、缺这几项会被登录自愈当成坏任务清空（这就是之前改了没反应的原因）。' +
       '完工时刻写在<b>顶层</b> <code>workFinishedAt</code>（不是 furniture 下）。' +
-      '青蛙在家做家具时 <code>craft</code> 记开工 / 完工，出门写 <code>pausedAt</code>。</p></div></details>' +
+      '青蛙在家做家具时 <code>craft</code> 记开工 / 完工，出门写 <code>pausedAt</code>。</p>' +
+      (craft.courtyard ? '<p class="unit" style="margin:6px 0 0;color:var(--ink3)">注意：当前这份 <code>craft</code> 是庭院物什任务，时间请到下面「庭院物什」卡片里改。</p>' : '') +
+      '</div></details>' +
+
+    yardCraftCard() +
 
     '<details class="card" data-tc="厨房"><summary><h2>厨房 · 做菜时间</h2>' +
-      '<span class="hint">正在做的料理 job</span></summary><div class="fold-body">' +
+      '<span class="hint">正在做的料理</span></summary><div class="fold-body">' +
       '<div class="row"><label>做什么菜</label><div class="ctl">' +
         '<select id="dishPickCraft" class="wide">' +
           '<option value="0">（保持存档里的菜 / 不选）</option>' +
@@ -5879,7 +6188,7 @@ function paneTime(){
 
     '<details class="card" data-tc="土地|土地 · 到账"><summary><h2>土地 · 肥力等级 / 恢复时间</h2>' +
       '<span class="fold-cnt" id="fertStars">' + fertilityStars + ' 星</span>' +
-      '<span class="hint">堆肥箱 garden</span></summary><div class="fold-body">' +
+      '<span class="hint">堆肥箱的肥力</span></summary><div class="fold-body">' +
       '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>值 / 时间</th></tr>' +
       fertRow('当前肥力（0–4）', 'fertility', garden, 'garden-fert', true) +
       objRow('自然恢复到点', 'nextNaturalAt', garden, 'garden-time', 'major') +
@@ -5910,7 +6219,7 @@ function paneTime(){
 
     '<details class="card" data-tc="书桌 · 写笔记"><summary><h2>书桌 · 写笔记</h2>' +
       '<span class="fold-cnt">' + (Number(S.noteToWrite) > 0 ? '有待写的见闻' : (Number((S.role || {}).motion) === 2 ? '正在写' : '闲置')) + '</span>' +
-      '<span class="hint">role.motion 2 = 写字；noteToWrite = 带回来没写的见闻</span></summary><div class="fold-body">' +
+      '<span class="hint">正在动笔，或带回来还没落笔</span></summary><div class="fold-body">' +
       writeNoteHtml() + '</div></details>' +
 
     '<details class="card" data-tc="内部时钟（禁改）"><summary><h2>其它内部时钟（禁改 · 只看时间）</h2>' +
@@ -5955,11 +6264,8 @@ function paneTimeView(v){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>' + v.ic + ' ' + esc(v.n) + '</h1>' +
       '<span class="sub">时间记录 · 独立页面</span></div>' +
-    '<p class="page-desc">这里只显示「<b>' + esc(v.n) + '</b>」这一类时间字段，' +
-      '写回的字段与「时间记录」总览页完全相同。改完照常导出即可。</p>' +
-    '<div class="row" style="margin:0 0 12px"><div class="ctl">' +
-      '<button class="btn sm" data-act="time-back">← 返回时间记录总览</button>' +
-      '<span class="unit">也可以在左侧导航切换到别的分类</span></div></div>' +
+    '<div class="row" style="margin:0 0 14px"><div class="ctl">' +
+      '<button class="btn sm" data-act="time-back">← 返回时间记录总览</button></div></div>' +
     (lm ? lm[0] : '') +
     (cards || '<div class="card"><p class="unit">这份存档在这个分类下没有记录。</p></div>') +
   '</div>';
@@ -6137,7 +6443,7 @@ function paneMuseum(){
     '<tr><td>' + ico('rt', r.i) + '</td><td>' + esc(r.n) + '</td><td>#' + r.i + '</td>' +
     '<td><input type="number" class="md-stamp" data-id="' + r.i + '" value="' + (Number(stamps[r.i]) || 0) + '" min="0" step="1"></td></tr>').join('');
   const stampCard = '<div class="card"><div class="card-h"><h2>已去过的终点 · 盖章</h2>' +
-    '<span class="hint">存档 museumStamps · 各终点累计次数</span>' +
+    '<span class="hint">各终点累计次数</span>' +
     '<button class="btn sm" data-act="md-stamp-clear">全部清零</button></div>' +
     '<div class="tblscroll"><table class="kv"><tr><th></th><th>终点</th><th>id</th><th>次数</th></tr>' +
     stampRows + '</table></div></div>';
@@ -6439,6 +6745,28 @@ function handleExtra(t){
     toast('注册时间与年报首句都已设为 ' + dateStr(sec));
     return true;
   }
+  /* 庭院物什：先选类型（只改 UI 状态），再选款式（写档） */
+  if (t.id === 'yardPickKind') {
+    YARD_KIND_PICK = t.value || '';
+    render();
+    return true;
+  }
+  if (t.id === 'yardPickProduct') {
+    const kind = YARD_KIND_PICK;
+    if (!kind || !YARD_KINDS[kind]) return true;
+    const parts = String(t.value || '').split(':');
+    const pid = Number(parts[0]);
+    if (!pid) return true;
+    const extra = Number(parts[1]) || 0;
+    const had = (((S.furniture || {}).craft || {}).furnitureId);
+    S.furniture = S.furniture || {};
+    S.furniture.craft = yardMakeCraft(kind, pid, extra);
+    S.furniture.bench_lock = 1;
+    dirty.add('furniture'); updateMeter(); render();
+    toast('已排上「' + yardProductName(kind, pid) + '」' +
+      (had && !had.toString().startsWith('-') ? '，原来的家具制作被替换掉了' : '') + '，再改下面的开工 / 完工时间');
+    return true;
+  }
   /* 时间记录页：选"正在做的家具"——写全 craft 骨架，让 repairCraftState 认这是合法任务 */
   if (t.id === 'furPickCraft') {
     const fid = Number(t.value);
@@ -6450,7 +6778,7 @@ function handleExtra(t){
     const hadTime = fc.finishAt > 0;
     const tk = furToolKindOf(def);
     fc.furnitureId = fid;
-    fc.drawing = furDrawingOf(fid);
+    fc.drawing = furDrawingOf(fid) || FUR_DRAWING_FALLBACK;
     fc.toolKind = tk; fc.toolId = 0; fc.stage = 0; fc.reserved = 1;
     if (!Array.isArray(fc.steps) || !fc.steps.length)
       fc.steps = furBuildSteps(fid);
@@ -6538,6 +6866,18 @@ function handleExtra(t){
       dirty.add('notes');
     } else if (kind === 'trip-top') {
       S.trip = S.trip || {}; S.trip[f] = sec; dirty.add('trip');
+    } else if (kind === 'yard-craft') {
+      /* 庭院物什：和家具共用 craft，只有 courtyard 存在时才是物什任务，别给家具任务乱写 */
+      const fc = (S.furniture || {}).craft;
+      if (fc && fc.courtyard) {
+        if (f === 'pausedAt' && !sec) delete fc.pausedAt; else fc[f] = sec;
+        if (f === 'finishAt') S.furniture.bench_lock = 1;
+        dirty.add('furniture');
+      }
+    } else if (kind === 'note-write') {
+      /* nextHomeMotionAt 是顶层字段（OFF_SKELETON 里就有），不是 role 下的 */
+      if (sec) S.nextHomeMotionAt = sec; else delete S.nextHomeMotionAt;
+      dirty.add('motion');
     } else if (kind === 'fur-craft') {
       /* 家具工坊：游戏结算读 craft.furnitureId / steps / toolKind，缺这些会被 repairCraftState
          判为 unknown-furniture 直接清空，所以只写时间等于没写。未开工的档先补一套合法骨架。 */
@@ -6546,7 +6886,7 @@ function handleExtra(t){
       if (!fc.furnitureId) {
         const def = (DATA.furniture || []).find(x => Number(x.id) === craftDefaultFur());
         fc.furnitureId = def ? Number(def.id) : 10001;
-        fc.drawing = furDrawingOf(fc.furnitureId);
+        fc.drawing = furDrawingOf(fc.furnitureId) || FUR_DRAWING_FALLBACK;
         fc.toolKind = furToolKindOf(def);
         fc.toolId = 0; fc.stage = 0; fc.reserved = 1;
         fc.steps = furBuildSteps(fc.furnitureId);
@@ -6961,6 +7301,51 @@ pane.addEventListener('click', e => {
       dirty.add('createTime'); updateMeter();
       const el = $('#regSec'); if (el) el.textContent = '0';
       toast('注册时间已清空（客户端会按 1970 年显示）', 'warn');
+    }
+    return;
+  }
+  /* 手工台：排一件（或换一件）。形状照 offline-handcraft.js:216 的 tryStart：
+     h.seq++ → making = { kind, id, u_id, start, endAt }；完工结算只认 kind/id/endAt，所以自造是安全的。 */
+  const hcNew = e.target.closest('[data-hc-new]');
+  if (hcNew) {
+    const sel = $('#hcNewPick');
+    const v = sel ? String(sel.value || 'wood:0') : 'wood:0';
+    const parts = v.split(':'), kind = parts[0], id = Number(parts[1]) || 0;
+    if (kind !== 'wood' && kind !== 'wish' && kind !== 'stamp') { toast('这个选项无效', 'warn'); return; }
+    const had = hcStart(kind, id);
+    updateMeter(); render();
+    toast('已排上「' + hcNewLabel(kind, id) + '」' + (had ? '，原来的「' + had + '」被替换' : ''));
+    return;
+  }
+  /* 制作时间的快捷推移：手工台 / 庭院物什 / 写笔记 */
+  const tsh = e.target.closest('[data-timeshift]');
+  if (tsh) {
+    const kind = tsh.dataset.timeshift, add = Number(tsh.dataset.sec) || 0;
+    const now = Math.floor(Date.now() / 1000);
+    if (kind === 'yard') {
+      const fc = (S.furniture || {}).craft;
+      if (!fc || !fc.courtyard) { toast('现在没有庭院物什在制作', 'warn'); return; }
+      fc.finishAt = add < 0 ? now : Math.max(now + 60, (Number(fc.finishAt) || now) + add);
+      delete fc.pausedAt;
+      S.furniture.bench_lock = 1;
+      dirty.add('furniture'); updateMeter(); render();
+      toast('完工时刻 → ' + clockAt(fc.finishAt));
+      return;
+    }
+    if (kind === 'hc') {
+      const mk = S.handcraft && S.handcraft.making;
+      if (!mk) { toast('手工台上没有正在做的东西', 'warn'); return; }
+      mk.endAt = add < 0 ? now : Math.max(now + 60, (Number(mk.endAt) || now) + add);
+      if (mk.pausedAt) { mk.pausedAt = now; }   // 暂停中改完，从此刻重新算剩余
+      dirty.add('handcraft'); updateMeter(); render();
+      toast('手工台完工时刻 → ' + clockAt(mk.endAt));
+      return;
+    }
+    if (kind === 'note') {
+      S.nextHomeMotionAt = add < 0 ? now : Math.max(now + 60, (Number(S.nextHomeMotionAt) || now) + add);
+      dirty.add('motion'); updateMeter(); render();
+      toast('当前动作结束时刻 → ' + clockAt(S.nextHomeMotionAt));
+      return;
     }
     return;
   }
@@ -8873,7 +9258,6 @@ else {
   toast('已自动恢复上次没导出的改动，确认后点「导出可导入存档」', 'warn');
 }
 </script>
-/* ===== EXPORT_REDO_INJECTED v3.18 ===== */
 <script>
 /* ==================== 存档格式转换（v4 单机版 4.0 ↔ 官服/单机版明文） ====================
  * 官服/单机版明文 S：带 role 字段的 snake_case 结构（编辑器原生格式）
