@@ -1215,7 +1215,7 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.46</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.48</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -1858,9 +1858,10 @@ const PARTS = [
   { k:'items',     t:'仓库道具',    paths:[['house','house']] },
   { k:'furniture', t:'家具',        paths:[['furniture.has_fur','unionNum']] },
   { k:'tumbler',   t:'不倒翁',      paths:[['furniture.extras.tumbler','tumblerUnion']] },
-  { k:'field',     t:'田地',        paths:[['clovers','overwrite'],['cloverField','overwrite'],['garden.plants','overwrite']] },
+  { k:'field',     t:'田地',        paths:[['clovers','overwrite'],['cloverField','overwrite']] },
   { k:'yard',      t:'庭院',        paths:[['garden.box','overwrite'],['furniture.extras.compost','overwrite'],
       ['furniture.extras.pocket','overwrite'],['furniture.extras.flowerpot','overwrite'],['furniture.extras.mailbox','overwrite']] },
+  { k:'vase',      t:'花瓶',        paths:[['garden.plants','overwrite'],['decoration','overwrite']] },
   { k:'story',     t:'故事 / 旅伴', paths:[['storyBook.list','unionObj','id'],['storyBook.newId','overwrite']] },
   { k:'friend',    t:'旅友',        paths:[['metFriends','dict'],['visitor','overwrite']] },
   { k:'touch',     t:'点击特效',    paths:[['touch.list','unionNum'],['touch.cur','overwrite']] },
@@ -1872,7 +1873,8 @@ const PARTS = [
   { k:'album',     t:'相册',        paths:[['pictures','unionObj','id'],['newPictures','unionObj','id']] },
   { k:'animpic',   t:'动态照片',    paths:[['animPicture.pages','unionObj','id']] },
   { k:'desk',      t:'桌面 / 背包', paths:[['desk','overwrite'],['desk_japan','overwrite'],['bag','overwrite']] },
-  { k:'wish',      t:'祈愿物',      paths:[['handcraft.wishs','unionObj','u_id'],['wishingPool','overwrite']] },
+  { k:'wish',      t:'祈愿物',      paths:[['handcraft.wishs','unionObj','u_id']] },
+  { k:'wishpool',  t:'许愿池',      paths:[['wishingPool','overwrite']] },
   { k:'time',      t:'时间记录',   paths:[['createTime','overwrite'],['officialCreateTime','overwrite'],
       ['handcraft.wishs','unionObj','u_id'],['handcraft.stamps','unionObj','u_id'],
       ['trip','overwrite'],['visitor','overwrite'],['stats.firstDepartureAt','overwrite'],
@@ -2392,7 +2394,9 @@ const PAGES = [
   { k: 'collection', ic: '▦', t: '图鉴' },
   { k: 'flowerbook', ic: '❀', t: '省花图鉴' },
   { k: 'specialty',  ic: '✦', t: '特产' },
-  { k: 'ency',       ic: '⌘', t: '百科' },
+  { k: 'encyplant',  ic: '⌘', t: '图鉴百科' },
+  { k: 'encyflower', ic: '❀', t: '花卉明细' },
+  { k: 'encytravel', ic: '✈', t: '旅行百科' },
   { k: 'note',       ic: '✎', t: '见闻' },
   { k: 'drawing',    ic: '✍', t: '友情绘本' },
   { k: 'stamp',      ic: '✒', t: '纪念品' },
@@ -2402,6 +2406,7 @@ const PAGES = [
   { k: 'tumbler',    ic: '◉', t: '不倒翁' },
   { k: 'field',      ic: '❀', t: '田地' },
   { k: 'yard',       ic: '❁', t: '庭院' },
+  { k: 'vase',       ic: '✿', t: '花瓶' },
   { k: 'story',      ic: '☰', t: '故事 / 旅伴' },
   { k: 'friend',     ic: '☺', t: '旅友' },
   { k: 'touch',      ic: '✧', t: '点击特效' },
@@ -2414,6 +2419,7 @@ const PAGES = [
   { k: 'animpic',    ic: '▶', t: '动态照片' },
   { k: 'desk',       ic: '⊞', t: '桌面 / 背包' },
   { k: 'wish',       ic: '✧', t: '祈愿物' },
+  { k: 'wishpool',   ic: '◎', t: '许愿池' },
   { k: 'time',       ic: '◷', t: '时间记录' },
   { k: 'museum',     ic: '★', t: '博物馆' },
   { k: 'mail',       ic: '✉', t: '邮箱 / 通知' },
@@ -2425,10 +2431,10 @@ const PAGES = [
 /* 左侧分组：照游戏里「小屋 / 手作 / 图鉴 / 旅行 / 日常」的菜单逻辑归类。
    点分组头展开它的二级页；当前页所在分组用绿色标出，默认展开。 */
 const NAV_GROUPS = [
-  { k:'home',    ic:'⌂',  t:'小屋与庭院', items:['money','sync','items','additems','furniture','tumbler','field','yard','desk','wish'] },
+  { k:'home',    ic:'⌂',  t:'小屋与庭院', items:['money','sync','items','additems','furniture','tumbler','field','yard','vase','desk','wish','wishpool'] },
   { k:'craft',   ic:'✎',  t:'手作与纪念', items:['stamp','drawing','achieve','touch'] },
   { k:'timegrp', ic:'◷',  t:'时间记录',   items:['time'] },
-  { k:'collect', ic:'▦',  t:'图鉴与收藏', items:['collection','flowerbook','specialty','ency','note'] },
+  { k:'collect', ic:'▦',  t:'图鉴与收藏', items:['collection','flowerbook','specialty','encyplant','encyflower','encytravel','note'] },
   { k:'travel',  ic:'✈',  t:'旅行与回忆', items:['album','animpic','moment','story','friend'] },
   { k:'daily',   ic:'☼',  t:'日常与事务', items:['daily','codex','task','museum','mail','cards','custom'] },
   { k:'sys',     ic:'{}', t:'高级',       items:['raw'] },
@@ -2519,7 +2525,12 @@ function navCount(k){
     const ex = (S.furniture && S.furniture.extras) || {}, g = S.garden || {};
     const styles = ['compost', 'pocket', 'flowerpot', 'mailbox'].reduce((n, s) =>
       n + ((((ex[s] || {})[s === 'flowerpot' ? 'list' : (s === 'compost' ? 'compost_list' : 'list')]) || []).length), 0);
-    return styles + ' 款·' + (g.plants || []).length + ' 株';
+    return styles + ' 款';
+  }
+  if (k === 'vase') {
+    const has = (S.decoration && S.decoration.has) || {};
+    const n = (has && typeof has === 'object') ? Object.keys(has).reduce((s, k2) => s + (Number(has[k2]) || 0), 0) : 0;
+    return n + ' 朵·' + ((S.garden && S.garden.plants) || []).length + ' 株';
   }
   if (k === 'ency') return String(((S.ency && S.ency.unlock) || []).length);
   if (k === 'album') return (S.pictures || []).length + ' 张';
@@ -2535,10 +2546,12 @@ function navCount(k){
   if (k === 'touch') return ((S.touch && S.touch.list) || []).length + '/' + ((DATA.touchEffects || []).length || 7);
   if (k === 'moment') return (S.moments || []).length + '/' + ((DATA.moments || []).length || 57);
   if (k === 'animpic') return ((S.animPicture && S.animPicture.pages) || []).length + '/' + ((DATA.animPics || []).length || 6);
-  if (k === 'wish') {
-    const n = ((S.handcraft && S.handcraft.wishs) || []).length;
-    const pool = ((S.wishingPool && S.wishingPool.items) || []).length;
-    return n + ' 张' + (pool ? ' · 池 ' + pool : '');
+  if (k === 'wish') return ((S.handcraft && S.handcraft.wishs) || []).length + ' 张';
+  if (k === 'wishpool') {
+    const items = ((S.wishingPool && S.wishingPool.items) || []);
+    if (!items.length) return '未开放';
+    const left = items.filter(x => Number(x && x.limit) > 0).length;
+    return left + '/' + items.length + ' 格';
   }
   if (k === 'museum') return S.museumDay ? '进行中' : '未开';
   if (k === 'mail') return (S.mails || []).length + ' 封';
@@ -2573,7 +2586,7 @@ function timeNavHtml(gKey){
       return '<button class="nav-tmh' + (v && PAGE === v.k ? ' on' : '') + '"' +
         ' data-tmg="' + esc(g.n) + '" data-p="' + (v ? v.k : 'time') + '"' +
         ' title="打开「' + esc(g.n) + '」独立页面">' +
-        '<span class="g-ar">›</span><span class="ic">' + icoOf(g.n) + '</span>' +
+        '<span class="ic">' + icoOf(g.n) + '</span>' +
         '<span class="lb">' + esc(g.n) + '</span>' +
         '<span class="cnt">' + g.c + '</span></button>';
     })()
@@ -2699,12 +2712,17 @@ function render(keepScroll){
                 items: paneItems, additems: paneAddItems, collection: paneCollection, flowerbook: paneFlowerBook,
                 furniture: paneFurniture, tumbler: paneTumbler, story: paneStory,
                 achieve: paneAchieve, raw: paneRaw,
-                field: paneField, yard: paneYard, ency: paneEncy, daily: paneDaily, codex: paneCodex,
+                field: paneField, yard: paneYard, vase: paneVase, ency: paneEncy,
+                encyplant: function(){ return paneEncy('plant'); },
+                encyflower: function(){ return paneEncy('flower'); },
+                encytravel: function(){ return paneEncy('travel'); },
+                daily: paneDaily, codex: paneCodex,
                 task: paneTask, album: paneAlbum, desk: paneDesk,
                 mail: paneMail, cards: paneCards,
                 note: paneNote, drawing: paneDrawing, stamp: paneStamp,
                 friend: paneFriend, animpic: paneAnimpic, touch: paneTouch,
-                moment: paneMoment, wish: paneWish, time: paneTime, museum: paneMuseum, custom: paneCustom })[PAGE];
+                moment: paneMoment, wish: paneWish, wishpool: paneWishPool,
+                time: paneTime, museum: paneMuseum, custom: paneCustom })[PAGE];
   pane.innerHTML = (fn || paneMoney)();
   decorateTables();
   if (window.mountPageBar) { try { window.mountPageBar(); } catch (e) {} }
@@ -3956,8 +3974,20 @@ function yardCard(){
         slotInner('it', v, '空格（未放肥料）') + '</button>').join(' ')
     : '<span class="unit">没有肥料格</span>';
 
-  /* 花瓶插花：3 个种植位，点位置选品种/清空，点阶段按钮切生长阶段。
-     真源是 garden.plants（游戏从它生成花瓶），改这里才会反映到游戏里。 */
+  return '<div class="card">' +
+    '<div class="card-h"><h2>庭院</h2><span class="hint">摆件是「已拥有的款式」集合，删少了游戏会自己补回</span></div>' +
+    rows +
+    '<div class="row"><label>肥料格</label><div class="ctl">' + boxHtml +
+      '<span class="unit">6 个格子放庭院肥料（水溶肥 / 缓释肥），空格 = -1</span></div></div>' +
+    (typeof g.fertility === 'number' ? '<div class="row"><label>肥力</label><div class="ctl"><span class="unit">' +
+      (g.fertility * 100).toFixed(1) + '%　下次自然恢复 ' +
+      new Date((g.nextNaturalAt || 0) * 1000).toLocaleString('zh-CN') + '</span></div></div>' : '') +
+  '</div>';
+}
+
+/* 花盆种植位：三叶草地旁的 3 株，真源是 garden.plants。 */
+function vasePlantCard(){
+  const g = S.garden || {};
   const slotLabel = { 1: '大盆（玩家）', 2: '小盆（好友）', 3: '小盆（青蛙）' };
   const vaseSlots = [1, 2, 3].map(idx => {
     const p = vaseAt(g, idx);
@@ -3971,45 +4001,43 @@ function yardCard(){
       '</div></div>';
   }).join('');
   const nVase = (g.plants || []).filter(p => Number(p && p.id) > 0).length;
-
   return '<div class="card">' +
-    '<div class="card-h"><h2>庭院</h2><span class="hint">摆件是「已拥有的款式」集合，删少了游戏会自己补回</span></div>' +
-    rows +
-    '<div class="row"><label>肥料格</label><div class="ctl">' + boxHtml +
-      '<span class="unit">6 个格子放庭院肥料（水溶肥 / 缓释肥），空格 = -1</span></div></div>' +
-    (typeof g.fertility === 'number' ? '<div class="row"><label>肥力</label><div class="ctl"><span class="unit">' +
-      (g.fertility * 100).toFixed(1) + '%　下次自然恢复 ' +
-      new Date((g.nextNaturalAt || 0) * 1000).toLocaleString('zh-CN') + '</span></div></div>' : '') +
-  '</div>' +
-  '<div class="card">' +
     '<div class="card-h"><h2>花盆种植位</h2><span class="hint">三叶草地旁花盆的 ' + nVase +
       ' / 3 株 · 点位置选品种，点「阶段」切换生长</span></div>' +
-    '<p class="unit" style="margin:-4px 0 8px">这是<b>庭院里三叶草地旁的花盆</b>（不是床边花瓶）。' +
-      '清空某位 = 少一株，选品种 = 换种类。写回时同步到花盆的 <code>plant_list</code>。</p>' +
+    '<p class="unit" style="margin:-4px 0 8px">这是<b>庭院里三叶草地旁的花盆</b>（不是床边那瓶）。' +
+      '清空某位 = 少一株，选品种 = 换种类。写回时同步到花盆摆件的 <code>plant_list</code>。</p>' +
     vaseSlots +
-  '</div>' +
-  decoCard();
+  '</div>';
 }
 
-/* 独立页签：庭院（从道具页提升上来），摆件款式与种植原样复用 yardCard()。 */
+/* 独立页签：庭院只管摆件款式与肥料；花瓶单独一页。 */
 function paneYard(){
-  const g = S.garden || {};
   const ex = (S.furniture || {}).extras || {};
   const nStyle = ['compost', 'pocket', 'flowerpot', 'mailbox'].reduce((s, k) => {
     const o = ex[k] || {};
     const arr = o[k === 'flowerpot' ? 'list' : (k === 'compost' ? 'compost_list' : 'list')] || [];
     return s + arr.length;
   }, 0);
-  const nVase = ((S.decoration || {}).has) ? Object.values(S.decoration.has).reduce((n, v) => n + (Number(v) || 0), 0) : 0;
   return '<div class="wrap">' +
-    '<div class="page-h"><h1>庭院</h1><span class="sub">' + nStyle + ' 款摆件 · 床边花瓶 ' + nVase +
-      ' 朵 · 花盆 ' + (g.plants || []).length + ' 株</span></div>' +
+    '<div class="page-h"><h1>庭院</h1><span class="sub">' + nStyle + ' 款摆件</span></div>' +
     '<p class="page-desc">堆肥堆 / 收纳口袋 / 花盆是<b>已拥有的款式</b>集合；<b>肥料格</b>放庭院肥料（水溶肥 / 缓释肥），-1 是空格。' +
-      '<b>床边花瓶</b>（房间里水仙、蜡梅那瓶）可编辑：增删花材、改数量、设瓶中展示的那朵。' +
-      '<b>花盆种植位</b>是三叶草地旁花盆的 3 株，点位置选品种 / 清空、点「阶段」切换生长；' +
-      '写回时同步到花盆摆件的 <code>plant_list</code>。' +
-      '三叶草田地与催熟在左侧「田地」页；背包 / 桌面在「桌面 / 背包」页。摆件款式删少了游戏会自己补回。</p>' +
+      '三叶草田地与催熟在左侧「田地」页；床边花瓶和花盆种植在「花瓶」页；背包 / 桌面在「桌面 / 背包」页。' +
+      '摆件款式删少了游戏会自己补回。</p>' +
     yardCard() +
+  '</div>';
+}
+
+/* 独立页签：花瓶（床边花瓶 + 庭院花盆），和庭院同级。 */
+function paneVase(){
+  const has = (S.decoration && S.decoration.has) || {};
+  const n = (has && typeof has === 'object') ? Object.keys(has).reduce((s, k) => s + (Number(has[k]) || 0), 0) : 0;
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>花瓶</h1><span class="sub">床边花瓶 ' + n + ' 朵 · 花盆 ' +
+      (((S.garden || {}).plants) || []).length + ' 株</span></div>' +
+    '<p class="page-desc">这里放两种「瓶」：<b>床边花瓶</b>是房间里插花的那瓶（<code>decoration.has / putId</code>），' +
+      '<b>花盆种植位</b>是庭院三叶草地旁的三株（<code>garden.plants</code>）。' +
+      '两者在游戏里是两个东西，别混在一起改。庭院摆件款式和肥料仍在「庭院」页。</p>' +
+    decoCard() + vasePlantCard() +
   '</div>';
 }
 let ITEM_Q = '';
@@ -4750,74 +4778,76 @@ function encyUnlockNoq(){
 
 /* ==================== 页：百科 ==================== */
 let ENCY_TAB = 'plant';
-function paneEncy(){
+/* 百科三页：拆成左侧导航里的三个同级页面；按钮只做页间快捷跳转，不再塞在一个卡片里切换。 */
+const ENCY_KIND = { encyplant:'plant', encyflower:'flower', encytravel:'travel' };
+const ENCY_PAGE = { plant:'encyplant', flower:'encyflower', travel:'encytravel' };
+const ENCY_TITLE = { plant:'图鉴百科', flower:'花卉明细', travel:'旅行百科' };
+function paneEncy(kind){
+  const tab = kind || ENCY_KIND[PAGE] || ENCY_TAB || 'plant';
+  ENCY_TAB = tab;
   const en = S.ency || (S.ency = {});
   const et = S.encytravel || (S.encytravel = {});
   const pu = new Set((en.unlock || []).map(Number));
   const tu = new Set((et.unlock || []).map(Number));
+  const pAll = (DATA.ency || []).reduce((a,g)=>a+g.l.length,0);
+  const tAll = (DATA.encytravel || []).reduce((a,g)=>a+g.subs.length,0);
 
-  const plants = (DATA.ency || []).map(g2 => {
-    const got = g2.l.filter(x => pu.has(+x)).length;
-    const on = got === g2.l.length;
-    /* v14 EXTRA_DESC：自家种的花和蔬果的用处（插瓶缩短旅行 / 聚会更快 / 三叶草快），
-       from offline-encyclopedia.js，运行时注入、配置表没有，构建时抠进 g2.d。 */
-    const sub = got + '/' + g2.l.length + (g2.d ? ' · ' + g2.d : '');
-    return cellHtml('ency', g2.i, g2.n, sub, on, null, 'ency');
-  }).join('');
+  const jump = ['plant','flower','travel'].map(k =>
+    '<button class="btn sm' + (tab===k?' on':'') + '" data-act="ency-tab" data-tab="' + k + '">' +
+    ENCY_TITLE[k] + '</button>').join('');
 
-  const travels = (DATA.encytravel || []).map(g2 => {
-    const ids = g2.subs.map(s => +s.l);
-    const got = ids.filter(x => tu.has(x)).length;
-    const on = got === ids.length;
-    return cellHtml('etr', g2.i, g2.n, got + '/' + ids.length, on, null, 'it', g2.it);
-  }).join('');
+  let sub = '', desc = '', grid = '';
+  if (tab === 'flower') {
+    const all = DATA.encyItems || [];
+    sub = all.filter(x => pu.has(x.id)).length + ' / ' + all.length + ' 张已点亮';
+    desc = '这里把存档 <code>ency.unlock</code> 里的每个 long_id 逐条列出（品种 × 成长 / 插花阶段），' +
+      '想单独点亮哪张就点哪张；图片优先用本条明细，缺图退回物种代表图。';
+    grid = all.map(x => {
+      const g2 = (DATA.ency || []).find(y => y.i === x.g);
+      return cellHtml('enyi', x.id, x.n, x.s, pu.has(x.id), null,
+        'enyi', ICONS['enyi:' + x.id] ? x.id : (g2 ? g2.i : 0));
+    }).join('');
+  } else if (tab === 'travel') {
+    sub = tu.size + ' / ' + tAll + ' 条已点亮';
+    desc = '旅行见闻按物种整体开关，点亮后游戏里的旅行百科不再问号；图片用对应的物品图标。';
+    grid = (DATA.encytravel || []).map(g2 => {
+      const ids = g2.subs.map(s => +s.l);
+      const got = ids.filter(x => tu.has(x)).length;
+      return cellHtml('etr', g2.i, g2.n, got + '/' + ids.length, got === ids.length, null, 'it', g2.it);
+    }).join('');
+  } else {
+    sub = pu.size + ' / ' + pAll + ' 条已点亮';
+    desc = '按物种整体开关；下面还汇总了 v14 新增的「自家种的花和蔬果的用处」，游戏里拿到 1 个就会显示。';
+    grid = (DATA.ency || []).map(g2 => {
+      const got = g2.l.filter(x => pu.has(+x)).length;
+      const on = got === g2.l.length;
+      const sub2 = got + '/' + g2.l.length + (g2.d ? ' · ' + g2.d : '');
+      return cellHtml('ency', g2.i, g2.n, sub2, on, null, 'ency');
+    }).join('');
+  }
 
-  /* 花卉明细：ency.unlock 里的 long_id 逐条可点，图标优先取本条，缺图退回物种代表图 */
-  const flowers = (DATA.encyItems || []).map(x => {
-    const g2 = (DATA.ency || []).find(y => y.i === x.g);
-    return cellHtml('enyi', x.id, x.n, x.s, pu.has(x.id), null,
-      'enyi', ICONS['enyi:' + x.id] ? x.id : (g2 ? g2.i : 0));
-  }).join('');
+  const extra = (tab === 'plant') ? (function(){
+    const rows = (DATA.ency || []).filter(g2 => g2.d).map(g2 =>
+      '<div class="row"><label style="min-width:190px">' + ico('ency', g2.i) + ' ' + esc(g2.n) +
+        ' <span class="unit">#' + g2.i + '</span></label>' +
+        '<span class="unit">' + esc(g2.d) + '</span></div>').join('');
+    return rows ? '<div class="card"><div class="card-h"><h2>自家种的花和蔬果 · 用处</h2>' +
+      '<span class="hint">v14 新增 · 拿到 1 个就会显示</span></div>' + rows + '</div>' : '';
+  })() : '';
 
-  const tabBtn = (k, t, n) => '<button class="btn sm' + (ENCY_TAB === k ? ' on' : '') +
-    '" data-act="ency-tab" data-tab="' + k + '">' + t + ' ' + n + '</button>';
-
-  const pAll = (DATA.ency || []).reduce((a, g2) => a + g2.l.length, 0);
-  const tAll = (DATA.encytravel || []).reduce((a, g2) => a + g2.subs.length, 0);
-
+  const q = encyNoqStats(), n = q.pLow.length + q.tLow.length;
   return '<div class="wrap">' +
-    '<div class="page-h"><h1>百科</h1><span class="sub">图鉴百科 ' + pu.size + ' / ' + pAll +
-      ' · 旅行百科 ' + tu.size + ' / ' + tAll + '</span></div>' +
-    '<p class="page-desc">这是<b>另一套</b>收藏系统，跟「图鉴」不是一回事。「图鉴百科」按物种整体开关；' +
-      '「花卉明细」把存档 <code>ency.unlock</code> 里的 241 个 long_id 逐条列出来（品种 × 成长 / 插花阶段），' +
-      '想单独点亮哪张就点哪张。说明行没开到会画成「？？？」，点「一键解锁问号」把两套百科的条目与说明一次补满（只影响百科显示，不改仓库数量）。</p>' +
-    (function(){
-      /* v14「百科里写上自家种的花和蔬果的用处」：把 EXTRA_DESC 的 16 条汇总成
-         速查表，鼠标不用悬停也能看全（格子里那行会被省略号截断）。 */
-      const rows = (DATA.ency || []).filter(g2 => g2.d).map(g2 =>
-        '<div class="row"><label style="min-width:190px">' + ico('ency', g2.i) + ' ' + esc(g2.n) +
-          ' <span class="unit">#' + g2.i + '</span></label>' +
-          '<span class="unit">' + esc(g2.d) + '</span></div>').join('');
-      return rows ? '<div class="card"><div class="card-h"><h2>自家种的花和蔬果 · 用处</h2>' +
-        '<span class="hint">v14 新增 · 游戏里拿到 1 个就会显示</span></div>' + rows + '</div>' : '';
-    })() +
-    '<div class="card">' +
-      '<div class="card-h">' +
-        tabBtn('plant', '图鉴百科', DATA.ency.length) +
-        tabBtn('flower', '花卉明细', (DATA.encyItems || []).length) +
-        tabBtn('travel', '旅行百科', DATA.encytravel.length) +
-        '<span style="flex:1"></span>' +
-        (function(){
-          const q = encyNoqStats(), n = q.pLow.length + q.tLow.length;
-          return '<button class="btn sm primary" data-act="ency-noq" title="把植物与旅行百科的条目、说明行一次补满">一键解锁问号</button>' +
-            '<span class="hint" id="encyNoq">' + (n ? '问号 ' + n + ' 组' : '无问号') + '</span>';
-        })() +
-        '<button class="btn sm" data-bulk="ency" data-mode="all">全部点亮</button>' +
-        '<button class="btn sm" data-bulk="ency" data-mode="none">全部熄灭</button>' +
-      '</div>' +
-      '<div class="grid" id="encyGrid">' +
-        (ENCY_TAB === 'plant' ? plants : (ENCY_TAB === 'flower' ? flowers : travels)) + '</div>' +
+    '<div class="page-h"><h1>' + ENCY_TITLE[tab] + '</h1><span class="sub">' + sub + '</span></div>' +
+    '<p class="page-desc">' + desc + '问号格子在这里逐项点亮，只影响百科显示，不改仓库数量。</p>' +
+    '<div class="card"><div class="card-h">' + jump + '<span style="flex:1"></span>' +
+      (tab === 'flower' ? '' :
+        '<button class="btn sm primary" data-act="ency-noq" title="把植物与旅行百科的条目、说明行一次补满">一键解锁问号</button>' +
+        '<span class="hint" id="encyNoq">' + (n ? '问号 ' + n + ' 组' : '无问号') + '</span>') +
+      '<button class="btn sm" data-bulk="ency" data-scope="' + tab + '" data-mode="all">全部点亮</button>' +
+      '<button class="btn sm" data-bulk="ency" data-scope="' + tab + '" data-mode="none">全部熄灭</button>' +
     '</div>' +
+    '<div class="grid" id="encyGrid">' + grid + '</div></div>' +
+    extra +
   '</div>';
 }
 
@@ -4844,14 +4874,20 @@ function codexEntries(){
     ICONS['it:' + x.id] ? 'it:' + x.id : '', x.w ? '日本' : '',
     x.how || '', x.fx || '', x.note || ''));
   (DATA.decoration || []).forEach(x => add('庭院装饰', x.id, x.n, x.d, ICONS['it:' + x.id] ? 'it:' + x.id : ''));
-  (DATA.provFlowers || []).forEach(x => add('省花', x.i, x.n, x.d, ''));
+  (DATA.provFlowers || []).forEach(x => {
+    const m = /visitor_flower_(\d+)$/.exec(x.i || '');
+    const vf = m ? ('vf:' + Number(m[1])) : '';
+    add('省花', x.i, x.n, x.d, ICONS[vf] ? vf : '');
+  });
   const FT = DATA.furTypes || {};
   const seenFur = new Set();
   (DATA.furniture || []).forEach(x => {
     const t = Number(x.t);
     if (seenFur.has(t)) return;
     seenFur.add(t);
-    add('家具部位', t, FT[t] || ('部位 ' + t), '家具工坊按部位制作；' + (FT[t] || ('部位 ' + t)) + '类家具', '');
+    const dr = 'it:' + (10300 + t);
+    add('家具部位', t, FT[t] || ('部位 ' + t), '家具工坊按部位制作；' + (FT[t] || ('部位 ' + t)) + '类家具',
+      ICONS[dr] ? dr : '');
   });
   return out;
 }
@@ -5897,7 +5933,8 @@ function paneTouch(){
     '<div class="page-h"><h1>点击特效</h1><span class="sub">' + t.list.length + ' / ' +
       ((DATA.touchEffects || []).length || 7) + ' 已解锁</span></div>' +
     '<p class="page-desc">点击青蛙或庭院时播放的动画。点卡片切换解锁状态（写入 <code>touch.list</code>），' +
-      '已解锁的卡片点「设为当前」切换正在使用的特效（写入 <code>touch.cur</code>）。' +
+      '已解锁的卡片点「设为当前」切换正在使用的特效（写入 <code>touch.cur</code>）；' +
+      '新解锁第一款会自动设为当前，避免游戏里显示已解锁却没启用。' +
       '1–7 原版七种，8–28 是 v14 新增三套（代表物 / 亮相 / 食材汁光）。' +
       '当前：<b>' + (curName ? esc(curName.n) : (cur === 0 ? '关闭（0）' : ('#' + cur))) + '</b></p>' +
     '<div class="card"><div class="card-h"><h2>全部特效</h2>' +
@@ -6006,8 +6043,6 @@ function paneAnimpic(){
 function paneWish(){
   const hc = S.handcraft || {};
   const wishs = (hc.wishs || []).filter(x => x && typeof x === 'object');
-  const w = S.wishingPool || {};
-  const items = w.items || [];
 
   // 手工做的祈愿物（handcraft.wishs）：id 是 1-7 七种，state 1-4 是完成度
   const wishRows = wishs.map((x, i) =>
@@ -6033,32 +6068,84 @@ function paneWish(){
       '<span class="cs">' + (haveKinds.has(k) ? '有 ' + wishs.filter(x => Number(x.id) === k).length + ' 张' : '没有') +
       '</span></button>').join('');
 
-  const poolRows = items.map((it, i) => {
-    const got = !it.limit;
-    return '<tr><td>' + (i + 1) + '</td><td>#' + (it.id || '') + '</td>' +
-      '<td>奖励 ' + (it.rewardId || '') + ' × ' + (it.num || 1) + '</td>' +
-      '<td>' + (it.kind || '') + '</td>' +
-      '<td>' + (got ? '已抽走' : '剩 ' + it.limit + ' 次') + '</td></tr>';
-  }).join('');
-
   return '<div class="wrap">' +
     '<div class="page-h"><h1>祈愿物</h1><span class="sub">' + wishs.length + ' 张手工祈愿物</span></div>' +
     '<p class="page-desc">手工台做的祈愿物，做完留给<b>下一次出门</b>生效。七种款式（1–7 号），' +
-      '每张有 1–4 的完成度。<b>点 7 个格子可以补一张</b>，同一款可以有多张。</p>' +
+      '每张有 1–4 的完成度。<b>点 7 个格子可以补一张</b>，同一款可以有多张。' +
+      '许愿池是另一种限时活动，已拆到左侧「许愿池」页。</p>' +
 
     '<div class="card"><div class="card-h"><h2>已有的祈愿物</h2>' +
       '<span class="hint">' + wishs.length + ' 张</span></div>' +
       '<table class="kv"><tr><th>序号</th><th>款式</th><th>纸型</th><th>完成度</th><th>盖章</th><th>做好的时间</th><th></th></tr>' +
       wishRows + '</table>' +
       '<div class="grid" style="margin-top:12px">' + kindHtml + '</div></div>' +
+  '</div>';
+}
 
-    '<div class="card"><div class="card-h"><h2>许愿池（限时活动）</h2>' +
-      '<span class="hint">' + (items.length ? items.length + ' 格' : '本期未开放') + '</span></div>' +
+
+/* ==================== 页：许愿池（限时活动） ====================
+   游戏 offline-wishing-pool.js：每月 1 / 15 日开放一天，14 格奖励、3 次机会。
+   id = 910000 + 格序号（原版按 id 扣 limit），rewardId 是实际发的物品或 200000=三叶草，
+   kind 只有 clover10 / clover30 / common2 / style1 / yard1 五种。这里全部翻成人话。 */
+const WP_SLOT_BASE = 910000;
+function wpKindText(kind){
+  return ({ clover10:'三叶草', clover30:'三叶草', common2:'普通材料', style1:'风格材料', yard1:'物什材料' })[kind] || '奖励';
+}
+function wpRewardText(it){
+  const n = Number(it && it.num) > 0 ? Number(it.num) : 1;
+  if (Number(it && it.rewardId) === 200000) return '三叶草 × ' + n;
+  const row = ITEM_MAP.get(Number(it && it.rewardId));
+  return (row ? row.n : ('奖励 #' + (it.rewardId || '?'))) + ' × ' + n;
+}
+function wpIco(it){
+  const id = Number(it && it.rewardId) || 0;
+  return ICONS['it:' + id]
+    ? '<img class="ico sm" src="' + ICONS['it:' + id] + '" alt="" draggable="false">' : '';
+}
+function wpGridNo(it, i){
+  const id = Number(it && it.id);
+  return id >= WP_SLOT_BASE ? (id - WP_SLOT_BASE + 1) : (i + 1);
+}
+function paneWishPool(){
+  const w = S.wishingPool || {};
+  const items = Array.isArray(w.items) ? w.items : [];
+  const coin = Math.max(0, Math.min(3, Number(w.coin) || 0));
+  const left = items.filter(x => Number(x && x.limit) > 0).length;
+  const rows = items.map((it, i) => {
+    const can = Number(it && it.limit) > 0;
+    return '<tr>' +
+      '<td>第 ' + wpGridNo(it, i) + ' 格</td>' +
+      '<td>' + wpIco(it) + esc(wpRewardText(it)) + '</td>' +
+      '<td>' + esc(wpKindText(it && it.kind)) + '</td>' +
+      '<td><select class="wplimit" data-i="' + i + '" title="这一格还能不能抽">' +
+        '<option value="1"' + (can ? ' selected' : '') + '>可抽 1 次</option>' +
+        '<option value="0"' + (can ? '' : ' selected') + '>已抽走</option>' +
+      '</select></td>' +
+    '</tr>';
+  }).join('');
+  const when = Number(w.endTime) > 0
+    ? new Date(Number(w.endTime) * 1000).toLocaleString('zh-CN') : '—';
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>许愿池</h1><span class="sub">' +
+      (items.length ? (left + ' / ' + items.length + ' 格可抽') : '本期未开放') + '</span></div>' +
+    '<p class="page-desc">每月 <b>1 日和 15 日</b>各开放一天，一期 <b>14 格奖励、3 次机会</b>，抽过的格子不会补。' +
+      '奖励在开奖那期就定好了（物种和数量都写死在存档里），这里能看清楚每格是什么、改剩余机会；非活动日奖池为空是正常的。</p>' +
+    '<div class="card"><div class="card-h"><h2>本期进度</h2>' +
+      '<span class="hint">' + (w.periodKey ? '期号 ' + esc(w.periodKey) : '无期号') + '</span></div>' +
+      '<div class="row"><label>剩余许愿次数</label><div class="ctl">' +
+        '<input id="wp-coin" type="number" min="0" max="3" step="1" value="' + coin + '" style="width:88px">' +
+        '<span class="unit">0–3 次；游戏里抽一次自动减 1</span></div></div>' +
+      '<div class="row"><label>本期结束时间</label><div class="ctl"><span class="unit">' + esc(when) + '</span></div></div>' +
+    '</div>' +
+    '<div class="card"><div class="card-h"><h2>14 格奖励</h2>' +
+      '<span class="hint">' + (items.length ? '点「可抽 / 已抽走」可以改状态' : '本期未生成奖励格') + '</span></div>' +
       (items.length
-        ? '<table class="kv"><tr><th>#</th><th>格编号</th><th>奖励</th><th>类别</th><th>状态</th></tr>' + poolRows + '</table>'
-        : '<p class="unit">许愿池每期 3 次机会、14 个奖励格，只在开放期生成。非开放期 <code>wishingPool.items</code> 为空是正常的。' +
-          (w.periodKey ? '<br>上期期号：' + esc(w.periodKey) : '') + '</p>') +
-    '</div></div>';
+        ? '<table class="kv"><tr><th>格位</th><th>奖励</th><th>类别</th><th>状态</th></tr>' +
+          rows + '</table>'
+        : '<p class="unit">现在不在开放期，或者这一期还没进过游戏，所以没有奖励格。' +
+          '到每月 1 日 / 15 日进一次游戏就会自动生成新的一期。</p>') +
+    '</div>' +
+  '</div>';
 }
 
 
@@ -7752,6 +7839,11 @@ function handleNoteParty(t){
 
 pane.addEventListener('change', e => {
   const t = e.target;
+  if (t && t.classList && t.classList.contains('wplimit')) {
+    const arr = (S.wishingPool && S.wishingPool.items) || [], i = +t.dataset.i;
+    if (arr[i]) { arr[i].limit = +t.value ? 1 : 0; dirty.add('wishingPool'); updateMeter(); }
+    return;
+  }
   if (t.id === 'albumCat') { ALBUM_TAB = t.value; refreshAlbumPool(); return; }
   const picField = t.classList && /pic-(world|comp|date|id)/.test(t.className);
   if (handleExtra(t)) {
@@ -7778,6 +7870,12 @@ pane.addEventListener('input', e => {
     clampInto(t);
     if (!S.wishingPool || typeof S.wishingPool !== 'object') S.wishingPool = {};
     S.wishingPool.coin = Math.max(0, Math.round(+t.value) || 0);
+    dirty.add('wishingPool'); updateMeter(); return;
+  }
+  if (t.id === 'wp-coin') {
+    clampInto(t);
+    if (!S.wishingPool || typeof S.wishingPool !== 'object') S.wishingPool = {};
+    S.wishingPool.coin = Math.max(0, Math.min(3, Math.round(+t.value) || 0));
     dirty.add('wishingPool'); updateMeter(); return;
   }
   if (t.classList.contains('sname')) {
@@ -7939,7 +8037,7 @@ pane.addEventListener('click', e => {
     return;
   }
   const bulk = e.target.closest('[data-bulk]');
-  if (bulk) { doBulk(bulk.dataset.bulk, bulk.dataset.mode); return; }
+  if (bulk) { doBulk(bulk.dataset.bulk, bulk.dataset.mode, bulk.dataset.scope || ''); return; }
 });
 
 /* ---- 点选：所有原本要手填 id 的地方 ---- */
@@ -8538,6 +8636,7 @@ function toggleTouchUnlock(id){
     if (t.cur === id) t.cur = 0;   // 关掉当前用的就自动关闭
   } else {
     t.list.push(id); t.list.sort((a, b) => a - b);
+    if (!t.cur) t.cur = id;   // 解锁第一款就自动启用，游戏设置页能立刻看到并继续切换
   }
   return t;
 }
@@ -8550,7 +8649,7 @@ function setCurrentTouch(id){
 }
 function bulkTouch(mode){
   const t = touchState(), all = (DATA.touchEffects || []).map(x => x.id);
-  if (mode === 'all') { t.list = all.slice(); }
+  if (mode === 'all') { t.list = all.slice(); if (!t.cur) t.cur = all[0] || 0; }
   else if (mode === 'none') { t.list = []; t.cur = 0; }
   else if (mode === 'off') { t.cur = 0; }
   return t;
@@ -8917,7 +9016,8 @@ function doAction(name, btn){
     dirty.add('garden'); toast('这株已催到开花'); render(); return;
   }
   if (name === 'ency-tab') {
-    ENCY_TAB = btn.dataset.tab; render(); return;
+    const t = btn.dataset.tab;
+    ENCY_TAB = t; PAGE = ENCY_PAGE[t] || 'encyplant'; render(true); return;
   }
   if (name === 'fortune-reset') {
     S.fortune = S.fortune || {};
@@ -9284,7 +9384,7 @@ function apReportHtml(){
 }
 
 /* 批量 */
-function doBulk(kind, mode){
+function doBulk(kind, mode, scope){
   if (!S) return;
   if (kind === 'pv') {
     const all = (DATA.provFlowers || []).map(x => x.p);
@@ -9315,7 +9415,7 @@ function doBulk(kind, mode){
     updateMeter(); renderNav();
     return;
   }
-  if (kind === 'ency' && ENCY_TAB === 'flower') {
+  if (kind === 'ency' && (scope || ENCY_TAB) === 'flower') {
     // 明细页只批量这 241 个 long_id，不碰 ency.show / received 等别的字段
     const obj = S.ency || (S.ency = {});
     const ids = (DATA.encyItems || []).map(x => x.id);
@@ -9436,7 +9536,7 @@ function doBulk(kind, mode){
     dirty.add('achieves');
   }
   if (kind === 'ency') {
-    const isPlant = ENCY_TAB === 'plant';
+    const isPlant = (scope || ENCY_TAB) === 'plant';
     const groups = isPlant ? (DATA.ency || []) : (DATA.encytravel || []);
     const obj = isPlant ? (S.ency = S.ency || {}) : (S.encytravel = S.encytravel || {});
     const cur = new Set((obj.unlock || []).map(Number));
