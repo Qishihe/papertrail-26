@@ -1215,7 +1215,7 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.45</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.46</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2445,23 +2445,23 @@ const TIME_IC = {
   kitchen:'☲', land:'▦', field:'✿', pic:'▤', note:'☰', write:'✎', clock:'⊘'
 };
 const TIME_VIEWS = [
-  { k:'time-making', n:'手工台 · 正在做',   ic:TIME_IC.making, card:'手工台 · 正在做' },
-  { k:'time-reg',    n:'注册时间',           ic:TIME_IC.reg,    card:'注册时间 · 官服 / 单机版' },
-  { k:'time-wish',   n:'手工台 · 祈愿物',     ic:TIME_IC.wish,   card:'手工台 · 祈愿物' },
-  { k:'time-stamp',  n:'手工台 · 纪念品',     ic:TIME_IC.stamp,  card:'手工台 · 纪念品' },
-  { k:'time-trip',   n:'旅行 / 访客',         ic:TIME_IC.trip,   card:'旅行 / 访客' },
-  { k:'time-fur',    n:'家具工坊',           ic:TIME_IC.fur,    card:'家具工坊 · 制作时间' },
-  { k:'time-kitchen',n:'厨房',               ic:TIME_IC.kitchen,card:'厨房 · 做菜时间' },
-  { k:'time-land',   n:'土地 / 到账',         ic:TIME_IC.land,   card:'土地|土地 · 到账', a:['土地','土地 · 到账'] },
-  { k:'time-field',  n:'田地 / 花盆',         ic:TIME_IC.field,  card:'田地 / 花盆',     a:['田地','花盆'] },
-  { k:'time-pic',    n:'回忆 · 照片',         ic:TIME_IC.pic,    card:'回忆 · 前 100 条' },
-  { k:'time-note',   n:'回忆 · 见闻',         ic:TIME_IC.note,   card:'回忆 · 前 100 条' },
-  { k:'time-write',  n:'书桌 · 写笔记',       ic:TIME_IC.write,  card:'书桌 · 写笔记' },
-  { k:'time-clock',  n:'内部时钟（禁改）',     ic:TIME_IC.clock,  card:'其它内部时钟' }
+  { k:'time-making', n:'手工台 · 正在做',   ic:TIME_IC.making, card:'手工台 · 正在做', g:'craft' },
+  { k:'time-reg',    n:'注册时间',           ic:TIME_IC.reg,    card:'注册时间 · 官服 / 单机版', g:'sys' },
+  { k:'time-wish',   n:'手工台 · 祈愿物',     ic:TIME_IC.wish,   card:'手工台 · 祈愿物', g:'craft' },
+  { k:'time-stamp',  n:'手工台 · 纪念品',     ic:TIME_IC.stamp,  card:'手工台 · 纪念品', g:'craft' },
+  { k:'time-trip',   n:'旅行 / 访客',         ic:TIME_IC.trip,   card:'旅行 / 访客', g:'travel' },
+  { k:'time-fur',    n:'家具工坊',           ic:TIME_IC.fur,    card:'家具工坊 · 制作时间', g:'home', a:['庭院物什'] },
+  { k:'time-kitchen',n:'厨房',               ic:TIME_IC.kitchen,card:'厨房 · 做菜时间', g:'home' },
+  { k:'time-land',   n:'土地 / 到账',         ic:TIME_IC.land,   card:'土地|土地 · 到账', a:['土地','土地 · 到账'], g:'home' },
+  { k:'time-field',  n:'田地 / 花盆',         ic:TIME_IC.field,  card:'田地 / 花盆',     a:['田地','花盆'], g:'home' },
+  { k:'time-pic',    n:'回忆 · 照片',         ic:TIME_IC.pic,    card:'回忆 · 前 100 条', g:'travel' },
+  { k:'time-note',   n:'回忆 · 见闻',         ic:TIME_IC.note,   card:'回忆 · 前 100 条', g:'travel' },
+  { k:'time-write',  n:'书桌 · 写笔记',       ic:TIME_IC.write,  card:'书桌 · 写笔记', g:'craft' },
+  { k:'time-clock',  n:'内部时钟（禁改）',     ic:TIME_IC.clock,  card:'其它内部时钟', g:'sys' }
 ];
 const TIME_VIEW_BY_K = {}; TIME_VIEWS.forEach(v => {
   TIME_VIEW_BY_K[v.k] = v;
-  GROUP_OF[v.k] = 'timegrp';
+  GROUP_OF[v.k] = v.g || 'timegrp';
   PAGES_BY_K[v.k] = { k:v.k, ic:v.ic, t:v.n };
 });
 
@@ -2545,22 +2545,29 @@ function navCount(k){
   if (k === 'cards') return (S.receivedCards || []).length + ' 张';
   return '';
 }
-function navGroupHasCur(g){ return g.items.indexOf(PAGE) >= 0 || (g.k === 'timegrp' && !!TIME_VIEW_BY_K[PAGE]); }
+function navGroupHasCur(g){ return g.items.indexOf(PAGE) >= 0 || TIME_VIEWS.some(v => v.k === PAGE && (v.g || 'timegrp') === g.k); }
 
 /* 左侧导航「时间记录」下的次级列表：分组头 + 每条时间的短时间与图标 */
-function timeNavHtml(){
+function timeNavHtml(gKey){
   const tl = timeEntryList();
   /* 图标直接取 TIME_VIEWS（含合并前的别名），避免两处 emoji 表各写一份 */
   const icoOf = n => {
     const v = TIME_VIEWS.find(x => x.n === n || (x.a || []).indexOf(n) >= 0);
     return v ? v.ic : '◈';
   };
+  const grpOf = n => {
+    const v = TIME_VIEWS.find(x => x.n === n || (x.a || []).indexOf(n) >= 0);
+    return v ? (v.g || 'timegrp') : 'timegrp';
+  };
   const groups = [];
   tl.forEach(it => {
     if (!groups.some(g => g.n === it.g)) groups.push({ n: it.g, c: 0 });
     groups.find(g => g.n === it.g).c++;
   });
-  return '<div class="nav-tmsep">时间记录 · 一级分类</div>' + groups.map(g =>
+  const rows = groups.filter(g => !gKey || grpOf(g.n) === gKey);
+  if (!rows.length) return '';
+  const sep = gKey ? '' : '<div class="nav-tmsep">时间记录 · 一级分类</div>';
+  return sep + rows.map(g =>
     (function(){
       const v = TIME_VIEWS.find(x => x.n === g.n || (x.a || []).indexOf(g.n) >= 0);
       return '<button class="nav-tmh' + (v && PAGE === v.k ? ' on' : '') + '"' +
@@ -2575,7 +2582,7 @@ function timeNavHtml(){
 /* 点左侧时间分类：切到时间页，展开对应详情卡片并高亮 */
 function focusTimeGroup(name){
   const v = TIME_VIEWS.find(x => x.n === name);
-  if (v) { PAGE = v.k; OPEN_GROUP = 'timegrp'; render(true); return; }
+  if (v) { PAGE = v.k; OPEN_GROUP = GROUP_OF[v.k] || 'timegrp'; render(true); return; }
   PAGE = 'time'; OPEN_GROUP = 'timegrp'; render(true);
 }
 
@@ -2597,7 +2604,7 @@ function renderNav(){
         '<span class="ic">' + p.ic + '</span><span class="lb">' + p.t + '</span>' +
         (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + '</button>';
     }).join('');
-    if (g.k === 'timegrp') kids += timeNavHtml();
+    kids += timeNavHtml(g.k);   // v3.46：时间分类按语义并入对应分组
     return '<div class="nav-group' + (cur ? ' has-cur' : '') + '">' + head +
       '<div class="nav-sub"' + (open ? '' : ' hidden') + '>' + kids + '</div></div>';
   }).join('');
