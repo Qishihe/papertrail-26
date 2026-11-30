@@ -1255,13 +1255,25 @@ table th{font-size:11.5px;color:var(--ink2);font-weight:600;letter-spacing:.02em
 /* 格子：统一圆角，选中态沿用既有绿底 */
 .cell{border-radius:var(--r-cell)}
 
+
+/* ===== v3.55 顶栏窄屏回归修复 =====
+   v3.54 收口层把 header 锁成 58px 单行，窄屏按钮组换行后被裁切溢出，
+   压在 .pagebar 上像「悬浮」。这里恢复窄屏 header 的自动高度与换行。 */
+@media (max-width:720px){
+  header{height:auto;min-height:52px;flex-wrap:wrap;
+    gap:var(--sp-2) var(--sp-2);padding:var(--sp-2)}
+  .brand{font-size:var(--fs-sm)}
+  .hdr-actions{gap:var(--sp-2)}
+  .fileinfo{gap:var(--sp-2)}
+}
+
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.54</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.55</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
