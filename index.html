@@ -171,7 +171,7 @@ details.card>.fold-body{padding:0 var(--sp-5) var(--sp-4)}
 .imp.minor{background:#fff4d6;color:#9a6a00}
 .imp.major{background:#ffe1e1;color:#c02626}
 .tm-abs{display:block;font-size:var(--fs-xs);color:var(--ink3);font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
-/* v3.23 时间词 + 家具制作进度 */
+/* v3.32 时间词 + 家具制作进度 */
 .tm-rel{display:inline-block;margin:var(--sp-1) 0 0 var(--sp-1);padding:0 var(--sp-2);border-radius:var(--r-sm);background:var(--greenL);color:var(--green);font-size:var(--fs-xs);font-weight:600;white-space:nowrap}
 .craft-brief{margin:var(--sp-2) 0 var(--sp-1);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--line2)}
 .craft-brief .cb-top{display:flex;align-items:baseline;gap:var(--sp-2);flex-wrap:wrap}
@@ -1209,13 +1209,59 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
   .cdx-filters .chip{flex:0 0 auto}
   .cdx-card{min-height:0}
 }
+
+/* ===== v3.54 设计系统收口层 =====
+   参考 shadcn/ui Rhea（紧凑控件 / 统一圆角高度）、GitHub Primer（栅格 / 字阶层级）、
+   数据工具仪表盘（低噪声边框 + 语义色 + 强排版层级）。
+   只收口对齐 / 间距节奏 / 圆角 / 层级；配色字阶与数据逻辑不动。 */
+:root{
+  --r-card:8px; --r-ctl:7px; --r-cell:8px;
+  --h-btn:34px; --h-btn-sm:28px; --h-ctl:32px; --h-chip:26px; --h-tab:28px;
+}
+/* 顶栏：三组基线对齐，操作间距节奏统一 */
+header{height:58px;padding:0 20px;gap:14px}
+.brand{font-size:15px;gap:8px}
+.brand small{font-size:12px;color:var(--ink3)}
+.hdr-actions{gap:8px}
+.fileinfo{gap:8px}
+/* 页头：标题 / 副标 / 说明三级层级；说明文字提到 ink2，更易读 */
+.page-h{margin-bottom:6px}
+.page-h h1{font-size:22px;line-height:1.25;letter-spacing:-.01em}
+.page-h .sub{font-size:12px;margin-left:10px}
+.page-desc{font-size:12.5px;line-height:1.7;color:var(--ink2);max-width:82ch}
+/* 卡片：统一圆角与内距；卡片头与内容共用左基线 */
+.card{border-radius:var(--r-card);padding:18px 20px;margin-bottom:14px}
+.card-h{margin:0 0 14px;min-height:28px}
+.card-h h2{font-size:15px;font-weight:650}
+.card-h .hint{font-size:11.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+/* 控件：统一高度 / 圆角 / 焦点环 */
+.btn{height:var(--h-btn);border-radius:var(--r-ctl);padding:0 14px}
+.btn.sm{height:var(--h-btn-sm);padding:0 10px}
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],select,textarea{
+  height:var(--h-ctl);border-radius:var(--r-ctl)}
+textarea{height:auto}
+.chip{height:var(--h-chip);border-radius:var(--r-ctl)}
+.tab{height:var(--h-tab);border-radius:var(--r-ctl)}
+/* 表格：表头可读（ink2），行高统一；不动 padding，避免覆盖移动端专门规则 */
+table{font-size:13px}
+table th{font-size:11.5px;color:var(--ink2);font-weight:600;letter-spacing:.02em}
+/* 导航：一级项与分组头拉开字重；当前项靠颜色 + 指示条，不加额外装饰 */
+.nav-item,.nav-gh{height:34px}
+.nav-gh{font-size:13px;font-weight:650}
+.nav-item{font-size:13px}
+.nav-sub .nav-item{font-size:12px}
+.nav-item.on::before{top:6px;bottom:6px;width:3px}
+.nav-item .cnt,.nav-gh .cnt,.nav-tmh .cnt{font-variant-numeric:tabular-nums}
+/* 格子：统一圆角，选中态沿用既有绿底 */
+.cell{border-radius:var(--r-cell)}
+
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.53</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.54</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
