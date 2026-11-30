@@ -1065,7 +1065,7 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.33</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.34</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -4512,6 +4512,71 @@ function paneField(){
   '</div>';
 }
 
+/* ==================== 百科问号（v3.34） ====================
+   游戏里说明行没开到就画成「·？？？」，植物和旅行两套百科门槛不同：
+   - 植物（offline-encyclopedia.js）：第 k 行门槛 DESC_THRESHOLDS = 1 / 5 / 10 / 20 / 30
+   - 旅行（offline-encytravel.js）：第 k 行门槛 1 + 3(k−1)，同组共用
+   累计获得数（ency.received / encytravel.received）只决定说明行显示，不参与掉落与仓库，
+   所以这里只把它补到最高门槛，不动花材、食物、仓库任何数量。
+   另外 EncyView.getItemsByTab 只遍历 show_sub：show 缺了是一条都不显示，所以顺手补第一张主图。 */
+const ENCY_DESC_MAX = 30, ENCY_TRAVEL_MAX = 99;
+
+function encyDescGroups(obj, groups){
+  const ids = new Set();
+  (obj.unlock || []).forEach(x => { const g = Math.floor(Number(x) / 10000); if (g > 0) ids.add(g); });
+  (groups || []).forEach(g => { if (+g.i > 0) ids.add(+g.i); });
+  return [...ids].sort((a, b) => a - b);
+}
+/* 还有几组说明行是问号（植物按 30、旅行按 99 算满） */
+function encyNoqStats(){
+  const e = S.ency || {}, t = S.encytravel || {};
+  const pIds = encyDescGroups(e, DATA.ency), tIds = encyDescGroups(t, DATA.encytravel);
+  const pr = e.received || {}, tr = t.received || {};
+  return {
+    pIds, tIds,
+    pLow: pIds.filter(id => !((Number(pr[id]) || 0) >= ENCY_DESC_MAX)),
+    tLow: tIds.filter(id => !((Number(tr[id]) || 0) >= ENCY_TRAVEL_MAX))
+  };
+}
+function encyUnlockNoq(){
+  const e = S.ency || (S.ency = {}), t = S.encytravel || (S.encytravel = {});
+  /* 1) 图：认识的条目全并进来，只增不减 */
+  const pu = new Set((e.unlock || []).map(Number));
+  (DATA.encyItems || []).forEach(x => pu.add(+x.id));
+  e.unlock = [...pu].sort((a, b) => a - b);
+  const tu = new Set((t.unlock || []).map(Number));
+  (DATA.encytravel || []).forEach(g => (g.subs || []).forEach(x => tu.add(+x.l)));
+  t.unlock = [...tu].sort((a, b) => a - b);
+  /* 2) 说明行：累计获得补到最高门槛，只升不降 */
+  e.received = e.received || {};
+  encyDescGroups(e, DATA.ency).forEach(id => { if (!((Number(e.received[id]) || 0) >= ENCY_DESC_MAX)) e.received[id] = ENCY_DESC_MAX; });
+  t.received = t.received || {};
+  encyDescGroups(t, DATA.encytravel).forEach(id => { if (!((Number(t.received[id]) || 0) >= ENCY_TRAVEL_MAX)) t.received[id] = ENCY_TRAVEL_MAX; });
+  /* 3) 展示款式：没选过或选中的已不在解锁表里 → 补第一张主图 */
+  e.show = e.show || {};
+  (DATA.ency || []).forEach(g => {
+    const cur = Number(e.show[g.i]);
+    if (cur && pu.has(cur)) return;
+    const first = (g.l || []).map(Number).find(l => l % 100 === 1);
+    if (first) e.show[g.i] = first;
+  });
+  t.show = t.show || {};
+  (DATA.encytravel || []).forEach(g => {
+    const cur = Number(t.show[g.i]);
+    if (cur && tu.has(cur)) return;
+    const first = (g.subs || [])[0];
+    if (first) t.show[g.i] = +first.l;
+  });
+  /* 4) 迁移标记：别让游戏按「仓库现存」把累计数再改回去 */
+  e.backfilled = e.backfilled || 1; e.receivedMigrated = e.receivedMigrated || 1;
+  t.backfilled = t.backfilled || 1; t.receivedMigrated = t.receivedMigrated || 1;
+  dirty.add('ency'); dirty.add('encytravel');
+  return {
+    p: e.unlock.length, t: t.unlock.length,
+    pG: encyDescGroups(e, DATA.ency).length, tG: encyDescGroups(t, DATA.encytravel).length
+  };
+}
+
 /* ==================== 页：百科 ==================== */
 let ENCY_TAB = 'plant';
 function paneEncy(){
@@ -4554,7 +4619,7 @@ function paneEncy(){
       ' · 旅行百科 ' + tu.size + ' / ' + tAll + '</span></div>' +
     '<p class="page-desc">这是<b>另一套</b>收藏系统，跟「图鉴」不是一回事。「图鉴百科」按物种整体开关；' +
       '「花卉明细」把存档 <code>ency.unlock</code> 里的 241 个 long_id 逐条列出来（品种 × 成长 / 插花阶段），' +
-      '想单独点亮哪张就点哪张。</p>' +
+      '想单独点亮哪张就点哪张。说明行没开到会画成「？？？」，点「一键解锁问号」把两套百科的条目与说明一次补满（只影响百科显示，不改仓库数量）。</p>' +
     (function(){
       /* v14「百科里写上自家种的花和蔬果的用处」：把 EXTRA_DESC 的 16 条汇总成
          速查表，鼠标不用悬停也能看全（格子里那行会被省略号截断）。 */
@@ -4571,6 +4636,11 @@ function paneEncy(){
         tabBtn('flower', '花卉明细', (DATA.encyItems || []).length) +
         tabBtn('travel', '旅行百科', DATA.encytravel.length) +
         '<span style="flex:1"></span>' +
+        (function(){
+          const q = encyNoqStats(), n = q.pLow.length + q.tLow.length;
+          return '<button class="btn sm primary" data-act="ency-noq" title="把植物与旅行百科的条目、说明行一次补满">一键解锁问号</button>' +
+            '<span class="hint" id="encyNoq">' + (n ? '问号 ' + n + ' 组' : '无问号') + '</span>';
+        })() +
         '<button class="btn sm" data-bulk="ency" data-mode="all">全部点亮</button>' +
         '<button class="btn sm" data-bulk="ency" data-mode="none">全部熄灭</button>' +
       '</div>' +
@@ -8340,6 +8410,12 @@ pane.addEventListener('click', e => {
 /* 新页签上的按钮 */
 function doAction(name, btn){
   if (!S) return;
+  if (name === 'ency-noq') {
+    const r = encyUnlockNoq();
+    render();
+    toast('已解锁问号：植物 ' + r.pG + ' 组 / 旅行 ' + r.tG + ' 组说明全开，条目 ' + r.p + ' + ' + r.t + ' 张');
+    return;
+  }
   if (name === 'ap-check') {
     AP_REPORT = { of: S, mode: 'check', items: apAudit(), changed: 0, after: ((S.animPicture || {}).pages || []).length };
     render();
