@@ -1098,23 +1098,55 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
   details.card[data-tc="手工台 · 正在做"]>summary .hint{flex-basis:100%;margin-left:0;order:3}
   details.card>.fold-body{padding:0 12px 14px}
   /* 三列 kv 行：左标签 + 右「字段 / 值」两行，不再竖排三行 */
-  table.kvf.m-table tr:has(> td:nth-child(3)){
+  details.card>.fold-body>table.kvf.m-table tr:has(> td:nth-child(3)){
     display:grid;grid-template-columns:84px minmax(0,1fr);
     column-gap:10px;row-gap:0;padding:10px 0;align-items:baseline
   }
-  table.kvf.m-table tr:has(> td:nth-child(3))>td{
+  details.card>.fold-body>table.kvf.m-table tr:has(> td:nth-child(3))>td{
     width:auto!important;padding:0;border:none;text-align:left
   }
-  table.kvf.m-table tr:has(> td:nth-child(3))>td::before{display:none}
-  table.kvf.m-table tr:has(> td:nth-child(3))>td:nth-child(1){
+  details.card>.fold-body>table.kvf.m-table tr:has(> td:nth-child(3))>td::before{display:none}
+  details.card>.fold-body>table.kvf.m-table tr:has(> td:nth-child(3))>td:nth-child(1){
     grid-column:1;grid-row:1/span 2;font-size:12px;color:var(--ink);align-self:center
   }
-  table.kvf.m-table tr:has(> td:nth-child(3))>td:nth-child(2){
+  details.card>.fold-body>table.kvf.m-table tr:has(> td:nth-child(3))>td:nth-child(2){
     grid-column:2;grid-row:1;font-size:11px;color:var(--ink3)
   }
-  table.kvf.m-table tr:has(> td:nth-child(3))>td:nth-child(3){
+  details.card>.fold-body>table.kvf.m-table tr:has(> td:nth-child(3))>td:nth-child(3){
     grid-column:2;grid-row:2;font-size:12px;color:var(--ink2)
   }
+
+  /* 配方速查：一行一部位。工序做成右上角徽标，材料 / 工具带 11px 小标签，整行不再被 kv2 规则拆散 */
+  .recipe-box>summary{padding:10px 12px}
+  .recipe-box table.recipe-table{display:block;width:100%!important}
+  .recipe-box table.recipe-table tr:not(:has(> td:nth-child(4))){display:none}
+  .recipe-box table.recipe-table tr:has(> td:nth-child(4)){
+    display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:7px;
+    margin:0 10px 8px;padding:11px 12px;background:var(--panel);
+    border:1px solid var(--line2);border-radius:var(--r-md);align-items:baseline
+  }
+  .recipe-box table.recipe-table td{
+    display:block;width:auto!important;min-height:0;padding:0;border:none;
+    font-size:12px;line-height:1.55;color:var(--ink2)
+  }
+  .recipe-box table.recipe-table td::before{
+    display:inline-block;min-width:32px;color:var(--ink3);font-size:11px
+  }
+  .recipe-box table.recipe-table td:nth-child(1){
+    grid-column:1;grid-row:1;font-size:13px;font-weight:600;color:var(--ink)
+  }
+  .recipe-box table.recipe-table td:nth-child(1)::before{display:none}
+  .recipe-box table.recipe-table td:nth-child(4){
+    grid-column:2;grid-row:1;justify-self:end;white-space:nowrap;
+    padding:1px 8px;border-radius:var(--r-full);background:var(--greenL);
+    color:var(--green);font-size:11px;font-weight:600
+  }
+  .recipe-box table.recipe-table td:nth-child(4)::before{content:'工序 ';min-width:0}
+  .recipe-box table.recipe-table td:nth-child(2){grid-column:1/-1;grid-row:2}
+  .recipe-box table.recipe-table td:nth-child(2)::before{content:'材料'}
+  .recipe-box table.recipe-table td:nth-child(3){grid-column:1/-1;grid-row:3}
+  .recipe-box table.recipe-table td:nth-child(3)::before{content:'工具'}
+  .recipe-box .unit{margin-top:0!important;padding:6px 12px 12px;line-height:1.7}
 }
 </style>
 </head>
@@ -1122,7 +1154,7 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.38</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.39</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3197,7 +3229,7 @@ function furRecipeTableHtml(){
       esc(kinds.sort().map(k => CRAFT.toolName[k]).join(' + ') || '—') + '</td><td>' + steps + '</td></tr>';
   }).join('');
   return '<details class="recipe-box"><summary>配方速查 · ' + types.length + ' 个部位（解析自离线版 14.3）</summary>' +
-    '<table class="kvf m-table"><tr><th>部位</th><th>普通材料</th><th>工具</th><th>工序</th></tr>' + rows + '</table>' +
+    '<table class="kvf m-table recipe-table"><tr><th>部位</th><th>普通材料</th><th>工具</th><th>工序</th></tr>' + rows + '</table>' +
     '<p class="unit" style="margin:8px 0 0">每件普通材料算一道工序，90–150 分钟（截断正态）× 工具速度倍率（简易 1 / 实用 0.7 / 精制 0.7）；' +
     '风格款再加 1 个该风格的特殊材料，特殊材料不单独占工序。素 / 夕拾 / 许愿 不用特殊材料。</p></details>';
 }
@@ -6756,7 +6788,9 @@ function paneMuseum(){
   const have = new Set((S.collections || []).map(Number));
   const colMap = new Map((DATA.collections || []).map(c => [c.id, c]));
   const head = '<div class="page-h"><h1>博物馆 / 大冒险</h1><span class="sub">' +
-    (m ? routeName(m.cur || m.museum || 0) : '未开期') + '</span></div>';
+    (m ? routeName(m.cur || m.museum || 0) : '未开期') + '</span></div>' +
+    '<p class="page-desc">游戏只在年历窗口内认这一期：<b>3 月春游 / 5·7·11 月博物馆 / 8 月秋游</b>，' +
+    '每期第三个星期一开始，共 9 天。期号（key）必须是 <code>年-月</code>，写成时间戳游戏不会开。</p>';
 
   /* 本期进度：终点可选（含待选态），各数值字段直接写回 museumDay */
   const body = m
@@ -6777,6 +6811,7 @@ function paneMuseum(){
         '<label><input type="checkbox" class="md-settled"' + (m.settled ? ' checked' : '') + '> 是</label></td></tr>' +
       '</table></div>' +
       '<div style="padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn sm primary" data-act="md-now">开启当期活动</button>' +
         '<button class="btn sm" data-act="md-newmuseum">开一期博物馆（待选）</button>' +
         '<button class="btn sm" data-act="md-newsprint">开一期春游（待选）</button>' +
         '<button class="btn sm" data-act="md-newautumn">开一期秋游（待选）</button>' +
@@ -6787,6 +6822,7 @@ function paneMuseum(){
       '<p class="page-desc">存档里没有 <code>museumDay</code> 是正常的（三个月才开一期，且只在活动窗口内）。' +
       '可点下面按钮造一期 v14 标准结构，字段和游戏完全一致。</p>' +
       '<div style="padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn sm primary" data-act="md-now">开启当期活动</button>' +
         '<button class="btn sm" data-act="md-newmuseum">开一期博物馆（待选）</button>' +
         '<button class="btn sm" data-act="md-newsprint">开一期春游（待选）</button>' +
         '<button class="btn sm" data-act="md-newautumn">开一期秋游（待选）</button>' +
@@ -8481,6 +8517,71 @@ pane.addEventListener('click', e => {
 });
 
 /* 新页签上的按钮 */
+
+/* ===== 活动期号：与游戏 offline-museumday.js 的 startDate / periodAt 对齐 =====
+   游戏的 MD.isOpen() 要求 museumDay.key === periodAt().key（年历期号，如 2026-11），
+   并且 now 落在该期窗口内；之前编辑器用时间戳当 key，游戏永远认不出来。
+   这里只生成期号 / 窗口 / 邀请函，其余进度字段照旧。 */
+function mdStartDate(year, month){
+  if (Number(month) === 5){
+    var w = new Date(year, 4, 18).getDay();
+    return 18 - (w + 6) % 7;              // 5 月：18 日所在那一周的周一
+  }
+  var first = new Date(year, Number(month) - 1, 1).getDay();
+  return 1 + (8 - first) % 7 + 14;        // 其它月：第三个星期一
+}
+function mdNextPeriod(kind, nowSec){
+  var months = kind === 'museum' ? [5,7,11] : kind === 'spring' ? [3] : [8];
+  var pick   = kind === 'museum' ? 9 : kind === 'spring' ? 14 : 24;
+  var d = new Date(Number(nowSec) * 1000), y = d.getFullYear(), m0 = d.getMonth();
+  for (var i = 0; i < 25; i++){
+    var probe = new Date(y, m0 + i, 1), yy = probe.getFullYear(), mm = probe.getMonth() + 1;
+    if (months.indexOf(mm) < 0) continue;
+    var day = mdStartDate(yy, mm);
+    var st = Math.floor(new Date(yy, mm - 1, day).getTime() / 1000);
+    var en = Math.floor(new Date(yy, mm - 1, day + 9).getTime() / 1000);
+    return { key: yy + '-' + mm, museum: pick, start: st, end: en,
+             open: Number(nowSec) >= st && Number(nowSec) < en,
+             label: yy + '年' + mm + '月' + day + '日' };
+  }
+  return null;
+}
+function mdKindNow(nowSec){
+  var m = new Date(Number(nowSec) * 1000).getMonth() + 1;
+  if (m === 5 || m === 7 || m === 11) return 'museum';
+  if (m === 3) return 'spring';
+  if (m === 8) return 'autumn';
+  return '';
+}
+function mdEnsureInvite(p, nowSec){
+  if (!Array.isArray(S.mails)) S.mails = [];
+  if (S.mails.some(function(x){ return x && x.type === 12 && x.museumKey === p.key; })) return false;
+  var who = p.museum === 14 ? '旅友' : p.museum === 24 ? '旅友' : '博物馆';
+  S.mails.push({
+    id: _num(S.mailSeq, 0) + 1,
+    title: p.museum === 14 ? '春天给你发来了邀请函' : p.museum === 24 ? '秋天给你发来了邀请函' : '博物馆给你发来了邀请函',
+    message: '嘿，' + who + '在等着你，一起去冒险吧！',
+    read: false, opened: false, type: 12, sender: -1, expire: 0, auto_open: false, museumKey: p.key,
+    items: [], resource: { clover_point:0, ticket:0, reward_gacha:0, ads_id:'', share_id:'' }, pictures: []
+  });
+  S.mailSeq = _num(S.mailSeq, 0) + 1;
+  dirty.add('mails');
+  return true;
+}
+function mdOpenPeriod(kind, nowSec){
+  var p = mdNextPeriod(kind, nowSec);
+  if (!p) { toast('没有找到可开的活动期', 'warn'); return null; }
+  S.museumDay = {
+    key: p.key, museum: p.museum, start: p.start, end: p.end, compass: 0, day: -1,
+    tasks: [], done: [], inspire: 0, cur: 0, path: [], next: 1, frog: 1,
+    walkFrom: 0, items: [], got: [], log: [], list: [], left: 1,
+    artifact: false, descId: 401, settled: false
+  };
+  mdEnsureInvite(p, nowSec);
+  dirty.add('museumDay'); updateMeter(); render();
+  return p;
+}
+
 function doAction(name, btn){
   if (!S) return;
   if (name === 'ency-noq') {
@@ -8711,18 +8812,19 @@ function doAction(name, btn){
     dirty.add('pictures'); closePhotoEdit(); render(); return;
   }
   /* 博物馆 / 大冒险：造一期 v14 标准结构的 museumDay（字段照 offline-museumday.js sync） */
-  if (name === 'md-newmuseum' || name === 'md-newsprint' || name === 'md-newautumn') {
-    const pick = name === 'md-newmuseum' ? 9 : (name === 'md-newsprint' ? 14 : 24);
-    // key 用当前时间戳（测试轮换靠它认期），start/end 与游戏一致取一个 9 天窗口
-    const now = Math.floor(Date.now() / 1000), start = now - 86400, end = start + 9 * 86400;
-    S.museumDay = {
-      key: String(now), museum: pick, start: start, end: end, compass: 0, day: -1,
-      tasks: [], done: [], inspire: 0, cur: 0, path: [], next: 1, frog: 1,
-      walkFrom: 0, items: [], got: [], log: [], list: [], left: 1,
-      artifact: false, descId: 401, settled: false
-    };
-    dirty.add('museumDay'); updateMeter(); render();
-    toast('已开一期' + routeName(pick) + '（待选）：到游戏冒险记录页点一个终点，或直接在此改「本期终点」'); return;
+  if (name === 'md-newmuseum' || name === 'md-newsprint' || name === 'md-newautumn' || name === 'md-now') {
+    const now = Math.floor(Date.now() / 1000);
+    const kind = name === 'md-now' ? mdKindNow(now)
+      : name === 'md-newmuseum' ? 'museum' : name === 'md-newsprint' ? 'spring' : 'autumn';
+    if (!kind) {
+      toast('本月不在大冒险 / 春秋游窗口，游戏不会开这一期；请用上面三个按钮预置下一期', 'warn'); return;
+    }
+    const p = mdOpenPeriod(kind, now);
+    if (!p) return;
+    toast(p.open
+      ? ('已开当期 ' + p.label + ' 起（key ' + p.key + '）：进游戏冒险记录页选一个终点；邀请函已放进邮箱')
+      : ('已预置 ' + p.label + ' 起的 ' + p.key + ' 期；还没到窗口，游戏到日子才会开'), p.open ? 'ok' : 'warn');
+    return;
   }
   if (name === 'md-del') {
     if (!confirm('删掉整个 museumDay（本期大冒险进度）？')) return;
