@@ -1267,13 +1267,34 @@ table th{font-size:11.5px;color:var(--ink2);font-weight:600;letter-spacing:.02em
   .fileinfo{gap:var(--sp-2)}
 }
 
+
+/* ===== v3.56 人话优先 / 原始值开关 =====
+   默认只显示中文说明；.raw-detail 里的技术细节（Unix 秒 / 字段名 / id）收起。
+   顶栏「更多 → 显示原始值」打开 body.show-raw，一次展开全站细节，方便核对存档真源。 */
+.raw-detail{display:none}
+body.show-raw .raw-detail{display:inline}
+body.show-raw .raw-detail.block{display:block}
+body.show-raw .raw-detail.td{display:table-cell}
+body.show-raw .raw-detail.row{display:table-row}
+/* 字段名 chip：默认收起，展开时仍保持灰字 */
+body:not(.show-raw) td.col-field{display:none!important}
+td.col-field code{background:var(--line2);color:var(--ink3);padding:1px 5px;border-radius:4px;font-size:11px}
+/* 「重大·禁改」由红块改为温和提示：仍然一眼看出只读，但不再刺眼 */
+.imp.major{background:#f3efe9;color:#8a6a3b;border:1px solid #e4d7c0}
+tr.tm-major td{background:rgba(138,106,59,.045)}
+/* 手工台祈愿物：做好的时间 / 盖章时间上下两行，不连写 */
+details.card>.fold-body>table.kvf.m-table td.tm-double{display:block;width:auto!important}
+details.card>.fold-body>table.kvf.m-table td.tm-double .tm-cell+.tm-cell{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line2)}
+/* 背包 / 桌面槽位：技术 id 默认收起后，名字独占一行更清楚 */
+.pkbtn .pn{font-size:12.5px}
+
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.55</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.56</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -1286,6 +1307,7 @@ table th{font-size:11.5px;color:var(--ink2);font-weight:600;letter-spacing:.02em
         <button class="btn" id="btnPartExport" role="menuitem" disabled title="按页签拆分存档，单独导出某一部分或勾选多个部分">部分导出</button>
         <button class="btn" id="btnPartMerge" role="menuitem" disabled title="读取「部分导出」的片段，只合并勾选的部分">部分合并</button>
         <button class="btn" id="btnExportV4" role="menuitem" disabled title="导出成离线版 4.0 格式（saveVersion:1 扁平结构），APK 4.0 可读取">导出 4.0 格式</button>
+        <button class="btn" id="btnRaw" role="menuitem" title="默认只显示中文说明；打开后可看到字段名、Unix 秒、原始编号，方便核对存档">显示原始值（字段名 / 编号 / Unix 秒）</button>
       </div>
     </div>
     <button class="btn primary" id="btnSave" disabled title="导出成单机版 v14 可导入存档（官服/明文格式，含日版道具）">导出v14</button>
@@ -1399,7 +1421,9 @@ let FSIZE = 0;
 let ENCRYPTED = false;
 let ORIGINAL = null;   // 刚打开时的原文，用于「还原」
 let PAGE = 'money';
+try { SHOW_RAW = localStorage.getItem('travelfrog_editor_raw_v1') === '1'; } catch (e) {}
 let TASK_TAB = 'main';   // 任务页：main=伴蛙前行，plan=清单/计划
+let SHOW_RAW = false;    // 人话优先：技术细节（字段名 / 编号 / Unix 秒）默认收起
 const dirty = new Set();  // 改过的字段名（给人看的）
 
 /* ==================== 本地草稿（localStorage，仅存本机） ====================
@@ -2694,6 +2718,7 @@ document.addEventListener('click', e => {
     document.body.classList.toggle('nav-open'); return;
   }
   if (e.target.id === 'navMask') { document.body.classList.remove('nav-open'); return; }
+  if (e.target.closest('#btnRaw')) { toggleRaw(); return; }
   if (document.body.classList.contains('nav-open') &&
       (e.target.closest('#nav .nav-item') || e.target.closest('#nav .nav-tmh'))) {
     document.body.classList.remove('nav-open');
@@ -2760,6 +2785,14 @@ function decorateTables(){
    只有换页签、载入新存档这类「内容全换」的场景才传 true 回顶部。
    注意：必须在 innerHTML 赋值之后再读高度设置 scrollTop，
    而且旧位置超过新内容高度时浏览器会自动夹到末尾，所以这里先夹紧再赋。 */
+function toggleRaw(force){
+  SHOW_RAW = (typeof force === 'boolean') ? force : !SHOW_RAW;
+  document.body.classList.toggle('show-raw', SHOW_RAW);
+  const b = document.getElementById('btnRaw');
+  if (b) b.textContent = SHOW_RAW ? '隐藏原始值（当前：展开）' : '显示原始值（字段名 / 编号 / Unix 秒）';
+  try { localStorage.setItem('travelfrog_editor_raw_v1', SHOW_RAW ? '1' : '0'); } catch (e) {}
+  render(true);
+}
 function render(keepScroll){
   renderNav();
   updateMeter();
@@ -3017,7 +3050,8 @@ function itemName(id){
 }
 function slotInner(kind, id, empt){
   id = Number(id);
-  if (!(id > 0)) return iconSm(kind, -1) + '<span class="pn">' + (empt || '（空）') + '</span><span class="pi">-1</span>';
+  if (!(id > 0)) return iconSm(kind, -1) + '<span class="pn">' + (empt || '（空）') +
+    '</span><span class="pi raw-detail">#-1</span>';
   let nm = itemName(id);
   if (kind === 'flower'){
     const pl = ((DATA.yard && DATA.yard.plant) || []).find(x => x.id === id);
@@ -3027,7 +3061,8 @@ function slotInner(kind, id, empt){
       nm = dc ? dc.n : nm;
     }
   }
-  return iconSm(kind, id) + '<span class="pn">' + esc(nm) + '</span><span class="pi">#' + id + '</span>';
+  return iconSm(kind, id) + '<span class="pn">' + esc(nm) +
+    '</span><span class="pi raw-detail">#' + id + '</span>';
 }
 
 /* ==================== 选择器：所有 id 都从分类里点，不用手填 ==================== */
@@ -3549,7 +3584,7 @@ function hcMakingHtml(){
       ? '暂停中（' + clockAt(Number(mk.pausedAt)) + ' 停的，还剩 ' + phraseDur(rest) + '）'
       : (fin > now ? '还在做，' + phraseDur(rest) + '后完工' : '已到完工时刻，等游戏推进时结算');
     table = '<p class="unit" style="margin:12px 0 10px"><b>手工台上正在做的那件</b> · ' + state + '</p>' +
-      '<table class="kvf m-table"><tr><th>项目</th><th>字段</th><th>时间 / 说明</th></tr>' +
+      '<table class="kvf m-table"><tr><th>项目</th><th class="col-field">字段</th><th>时间 / 说明</th></tr>' +
       '<tr><td>在做</td><td><code>kind</code> / <code>id</code></td><td>' + esc(hcMakeName(mk)) + '</td></tr>' +
       '<tr><td>开工</td><td><code>start</code></td><td>' + tmInput('hc-making', '', mk.start, 'start', 'minor') + '</td></tr>' +
       '<tr><td>预计完工</td><td><code>endAt</code></td><td>' + tmInput('hc-making', '', mk.endAt, 'endAt', 'minor') + '</td></tr>' +
@@ -3599,7 +3634,7 @@ function writeNoteHtml(){
     '<tr><td>当前动作结束 / 写完</td><td><code>nextHomeMotionAt</code></td><td>' +
       tmInput('note-write', '', w.next, 'nextHomeMotionAt', 'minor') + '</td></tr>';
   return '<p class="unit" style="margin:12px 0 4px"><b>写笔记（书桌前的写字动作）</b></p>' +
-    '<table class="kvf m-table"><tr><th>项目</th><th>字段</th><th>状态 / 时间</th></tr>' + rows + '</table>' +
+    '<table class="kvf m-table"><tr><th>项目</th><th class="col-field">字段</th><th>状态 / 时间</th></tr>' + rows + '</table>' +
     '<p style="margin:8px 0 0">' +
       '<button type="button" class="btn sm" data-timeshift="note" data-sec="1800">+30 分钟</button> ' +
       '<button type="button" class="btn sm" data-timeshift="note" data-sec="3600">+1 小时</button> ' +
@@ -6140,19 +6175,19 @@ function paneWish(){
   const wishs = (hc.wishs || []).filter(x => x && typeof x === 'object');
 
   // 手工做的祈愿物（handcraft.wishs）：id 是 1-7 七种，state 1-4 是完成度
+  const WISH_NAMES = ['三叶草', '笔记', '柳环', '礼品盒', '果篮', '中国结', '路标'];
   const wishRows = wishs.map((x, i) =>
     '<tr>' +
-      '<td>#' + (x.u_id ?? '') + '</td>' +
-      '<td>' + (x.id ?? '') + ' 号</td>' +
-      '<td>' + (x.body ?? '') + '</td>' +
+      '<td>第 ' + (i + 1) + ' 件<span class="raw-detail"> · #' + (x.u_id ?? '') + '</span></td>' +
+      '<td>' + (x.id ?? '') + ' 号 ' + WISH_NAMES[Number(x.id) - 1] +
+        '<span class="raw-detail"> · 纸型 ' + (x.body ?? '') + '</span></td>' +
       '<td>' + (x.state ?? '') + ' / 4</td>' +
-      '<td>' + (x.stamp ? ('#' + x.stamp) : '—') + '</td>' +
+      '<td>' + (x.stamp ? '已盖章<span class="raw-detail"> · #' + x.stamp + '</span>' : '未盖章') + '</td>' +
       '<td>' + tmInput('wish-make', i, x.make_time, 'make_time') + '</td>' +
       '<td><button class="btn sm" data-act="wish-del" data-i="' + i + '">删</button></td>' +
     '</tr>').join('') || '<tr><td colspan="7" class="unit">没有祈愿物记录</td></tr>';
 
   const kinds = [1, 2, 3, 4, 5, 6, 7];
-  const WISH_NAMES = ['三叶草', '笔记', '柳环', '礼品盒', '果篮', '中国结', '路标'];
   const haveKinds = new Set(wishs.map(x => Number(x.id)));
   const kindHtml = kinds.map(k =>
     '<button class="cell' + (ICONS['wish:' + k] ? ' hasico' : '') +
@@ -6171,7 +6206,7 @@ function paneWish(){
 
     '<div class="card"><div class="card-h"><h2>已有的祈愿物</h2>' +
       '<span class="hint">' + wishs.length + ' 张</span></div>' +
-      '<table class="kv"><tr><th>序号</th><th>款式</th><th>纸型</th><th>完成度</th><th>盖章</th><th>做好的时间</th><th></th></tr>' +
+      '<table class="kv"><tr><th>序号</th><th>款式</th><th class="col-field">纸型</th><th>完成度</th><th>盖章</th><th>做好的时间</th><th></th></tr>' +
       wishRows + '</table>' +
       '<div class="grid" style="margin-top:12px">' + kindHtml + '</div></div>' +
   '</div>';
@@ -6474,7 +6509,7 @@ function yardCraftCard(){
           : '<option value="">先选上面的类型</option>') +
       '</select><span class="unit">已拥有的不再列出；风格款另要 1 个对应风格材料</span></div></div>';
   const table = cy
-    ? ('<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
+    ? ('<table class="kvf m-table"><tr><th>含义</th><th class="col-field">字段</th><th>时间</th></tr>' +
         '<tr><td>开工</td><td><code>craft.startedAt</code></td><td>' + tmInput('yard-craft', '', c.startedAt, 'startedAt', 'minor') + '</td></tr>' +
         '<tr><td>预计完工</td><td><code>craft.finishAt</code></td><td>' + tmInput('yard-craft', '', c.finishAt, 'finishAt', 'minor') + '</td></tr>' +
         '<tr><td>暂停于</td><td><code>craft.pausedAt</code></td><td>' + tmInput('yard-craft', '', c.pausedAt, 'pausedAt', 'minor') + '</td></tr>' +
@@ -6541,14 +6576,15 @@ function tmMeta(sec){
   const rel = phraseAt(sec) || '';
   /* phraseAt 对久远时间返回的是日期串，那和输入框里已经显示的内容重复，就不再说一遍 */
   const short = rel && rel.indexOf('-') < 0;
-  return '<span class="tm-abs">' + (short ? esc(rel) + ' · ' : '') + 'Unix ' + Math.floor(sec) + '</span>';
+  return '<span class="tm-abs">' + (short ? esc(rel) + ' · ' : '') +
+    '<span class="raw-detail">Unix ' + Math.floor(sec) + '</span></span>';
 }
 function tmAbs(sec){
-  if (!(Number(sec) > 0)) return '<span class="tm-abs">— 未设置（0）</span>';
+  if (!(Number(sec) > 0)) return '<span class="tm-abs">未设置</span>';
   const d = new Date(Number(sec) * 1000), p2 = n => String(n).padStart(2, '0');
   const s = d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) + ' ' +
             p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
-  return '<span class="tm-abs">' + s + ' · Unix ' + Math.floor(sec) + '</span>';
+  return '<span class="tm-abs">' + s + ' · <span class="raw-detail">Unix ' + Math.floor(sec) + '</span></span>';
 }
 function tmInput(kind, idx, sec, field, lv){
   lv = lv || 'minor';
@@ -6743,29 +6779,35 @@ function paneTime(){
   const WISH = ['三叶草', '笔记', '柳环', '礼品盒', '中国结', '路标'];
   const wishRows = wishes.map(o => {
     const x = o.x;
-    return '<tr><td>' + tmThumb('wish', x.id) + '#' + (x.u_id ?? '') + '</td><td>' + (x.id ?? '') + ' 号 ' + wishName(x.id) +
+    return '<tr><td>' + tmThumb('wish', x.id) + '第 ' + (o.i + 1) + ' 件</td><td>' + wishName(x.id) +
+      '<span class="raw-detail"> · ' + (x.id ?? '') + ' 号</span>' +
       '</td><td>' + (x.state ?? '') + ' / 4</td>' +
-      '<td>' + tmInput('wish-make', o.i, x.make_time, 'make_time', 'minor') + '</td>' +
-      '<td>' + tmInput('wish-stamp', o.i, x.stamp_time, 'stamp_time', 'minor') + '</td>' +
-      '<td>' + (Number(x.stamp_state) || 0) + '</td></tr>';
+      '<td class="tm-double">' + tmInput('wish-make', o.i, x.make_time, 'make_time', 'minor') +
+        tmInput('wish-stamp', o.i, x.stamp_time, 'stamp_time', 'minor') + '</td>' +
+      '<td>' + ((Number(x.stamp_state) || 0) ? '已盖章' : '未盖章') + '</td></tr>';
   }).join('') || '<tr><td colspan="6" class="unit">没有手工祈愿物，去「祈愿物」页加一张</td></tr>';
 
+  const stampName = id => {
+    const d = (DATA.stamps || []).find(y => Number(y.id) === Number(id));
+    return d && d.n ? d.n : ('第 ' + id + ' 款');
+  };
   const stampRows = stamps.map(o =>
-    '<tr><td>' + tmThumb('stamp', o.x.id) + (o.x.id ?? '') + '</td><td>' + (Number(o.x.state) || 0) + ' 次</td>' +
+    '<tr><td>' + tmThumb('stamp', o.x.id) + stampName(o.x.id) +
+      '<span class="raw-detail"> · ' + (o.x.id ?? '') + '</span></td><td>' + (Number(o.x.state) || 0) + ' 次</td>' +
     '<td>' + tmInput('stamp-time', o.i, o.x.time, 'time', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="3" class="unit">没有刻过印章</td></tr>';
 
   const row = (label, field, obj, kind, lv) =>
-    '<tr' + (lv === 'major' ? ' class="tm-major"' : '') + '><td>' + label + '</td><td><code>' + field + '</code></td><td>' +
+    '<tr' + (lv === 'major' ? ' class="tm-major"' : '') + '><td>' + label + '</td><td class="col-field"><code>' + field + '</code></td><td>' +
     tmInput(kind, '', obj ? obj[field] : 0, field, lv) + '</td></tr>';
   const objRow = (label, path, obj, kind, lv) => {
     const k = path.split('.').pop();
-    return '<tr' + (lv === 'major' ? ' class="tm-major"' : '') + '><td>' + label + '</td><td><code>' + path + '</code></td><td>' +
+    return '<tr' + (lv === 'major' ? ' class="tm-major"' : '') + '><td>' + label + '</td><td class="col-field"><code>' + path + '</code></td><td>' +
       tmInput(kind, k, obj ? obj[k] : 0, k, lv) + '</td></tr>';
   };
   /* 肥力是 0–4 的小数，用 number 框；星级按 floor(f+1e-9) 实时算 */
   const fertRow = (label, field, obj, kind) =>
-    '<tr><td>' + label + '</td><td><code>' + field + '</code></td><td>' +
+    '<tr><td>' + label + '</td><td class="col-field"><code>' + field + '</code></td><td>' +
     '<input type="number" class="fert-edit" data-f="' + field + '" step="0.001" min="0" max="4" ' +
     'value="' + (Number(obj[field]) || 0) + '" title="garden.fertility"></td></tr>';
   /* 只读时间行：内部时钟，能看到具体时间但不能改 */
@@ -6776,16 +6818,16 @@ function paneTime(){
       txt = d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) + ' ' +
             p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
     } else txt = sec ? esc(String(sec)) : '— 未设置';
-    return '<tr class="tm-major"><td>' + label + '</td><td><code>' + path + '</code></td><td>' +
+    return '<tr class="tm-major"><td>' + label + '</td><td class="col-field"><code>' + path + '</code></td><td>' +
       tmBadge('major') + '<span class="tm-abs" style="display:inline;margin:0">' + txt + '</span></td></tr>';
   };
   const fertLedgerRows = (garden.ledger || []).map((e, i) =>
-    '<tr class="tm-major"><td>#' + (i + 1) + '</td><td>' + tmInput('garden-ledger', i, e.at, 'at', 'major') +
-    '</td><td>' + (Math.round((Number(e.amt) || 0) * 1000) / 1000) + '</td></tr>').join('') ||
+    '<tr class="tm-major"><td>第 ' + (i + 1) + ' 次</td><td>' + tmInput('garden-ledger', i, e.at, 'at', 'major') +
+    '</td><td>+' + (Math.round((Number(e.amt) || 0) * 1000) / 1000) + ' 点肥力</td></tr>').join('') ||
     '<tr><td colspan="3" class="unit">没有肥力到账记录</td></tr>';
 
   const cloverRows = (S.clovers || []).map((c, i) =>
-    '<tr><td>#' + (i + 1) + '</td><td>' + tmInput('clover-grown', i, c.grownAt, 'grownAt', 'safe') +
+    '<tr><td>第 ' + (i + 1) + ' 株</td><td>' + tmInput('clover-grown', i, c.grownAt, 'grownAt', 'safe') +
     '</td><td>' + tmInput('clover-harvest', i, c.last_harvest, 'last_harvest', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="3" class="unit">田里没有三叶草</td></tr>';
   const plantRows = ((S.garden || {}).plants || []).map((p, i) =>
@@ -6795,18 +6837,21 @@ function paneTime(){
     '<tr><td colspan="2" class="unit">花盆里没有植物</td></tr>';
 
   const picRows = (S.pictures || []).slice(0, 100).map((p, i) =>
-    '<tr><td>' + tmThumb('pc', p.pic_id) + '#' + (i + 1) + ' · ' + esc(p.pic_id || '') + '</td><td>' +
+    '<tr><td>' + tmThumb('pc', p.pic_id) + '第 ' + (i + 1) + ' 张' +
+      '<span class="raw-detail"> · ' + esc(p.pic_id || '') + '</span></td><td>' +
     tmInput('pic-time', i, p.time, 'time', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="2" class="unit">相册是空的</td></tr>';
   const noteRows = (S.notes || []).slice(0, 100).map((n, i) =>
-    '<tr><td>' + tmThumb('note', n.id) + '#' + (i + 1) + ' · ' + esc(n.id ?? '') + '</td><td>' +
+    '<tr><td>' + tmThumb('note', n.id) + '第 ' + (i + 1) + ' 条' +
+      '<span class="raw-detail"> · ' + esc(n.id ?? '') + '</span></td><td>' +
     tmInput('note-time', i, n.timestamp, 'timestamp', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="2" class="unit">没有见闻记录</td></tr>';
 
   return '<div class="wrap">' +
     '<div class="page-h"><h1>时间记录</h1><span class="sub">存档里的时间，全部可见，按影响分级</span></div>' +
     /* 说明文字跟着标题走，别夹在两张卡片中间（v3.38） */
-    '<p class="page-desc">时间按本机时区显示，右侧是 Unix 秒。改完即时写回，导出时落盘；点卡片标题折叠，左侧分类可直达。</p>' +
+    '<p class="page-desc">时间按本机时区显示，改完即时写回，导出时落盘；点卡片标题折叠，左侧分类可直达。' +
+      '想核对存档里的原始编号和 Unix 秒，点顶栏「更多 → 显示原始值」。</p>' +
     frogNowHtml() +
     '<div class="tm-legend"><span class="imp major">已锁定</span>' +
       '<span>核心时钟，改了存档会乱，所以只能看。</span></div>' +
@@ -6821,8 +6866,8 @@ function paneTime(){
     '<details class="card" data-tc="手工台 · 祈愿物"><summary><h2>手工台 · 祈愿物</h2>' +
       '<span class="fold-cnt">' + wishes.length + ' 件</span>' +
       '</summary><div class="fold-body">' +
-      '<table class="kvf m-table"><tr><th>序号</th><th>款式</th><th>完成度</th><th>做好的时间</th>' +
-      '<th>盖章时间</th><th>盖章状态</th></tr>' + wishRows + '</table>' +
+      '<table class="kvf m-table"><tr><th>序号</th><th>款式</th><th>完成度</th><th>做好的 / 盖章时间</th>' +
+      '<th>盖章状态</th></tr>' + wishRows + '</table>' +
       '<p class="unit" style="margin:10px 0 0">' + (hc.pendingWish
         ? ('<b>手里有还没生效的祈愿物</b>（<code>handcraft.pendingWish</code>：' + wishName(hc.pendingWish.id) +
            '，#' + (hc.pendingWish.u_id ?? '') + '），效果留给下一次出门；有它的时候青蛙只做印章。')
@@ -6833,13 +6878,13 @@ function paneTime(){
     '<details class="card" data-tc="手工台 · 纪念品"><summary><h2>手工台 · 纪念品（印章）</h2>' +
       '<span class="fold-cnt">' + stamps.length + ' 枚</span>' +
       '<span class="hint">刻制时间</span></summary><div class="fold-body">' +
-      '<table class="kvf m-table"><tr><th>款式编号</th><th>印过几次</th><th>刻制时间</th></tr>' + stampRows + '</table>' +
+      '<table class="kvf m-table"><tr><th>款式</th><th>印过几次</th><th>刻制时间</th></tr>' + stampRows + '</table>' +
       '<p class="unit" style="margin:8px 0 0">同一款印章最多印 3 次（<code>state</code>），收进手工册时合并成一条、<code>count</code> 记实际次数；' +
       '刻制时间取最近一次。日版 6 款两款一位旅友，遇过那位才刻得出来。</p></div></details>' +
 
     '<details class="card" data-tc="注册时间"><summary><h2>注册时间 · 官服 / 单机版</h2>' +
       '<span class="fold-cnt">' + (officialCT ? '官服已抓到' : '官服未抓到') + '</span></summary><div class="fold-body">' +
-      '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
+      '<table class="kvf m-table"><tr><th>含义</th><th class="col-field">字段</th><th>时间</th></tr>' +
       row('官服注册时间', 'officialCreateTime', S, 'official-create', 'safe') +
       row('单机版注册时间', 'createTime', S, 'create-time', 'safe') +
       '</table>' +
@@ -6862,7 +6907,7 @@ function paneTime(){
       '也可以直接改「首次出门」这一行。改完照常导出即可。</p></div></details>' +
 
     '<details class="card" data-tc="旅行 / 访客"><summary><h2>旅行 / 访客</h2></summary><div class="fold-body">' +
-      '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
+      '<table class="kvf m-table"><tr><th>含义</th><th class="col-field">字段</th><th>时间</th></tr>' +
       row('首次出门', 'firstDepartureAt', stats, 'first-departure', 'safe') +
       row('本次出发', 'departTime', trip, 'trip-time', 'minor') +
       row('预计返程', 'expectedReturnTime', trip, 'trip-time', 'minor') +
@@ -6887,7 +6932,7 @@ function paneTime(){
       '</div></div>' +
       furCraftBrief(craft) +
       furRecipeTableHtml() +
-      '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
+      '<table class="kvf m-table"><tr><th>含义</th><th class="col-field">字段</th><th>时间</th></tr>' +
       objRow('开工', 'craft.startedAt', craft, 'fur-craft', 'minor') +
       objRow('预计完工', 'craft.finishAt', craft, 'fur-craft', 'minor') +
       objRow('暂停于', 'craft.pausedAt', craft, 'fur-craft', 'minor') +
@@ -6914,7 +6959,7 @@ function paneTime(){
         '<span class="tm-craft-thumb">' + tmThumb('it', job.result) + '</span>' +
         '<span class="unit">先选菜再改时间；成品 Item id 会写进 job.result 和 notice.item，游戏才显示菜名</span>' +
       '</div></div>' +
-      '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间</th></tr>' +
+      '<table class="kvf m-table"><tr><th>含义</th><th class="col-field">字段</th><th>时间</th></tr>' +
       objRow('下锅', 'job.startedAt', job, 'kitchen-job', 'minor') +
       objRow('出锅（完成）', 'job.endAt', job, 'kitchen-job', 'minor') +
       objRow('暂停于', 'job.pausedAt', job, 'kitchen-job', 'minor') +
@@ -6927,7 +6972,7 @@ function paneTime(){
     '<details class="card" data-tc="土地|土地 · 到账"><summary><h2>土地 · 肥力等级 / 恢复时间</h2>' +
       '<span class="fold-cnt" id="fertStars">' + fertilityStars + ' 星</span>' +
       '<span class="hint">堆肥箱的肥力</span></summary><div class="fold-body">' +
-      '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>值 / 时间</th></tr>' +
+      '<table class="kvf m-table"><tr><th>含义</th><th class="col-field">字段</th><th>值 / 时间</th></tr>' +
       fertRow('当前肥力（0–4）', 'fertility', garden, 'garden-fert', true) +
       objRow('自然恢复到点', 'nextNaturalAt', garden, 'garden-time', 'major') +
       objRow('下次堆肥循环起点', 'batchClock', garden, 'garden-time', 'major') +
@@ -6964,7 +7009,7 @@ function paneTime(){
       '<span class="hint">游戏/抓取器维护</span></summary><div class="fold-body">' +
       '<p class="unit">这些字段游戏自己读写，改动会导致存档时序错乱，已全部锁定。' +
       '这里保留它们的具体时间，方便排查问题——<b>只能看，不能改</b>。</p>' +
-      '<table class="kvf m-table"><tr><th>含义</th><th>字段</th><th>时间（只读）</th></tr>' +
+      '<table class="kvf m-table"><tr><th>含义</th><th class="col-field">字段</th><th>时间（只读）</th></tr>' +
       roRow('上次存包', 'bagPackTime', S.bagPackTime) +
       roRow('上次存档', 'lastSaveTime', S.lastSaveTime) +
       roRow('上次存档（毫秒）', 'lastSaveTimeMs', S.lastSaveTimeMs) +
@@ -7185,12 +7230,13 @@ function paneMuseum(){
 
   /* 盖章表：v14 的 museumStamps { 终点id: 次数 }，逐项可改 */
   const stampRows = (DATA.outingRoutes || []).filter(r => r.t !== 'pick_museum' && r.t !== 'pick_spring' && r.t !== 'pick_autumn').map(r =>
-    '<tr><td>' + ico('rt', r.i) + '</td><td>' + esc(r.n) + '</td><td>#' + r.i + '</td>' +
+    '<tr><td>' + ico('rt', r.i) + '</td><td>' + esc(r.n) +
+      '</td><td class="col-field">#' + r.i + '</td>' +
     '<td><input type="number" class="md-stamp" data-id="' + r.i + '" value="' + (Number(stamps[r.i]) || 0) + '" min="0" step="1"></td></tr>').join('');
   const stampCard = '<div class="card"><div class="card-h"><h2>已去过的终点 · 盖章</h2>' +
     '<span class="hint">各终点累计次数</span>' +
     '<button class="btn sm" data-act="md-stamp-clear">全部清零</button></div>' +
-    '<div class="tblscroll"><table class="kv"><tr><th></th><th>终点</th><th>id</th><th>次数</th></tr>' +
+    '<div class="tblscroll"><table class="kv"><tr><th></th><th>终点</th><th class="col-field">id</th><th>次数</th></tr>' +
     stampRows + '</table></div></div>';
 
   /* 五座馆各 4 件藏品，点格子直接增删 collections */
