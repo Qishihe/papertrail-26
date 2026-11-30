@@ -1191,7 +1191,7 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
 .cdx-card:hover{border-color:var(--greenB);background:var(--greenL)}
 .cdx-top{display:flex;align-items:center;gap:10px}
 .cdx-top img.cdx-ico{width:40px;height:40px;flex:0 0 40px;object-fit:contain}
-.cdx-top .cdx-ph{width:40px;height:40px;flex:0 0 40px;border-radius:8px;background:var(--line2)}
+.cdx-top .cdx-ph{width:40px;height:40px;flex:0 0 40px;border-radius:8px;background:var(--line2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:16px}
 .cdx-name{font-size:var(--fs-sm);font-weight:650;line-height:1.3;color:var(--ink)}
 .cdx-meta{font-size:var(--fs-xs);color:var(--ink3);line-height:1.4}
 .cdx-desc{font-size:var(--fs-xs);color:var(--ink2);line-height:1.55;white-space:pre-line}
@@ -1215,7 +1215,7 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.48</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.53</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3718,10 +3718,14 @@ function addPoolHtml(){
   const pool = poolForRegion();
   return pool.map(x => {
     const n = have.get(x.id);
+    const fx = /^fx-(\d+)$/.exec(String(x.id));   // 点击特效是字符串 id，图在 touch:N
+    const ic = fx ? ico('touch', Number(fx[1])) : ico('it', x.id);
+    const sub = fx ? (n ? ('已有 ×' + n) : '点击特效')
+                   : (n ? ('已有 ×' + n) : ('#' + x.id));
     return '<button class="cell hasico' + (n ? ' on' : '') + '" data-additem="' + x.id + '" title="' +
-      esc(x.n + '　#' + x.id + '　' + x.l) + '">' + ico('it', x.id) +
+      esc(x.n + '　' + x.l + (fx ? '（第 ' + fx[1] + ' 款）' : ('　#' + x.id))) + '">' + ic +
       '<span class="cn">' + esc(x.n) + '</span>' +
-      '<span class="cs">' + (n ? ('已有 ×' + n) : ('#' + x.id)) + '</span></button>';
+      '<span class="cs">' + sub + '</span></button>';
   }).join('');
 }
 function addBulkHtml(){
@@ -4870,14 +4874,28 @@ function codexEntries(){
     if (ia !== ib) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     return Number(a.id) - Number(b.id);
   });
-  items.forEach(x => add(x.l || '其他', x.id, x.n, x.d || x.desc || '',
-    ICONS['it:' + x.id] ? 'it:' + x.id : '', x.w ? '日本' : '',
-    x.how || '', x.fx || '', x.note || ''));
-  (DATA.decoration || []).forEach(x => add('庭院装饰', x.id, x.n, x.d, ICONS['it:' + x.id] ? 'it:' + x.id : ''));
+  items.forEach(x => {
+    const id = String(x.id);
+    let ic = ICONS['it:' + id] ? 'it:' + id : '';
+    const fx = /^fx-(\d+)$/.exec(id);           // 点击特效物品，图在 touch:N
+    if (!ic && fx) { const t = 'touch:' + Number(fx[1]); if (ICONS[t]) ic = t; }
+    if (!ic && id === '305000' && ICONS['fur:1028']) ic = 'fur:1028';   // 收音机
+    if (!ic && id === '10128' && ICONS['fur:10128']) ic = 'fur:10128';  // 星云播放器
+    add(x.l || '其他', x.id, x.n, x.d || x.desc || '', ic, x.w ? '日本' : '',
+      x.how || '', x.fx || '', x.note || '');
+  });
+  (DATA.decoration || []).forEach(x => {
+    const id = String(x.id);
+    /* 装饰 id 与道具 id 是两个编号空间：101 在 it 里是枣花酥，在 flower 里才是木槿。
+       必须先用 flower，拿不到再退回 it，否则图片对不上名字。 */
+    const ic = ICONS['flower:' + id] ? 'flower:' + id
+             : (ICONS['it:' + id] ? 'it:' + id : '');
+    add('庭院装饰', x.id, x.n, x.d, ic);
+  });
   (DATA.provFlowers || []).forEach(x => {
     const m = /visitor_flower_(\d+)$/.exec(x.i || '');
     const vf = m ? ('vf:' + Number(m[1])) : '';
-    add('省花', x.i, x.n, x.d, ICONS[vf] ? vf : '');
+    add('省花', m ? Number(m[1]) : x.i, x.n, x.d, ICONS[vf] ? vf : '');
   });
   const FT = DATA.furTypes || {};
   const seenFur = new Set();
@@ -4885,9 +4903,9 @@ function codexEntries(){
     const t = Number(x.t);
     if (seenFur.has(t)) return;
     seenFur.add(t);
-    const dr = 'it:' + (10300 + t);
+    const fu = 'fur:' + (1000 + t);
     add('家具部位', t, FT[t] || ('部位 ' + t), '家具工坊按部位制作；' + (FT[t] || ('部位 ' + t)) + '类家具',
-      ICONS[dr] ? dr : '');
+      ICONS[fu] ? fu : '');
   });
   return out;
 }
@@ -4904,12 +4922,14 @@ function codexFiltered(){
 function codexCardHtml(x){
   const raw = x.ic ? ICONS[x.ic] : '';
   const icoHtml = raw ? '<img class="cdx-ico" src="' + raw + '" alt="" draggable="false">'
-                      : '<span class="cdx-ph"></span>';
+                      : '<span class="cdx-ph">' + esc(String(x.n || '?').slice(0, 1)) + '</span>';
   return '<div class="cdx-card">' +
     '<div class="cdx-top">' + icoHtml +
       '<div><div class="cdx-name">' + esc(x.n) + '</div>' +
       '<div class="cdx-meta"><span class="cdx-kind">' + esc(x.kind) + '</span>' +
-        ' <span>#' + esc(x.id) + '</span>' + (x.ex ? ' · ' + esc(x.ex) : '') + '</div></div>' +
+        ' <span>' + (/^fx-(\d+)$/.test(String(x.id))
+          ? ('特效 ' + String(x.id).slice(3)) : ('#' + esc(x.id))) + '</span>' +
+        (x.ex ? ' · ' + esc(x.ex) : '') + '</div></div>' +
     '</div>' +
     (x.d ? '<div class="cdx-desc">' + esc(x.d) + '</div>' : '') +
     (x.fx ? '<div class="cdx-fx"><b>效果</b> ' + esc(x.fx) + '</div>' : '') +
@@ -5102,12 +5122,27 @@ const ALBUM_COMPANIONS = [{ i: -1, n: '独行' }].concat(DATA.friends || []);
 function pcGroupLabel(g){
   if (!g) return '其他';
   const m = DATA.pcGroupNames || {};
-  return m[g] || g.replace(/_/g, ' ');
+  if (m[g]) return m[g];
+  /* 129 个 u_* 独特构图没有官方中文名：至少把程序代号翻成「独特 · 名字」，
+     常见词给中文，剩下的拼音当专有名词保留，不再露出 u_ / 空格英文。 */
+  const W = { anniv:'纪念日', chunjie:'春节', dragon:'舞龙', help:'求助', lost:'走失',
+    rest:'休息', show:'亮相', baidicheng:'白帝城', baiyulan:'白玉兰', streetlight:'路灯',
+    eave:'屋檐', forage:'觅食', light:'灯光', feishu:'枫树', jiangtun:'江豚',
+    huabei:'华北', xixi:'嘻嘻', csj:'博物馆', bh:'白花', cw:'翠微', yhc:'樱花',
+    r1:'随机1', r2:'随机2', r3:'随机3', r4:'随机4', r5:'随机5',
+    month1:'一月', month2:'二月', month3:'三月', month4:'四月', month5:'五月',
+    month6:'六月', month7:'七月', month8:'八月', month9:'九月', month10:'十月',
+    month11:'十一月', month12:'十二月' };
+  const raw = String(g).replace(/^u_/, '');
+  const parts = raw.split('_').map(x => W[x] || x);
+  return (/^u_/.test(g) ? '独特 · ' : '') + parts.join(' · ');
 }
 function pcLabel(pc){
-  if (!pc) return '';
-  const t = (DATA.postcardTypes || {})[pc.t] || pc.t || '';
-  return (pc.n || ('构图 ' + pc.id)) + (t ? ' · ' + t : '');
+  if (!pc) return '构图（未知）';
+  /* pc.n 是给程序看的英文代号（back_n_roof1），用户看不懂；
+     显示中文地区 + 编号，英文原名仍留在 albumPool 的搜索里。 */
+  const g = Number(pc.id) > 1000000 ? '日本' : pcGroupLabel(pc.g || pc.t || '');
+  return g + ' · 构图 ' + pc.id;
 }
 /* 分类下拉：按前缀合并成 4 大类，避免一次铺 221 个原始代码标签 */
 function albumCatHtml(){
@@ -5150,7 +5185,7 @@ function albumPoolHtml(){
     return '<button class="cell' + (has ? ' hasico' : '') + (have.has(pc.id) ? ' on' : '') +
       '" data-addpic="' + pc.id + '" title="' + esc(pcLabel(pc) + '　#' + pc.id) + '">' +
       (has ? ico('pc', pc.id) : '') +
-      '<span class="cn">' + esc(pc.n || ('#' + pc.id)) + '</span>' +
+      '<span class="cn">' + esc(Number(pc.id) > 1000000 ? '日本' : pcGroupLabel(pc.g || pc.t || '')) + '</span>' +
       '<span class="cs">' + (have.has(pc.id) ? '已有' : ('#' + pc.id)) + '</span></button>';
   }).join('');
 }
@@ -5205,7 +5240,7 @@ function albumGroupHtml(){
       return '<button class="pcard" data-photo="' + i + '" title="' + esc(pcLabel(pc)) + '">' +
         picThumb(p.pic_id) +
         '<span class="pc-id">#' + (p.id ?? i) + '</span>' +
-        '<span class="pc-nm">' + (pc ? esc(pc.n || ('构图 ' + p.pic_id)) : esc('构图 ' + p.pic_id)) + '</span></button>';
+        '<span class="pc-nm">' + esc(pcLabel(pc)) + '</span></button>';
     }).join('') + '</div></section>').join('');
 }
 function albumHeadHtml(){
@@ -5707,8 +5742,10 @@ function paneDrawing(){
         '<tr><th>有没新收藏</th><td><label class="chk"><input type="checkbox" class="pt-shownew"' +
           (p.showNew ? ' checked' : '') + '><span>showNew（游戏里会有新收藏提示）</span></label></td></tr>' +
         '<tr><th>手里的笔</th><td><select class="pt-pen" style="width:100%">' +
-          ['write', 'write1', 'write2', 'write3', 'write4'].map(x =>
-            '<option value="' + x + '"' + ((p.pen || 'write') === x ? ' selected' : '') + '>' + x + '</option>').join('') +
+          [['write','普通笔'], ['write1','备用笔 1'], ['write2','备用笔 2'],
+           ['write3','备用笔 3'], ['write4','备用笔 4']].map(([x, label]) =>
+            '<option value="' + x + '" title="' + x + '"' + ((p.pen || 'write') === x ? ' selected' : '') +
+            '>' + label + '</option>').join('') +
           '</select></td></tr>' +
       '</tbody></table>' +
     '</div>' +
@@ -6738,7 +6775,7 @@ function paneTime(){
     '<details class="card" data-tc="手工台 · 纪念品"><summary><h2>手工台 · 纪念品（印章）</h2>' +
       '<span class="fold-cnt">' + stamps.length + ' 枚</span>' +
       '<span class="hint">刻制时间</span></summary><div class="fold-body">' +
-      '<table class="kvf m-table"><tr><th>款式 id</th><th>印过几次</th><th>刻制时间</th></tr>' + stampRows + '</table>' +
+      '<table class="kvf m-table"><tr><th>款式编号</th><th>印过几次</th><th>刻制时间</th></tr>' + stampRows + '</table>' +
       '<p class="unit" style="margin:8px 0 0">同一款印章最多印 3 次（<code>state</code>），收进手工册时合并成一条、<code>count</code> 记实际次数；' +
       '刻制时间取最近一次。日版 6 款两款一位旅友，遇过那位才刻得出来。</p></div></details>' +
 
@@ -6850,8 +6887,8 @@ function paneTime(){
     '<details class="card" data-tc="田地|花盆"><summary><h2>田地 / 花盆</h2>' +
       '<span class="fold-cnt">' + ((S.clovers || []).length + ((S.garden || {}).plants || []).length) + ' 株</span>' +
       '</summary><div class="fold-body">' +
-      '<table class="kvf m-table"><tr><th>#</th><th>长出来 grownAt</th><th>上次采摘 last_harvest</th></tr>' + cloverRows + '</table>' +
-      '<table class="kvf m-table" style="margin-top:10px"><tr><th>#</th><th>上次打理 lastAt</th></tr>' + plantRows + '</table></div></details>' +
+      '<table class="kvf m-table"><tr><th>#</th><th>长出时间</th><th>上次采摘</th></tr>' + cloverRows + '</table>' +
+      '<table class="kvf m-table" style="margin-top:10px"><tr><th>#</th><th>上次打理</th></tr>' + plantRows + '</table></div></details>' +
 
     '<details class="card" data-tc="回忆 · 照片|回忆 · 见闻"><summary><h2>回忆 · 前 100 条</h2>' +
       '<span class="fold-cnt">' + ((S.pictures || []).length + (S.notes || []).length) + ' 条</span>' +
@@ -7001,7 +7038,7 @@ function paneCards(){
     '<div class="card"><div class="card-h"><h2>收到的贺卡</h2>' +
       '<span class="hint">' + cards.length + ' 张</span></div>' +
       '<div class="tblscroll"><table class="kv"><tr>' +
-      '<th>#</th><th>种类</th><th>蛙名</th><th>底图</th><th>祝福语</th><th>贴纸（3 张）</th><th>回礼道具 id</th><th></th>' +
+      '<th>#</th><th>种类</th><th>蛙名</th><th>底图</th><th>祝福语</th><th>贴纸（3 张）</th><th>回礼物品</th><th></th>' +
       '</tr>' + rows + '</table></div>' +
       '<div style="padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn sm" data-act="card-add" data-kind="mid">＋ 加中秋卡</button>' +
