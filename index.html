@@ -1288,13 +1288,40 @@ details.card>.fold-body>table.kvf.m-table td.tm-double .tm-cell+.tm-cell{margin-
 /* 背包 / 桌面槽位：技术 id 默认收起后，名字独占一行更清楚 */
 .pkbtn .pn{font-size:12.5px}
 
+
+/* ===== v3.57 图文横排组件：图左文右，字段横排，不跨行（网页设计师收口） ===== */
+.mlist{display:flex;flex-direction:column;gap:8px}
+.mrow{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;
+  border:1px solid var(--line2);border-radius:var(--r-md);background:var(--panel)}
+.mrow .mthumb{flex:0 0 44px;width:44px;height:44px;object-fit:contain;
+  border:1px solid var(--line2);border-radius:var(--r-md);background:#fff;padding:2px}
+.mrow .mthumb.ph{background:var(--line2)}
+.mrow .mbody{flex:1;min-width:0}
+.mrow .mtitle{font-size:13px;font-weight:650;color:var(--ink);line-height:1.4;
+  overflow-wrap:anywhere}
+.mrow .mmeta{font-size:11.5px;color:var(--ink3);margin-top:2px;line-height:1.5}
+.mrow .mfields{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px}
+.mrow .mfield{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 180px}
+.mrow .mfield>label{font-size:11.5px;color:var(--ink3);white-space:nowrap;flex:0 0 auto}
+.mrow .mfield input,.mrow .mfield select{flex:1;min-width:0;width:100% !important}
+.mrow .mfield .tm-cell{flex:1;min-width:0}
+.mrow .mfield .tm-cell input{width:100% !important}
+.mrow>.btn{flex:0 0 auto;align-self:center}
+/* 时间页：缩略图放大 + 图左文右同行 */
+table.m-table td:has(.tm-thumb){align-items:center}
+table.m-table td:has(.tm-thumb) .tm-thumb{flex:0 0 40px;width:40px;height:40px}
+@media (max-width:720px){
+  .mrow{gap:10px;padding:10px}
+  .mrow .mthumb{flex-basis:40px;width:40px;height:40px}
+  .mrow .mfield{flex:1 1 100%}
+}
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.56</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.57</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2748,6 +2775,13 @@ nav.addEventListener('click', e => {
 
 /* 手机上把宽表变成卡片：给每个 td 补上列名，CSS 用 ::before 显示。
    只在渲染后跑一次；kvf 是两列键值表，走单独的样式，不参与。 */
+function headLabel(h){
+  /* 表头文字用于手机卡片列名；raw-detail 括注（字段名 / 取值说明）默认收起，
+     不该算进列名，否则「已出发终点」会被括注撑成三行。展开原始值时 td 内仍可见。 */
+  const c = h.cloneNode(true);
+  c.querySelectorAll('.raw-detail').forEach(x => x.remove());
+  return c.textContent.trim();
+}
 function decorateTables(){
   if (!pane) return;
   pane.querySelectorAll('table').forEach(t => {
@@ -2760,12 +2794,12 @@ function decorateTables(){
       const tds = Array.from(r.children).filter(c => c.tagName === 'TD');
       if (ths.length && !tds.length){
         r.setAttribute('data-mhead', '1');
-        ths.forEach((h, i) => { heads[i] = h.textContent.trim(); });
+        ths.forEach((h, i) => { heads[i] = headLabel(h); });
       } else if (ths.length && tds.length){
         ths.forEach((h, i) => {
-          const td = tds[i];
-          if (td && h.textContent.trim() && !td.hasAttribute('data-l'))
-            td.setAttribute('data-l', h.textContent.trim());
+          const td = tds[i], label = headLabel(h);
+          if (td && label && !td.hasAttribute('data-l'))
+            td.setAttribute('data-l', label);
         });
       }
     });
@@ -4746,8 +4780,8 @@ function paneField(){
       '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' +
         '<b style="font-size:13px">#' + (c.clover_id ?? i + 1) + '</b>' +
         '<span style="font-size:11px;color:var(--ink3)">' + esc(el) + '</span></div>' +
-      '<div style="font-size:12px;color:var(--ink2);margin:4px 0 6px">' +
-        (ready ? '可以收了' : '生长中 · 还剩 ' + fmtLeft(left)) + '</div>' +
+      '<div style="font-size:12px;color:var(--ink2);margin:4px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
+        (ready ? '可以收了' : '生长中 · 剩 ' + fmtLeft(left)) + '</div>' +
       '<select class="clv-el" data-i="' + i + '" style="width:100%;font-size:12px">' +
         [0, 1, 2, 3].map(v => '<option value="' + v + '"' + (Number(c.element) === v ? ' selected' : '') +
           '>' + esc(elMap[String(v)] || v) + '</option>').join('') +
@@ -6177,15 +6211,15 @@ function paneWish(){
   // 手工做的祈愿物（handcraft.wishs）：id 是 1-7 七种，state 1-4 是完成度
   const WISH_NAMES = ['三叶草', '笔记', '柳环', '礼品盒', '果篮', '中国结', '路标'];
   const wishRows = wishs.map((x, i) =>
-    '<tr>' +
-      '<td>第 ' + (i + 1) + ' 件<span class="raw-detail"> · #' + (x.u_id ?? '') + '</span></td>' +
-      '<td>' + (x.id ?? '') + ' 号 ' + WISH_NAMES[Number(x.id) - 1] +
-        '<span class="raw-detail"> · 纸型 ' + (x.body ?? '') + '</span></td>' +
-      '<td>' + (x.state ?? '') + ' / 4</td>' +
-      '<td>' + (x.stamp ? '已盖章<span class="raw-detail"> · #' + x.stamp + '</span>' : '未盖章') + '</td>' +
-      '<td>' + tmInput('wish-make', i, x.make_time, 'make_time') + '</td>' +
-      '<td><button class="btn sm" data-act="wish-del" data-i="' + i + '">删</button></td>' +
-    '</tr>').join('') || '<tr><td colspan="7" class="unit">没有祈愿物记录</td></tr>';
+    '<div class="mrow">' +
+      (ICONS['wish:' + x.id] ? '<img class="mthumb" src="' + ICONS['wish:' + x.id] + '" alt="" draggable="false">' : '<span class="mthumb ph"></span>') +
+      '<div class="mbody"><div class="mtitle">第 ' + (i + 1) + ' 件 · ' + (x.id ?? '') + ' 号 ' + WISH_NAMES[Number(x.id) - 1] + '</div>' +
+      '<div class="mmeta">' + (x.state ?? '') + ' / 4 完成 · ' + (x.stamp ? '已盖章' : '未盖章') +
+        '<span class="raw-detail"> · #' + (x.u_id ?? '') + ' · 纸型 ' + (x.body ?? '') + '</span></div>' +
+      '<div class="mfields"><div class="mfield"><label>做好时间</label>' +
+      tmInput('wish-make', i, x.make_time, 'make_time') + '</div></div></div>' +
+      '<button class="btn sm" data-act="wish-del" data-i="' + i + '">删</button></div>').join('') ||
+    '<p class="unit">没有祈愿物记录</p>';
 
   const kinds = [1, 2, 3, 4, 5, 6, 7];
   const haveKinds = new Set(wishs.map(x => Number(x.id)));
@@ -6206,8 +6240,7 @@ function paneWish(){
 
     '<div class="card"><div class="card-h"><h2>已有的祈愿物</h2>' +
       '<span class="hint">' + wishs.length + ' 张</span></div>' +
-      '<table class="kv"><tr><th>序号</th><th>款式</th><th class="col-field">纸型</th><th>完成度</th><th>盖章</th><th>做好的时间</th><th></th></tr>' +
-      wishRows + '</table>' +
+      '<div class="mlist">' + wishRows + '</div>' +
       '<div class="grid" style="margin-top:12px">' + kindHtml + '</div></div>' +
   '</div>';
 }
@@ -7179,7 +7212,7 @@ function outingOpts(cur){
   }).join('');
 }
 function mNumRow(label, key, val, tip){
-  return '<tr><th>' + esc(label) + (tip ? ' <span class="unit" style="font-weight:400">(' + esc(tip) + ')</span>' : '') + '</th>' +
+  return '<tr><th>' + esc(label) + (tip ? ' <span class="unit raw-detail" style="font-weight:400">(' + esc(tip) + ')</span>' : '') + '</th>' +
     '<td><input type="number" class="md-num" data-k="' + key + '" value="' + (Number(val) || 0) + '" min="0" step="1"></td></tr>';
 }
 function paneMuseum(){
@@ -7197,9 +7230,9 @@ function paneMuseum(){
     ? '<div class="card"><div class="card-h"><h2>本期活动</h2>' +
       '<span class="hint">key ' + esc(String(m.key || '')) + ' · 直接改，导出即生效</span></div>' +
       '<div class="tblscroll"><table class="kv">' +
-      '<tr><th>本期终点 <span class="unit" style="font-weight:400">(museum)</span></th><td>' +
+      '<tr><th>本期终点 <span class="unit raw-detail" style="font-weight:400">(museum)</span></th><td>' +
         '<select class="md-route">' + outingOpts(m.museum) + '</select></td></tr>' +
-      '<tr><th>已出发终点 <span class="unit" style="font-weight:400">(cur，0=未出发)</span></th><td>' +
+      '<tr><th>已出发终点 <span class="unit raw-detail" style="font-weight:400">(cur，0=未出发)</span></th><td>' +
         '<select class="md-cur">' + outingOpts(m.cur || 0) + '<option value="0"' + (!m.cur ? ' selected' : '') + '>（未出发）</option></select></td></tr>' +
       mNumRow('罗盘', 'compass', m.compass, '每格 1 个') +
       mNumRow('鼓舞', 'inspire', m.inspire, '上限 2，后期 3') +
@@ -7207,7 +7240,7 @@ function paneMuseum(){
       mNumRow('青蛙位置', 'frog', m.frog) +
       mNumRow('待领物品', 'items', (m.items || []).length, '仅显示件数') +
       mNumRow('已领物品', 'got', (m.got || []).length, '仅显示件数') +
-      '<tr><th>已结算 <span class="unit" style="font-weight:400">(settled)</span></th><td>' +
+      '<tr><th>已结算 <span class="unit raw-detail" style="font-weight:400">(settled)</span></th><td>' +
         '<label><input type="checkbox" class="md-settled"' + (m.settled ? ' checked' : '') + '> 是</label></td></tr>' +
       '</table></div>' +
       '<div style="padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap">' +
@@ -7230,14 +7263,16 @@ function paneMuseum(){
 
   /* 盖章表：v14 的 museumStamps { 终点id: 次数 }，逐项可改 */
   const stampRows = (DATA.outingRoutes || []).filter(r => r.t !== 'pick_museum' && r.t !== 'pick_spring' && r.t !== 'pick_autumn').map(r =>
-    '<tr><td>' + ico('rt', r.i) + '</td><td>' + esc(r.n) +
-      '</td><td class="col-field">#' + r.i + '</td>' +
-    '<td><input type="number" class="md-stamp" data-id="' + r.i + '" value="' + (Number(stamps[r.i]) || 0) + '" min="0" step="1"></td></tr>').join('');
+    '<div class="mrow">' +
+      (ICONS['rt:' + r.i] ? '<img class="mthumb" src="' + ICONS['rt:' + r.i] + '" alt="" draggable="false">' : '<span class="mthumb ph"></span>') +
+      '<div class="mbody"><div class="mtitle">' + esc(r.n) + '</div>' +
+      '<div class="mmeta"><span class="raw-detail">终点 #' + r.i + ' · </span>累计盖章</div>' +
+      '<div class="mfields"><div class="mfield"><label>次数</label>' +
+      '<input type="number" class="md-stamp" data-id="' + r.i + '" value="' + (Number(stamps[r.i]) || 0) + '" min="0" step="1"></div></div></div></div>').join('');
   const stampCard = '<div class="card"><div class="card-h"><h2>已去过的终点 · 盖章</h2>' +
     '<span class="hint">各终点累计次数</span>' +
     '<button class="btn sm" data-act="md-stamp-clear">全部清零</button></div>' +
-    '<div class="tblscroll"><table class="kv"><tr><th></th><th>终点</th><th class="col-field">id</th><th>次数</th></tr>' +
-    stampRows + '</table></div></div>';
+    '<div class="mlist">' + stampRows + '</div></div>';
 
   /* 五座馆各 4 件藏品，点格子直接增删 collections */
   const groups = (DATA.museums || []).map(mu => {
