@@ -1165,7 +1165,7 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.40</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.41</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -1207,7 +1207,7 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
   <div class="cmdk-box">
     <div class="cmdk-in">
       <span class="cmdk-ic">⌕</span>
-      <input id="cmdkInput" type="text" placeholder="搜索页面、道具、图鉴、家具、称号、见闻…" autocomplete="off" spellcheck="false" aria-label="搜索关键词">
+      <input id="cmdkInput" type="text" placeholder="搜索页面、道具、图鉴、家具、配方材料、称号…" autocomplete="off" spellcheck="false" aria-label="搜索关键词">
       <button class="cmdk-x" id="cmdkClose" type="button" aria-label="关闭搜索">Esc</button>
     </div>
     <div class="cmdk-list" id="cmdkList" role="listbox"></div>
@@ -2832,6 +2832,10 @@ function paneMoney(){
         '<button class="chip" data-add="f_ticket" data-v="1000">+1千</button>' +
         '<button class="chip" data-add="f_ticket" data-v="9999">+9999</button>') +
       numRow('今日步数', 'f_step', r.today_step || 0, '') +
+      numRow('许愿石', 'f_wishstone', Number((S.wishingPool && S.wishingPool.coin) || 0),
+        '许愿池每期 3 枚 · 上限 7 枚',
+        '<button class="chip" data-add="f_wishstone" data-v="3">+3</button>' +
+        '<button class="chip" data-add="f_wishstone" data-v="7">+7</button>') +
     '</div>' +
 
     '<div class="card">' +
@@ -7611,6 +7615,12 @@ pane.addEventListener('input', e => {
   if (t.id === 'f_clover') { clampInto(t); S.role.clover = +t.value || 0; dirty.add('clover'); updateMeter(); return; }
   if (t.id === 'f_ticket') { clampInto(t); S.role.ticket = +t.value || 0; dirty.add('ticket'); updateMeter(); return; }
   if (t.id === 'f_step')   { clampInto(t); S.role.today_step = +t.value || 0; dirty.add('step'); updateMeter(); return; }
+  if (t.id === 'f_wishstone') {
+    clampInto(t);
+    if (!S.wishingPool || typeof S.wishingPool !== 'object') S.wishingPool = {};
+    S.wishingPool.coin = Math.max(0, Math.round(+t.value) || 0);
+    dirty.add('wishingPool'); updateMeter(); return;
+  }
   if (t.classList.contains('sname')) {
     const i = +t.closest('tr').dataset.i; S.storyBook.list[i].name = t.value; dirty.add('story'); updateMeter(); return;
   }
@@ -10436,6 +10446,20 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
   /* ---------- 索引 ---------- */
   var ENT = [], PAGE_ENT = [], IDX = null;
 
+  /* 把对象所有字段值拼成可搜文本：搜索「所有包含的字段」用 */
+  function flatText(x){
+    var a = [];
+    try{
+      for (var k in x){
+        if (!Object.prototype.hasOwnProperty.call(x, k)) continue;
+        var v = x[k];
+        if (v == null) continue;
+        if (typeof v === 'object'){ try{ v = JSON.stringify(v); }catch(e){ continue; } }
+        a.push(String(v));
+      }
+    }catch(e){}
+    return a.join(' ').replace(/\s+/g, ' ').trim().slice(0, 800);
+  }
   function addArr(arr, getT, page, ic, getS, group){
     if (!Array.isArray(arr)) return;
     for (var i = 0; i < arr.length; i++){
@@ -10446,9 +10470,40 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
       ENT.push({
         type: "ent", page: page, t: t, ic: ic || "•",
         s: getS ? String(getS(x) == null ? "" : getS(x)).replace(/\s+/g, " ").trim().slice(0, 60) : "",
+        f: flatText(x),
         g: group || "", id: (x.id != null ? x.id : x.i)
       });
     }
+  }
+
+  /* 28 个部位配方：材料名 / 工具名都进索引，定位到「时间记录 → 家具工坊 → 配方速查」 */
+  function addRecipes(){
+    if (typeof CRAFT === 'undefined' || !CRAFT.recipes) return;
+    var matName = function(id){ return typeof itemName === 'function' ? itemName(id) : ('材料' + id); };
+    var types = Object.keys(CRAFT.recipes).map(Number).sort(function(a, b){ return a - b; });
+    types.forEach(function(tp){
+      var row = CRAFT.recipes[tp] || [], parts = [], tools = [], all = [];
+      row.forEach(function(n, i){
+        if (!(n > 0)) return;
+        var id = CRAFT.matIds[i], nm = matName(id);
+        parts.push(nm + '×' + n); all.push(nm);
+        var k = CRAFT.toolOf[id];
+        if (k){
+          var tn = CRAFT.toolName[k] || '';
+          if (tn && tools.indexOf(tn) < 0) tools.push(tn);
+          if (tn) all.push(tn);
+        }
+      });
+      var sp = CRAFT.styleSpecial && CRAFT.styleSpecial[tp];
+      if (sp) all.push(matName(sp));
+      var name = typeof furTypeName === 'function' ? furTypeName(tp) : ('部位 ' + tp);
+      var sub = parts.join(' / ') + (tools.length ? ' · ' + tools.join('+') : '');
+      ENT.push({
+        type: 'ent', page: 'time', t: name, ic: '⌂',
+        s: sub, f: (name + ' ' + sub + ' ' + all.join(' ') + ' 配方 部位').slice(0, 800),
+        g: '配方', id: tp
+      });
+    });
   }
 
   function buildIndex(){
@@ -10483,6 +10538,7 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
     addArr(DATA.mailPresets,     function(x){ return x.t; }, "mail",      "✉", function(x){ return x.c; }, "邮件");
     addArr(DATA.decoration,      function(x){ return x.n; }, "furniture", "❁", function(x){ return x.d; }, "摆件");
     addArr(DATA.partners,        function(x){ return x.n; }, "story",     "☺", function(x){ return x.p; }, "旅伴");
+    addRecipes();
     IDX = { ent: ENT, page: PAGE_ENT };
     return IDX;
   }
@@ -10496,6 +10552,8 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
     if (e.id != null && String(e.id).indexOf(q) >= 0) return 46;
     var s = norm(e.s);
     if (s && s.indexOf(q) >= 0) return 30;
+    var f = norm(e.f);
+    if (f && f.indexOf(q) >= 0) return 22;
     return 0;
   }
 
@@ -10546,7 +10604,7 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
     var r = buildResults();
     var items = [], html = "";
     if (!r.pg.length && !r.en.length){
-      clist.innerHTML = '<div class="cmdk-empty">没有找到「' + E(state.q) + '」<br>换个词试试：道具名、图鉴名、家具名、页面名</div>';
+      clist.innerHTML = '<div class="cmdk-empty">没有找到「' + E(state.q) + '」<br>换个词试试：道具名、图鉴名、家具名、配方材料、工具、页面名</div>';
       state.items = []; state.idx = 0;
       if (cmeta) cmeta.textContent = "0 条";
       return;
@@ -10569,7 +10627,9 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
         html += '<div class="cmdk-item" role="option" data-i="' + i + '">' +
           '<span class="ci">' + o.e.ic + '</span>' +
           '<span class="ct"><b>' + hl(o.e.t, state.q) + '</b>' +
-          '<span>' + E(o.e.g) + (o.e.id != null ? ' · ' + E(o.e.id) : '') + '</span></span>' +
+          '<span>' + (o.e.g === '配方' && o.e.s
+            ? '配方 · ' + E(o.e.s.length > 44 ? o.e.s.slice(0, 44) + '…' : o.e.s)
+            : (E(o.e.g) + (o.e.id != null ? ' · ' + E(o.e.id) : ''))) + '</span></span>' +
           '<span class="cp">' + E(pageLabel(o.e.page)) + '</span></div>';
       });
     }
