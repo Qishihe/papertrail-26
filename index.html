@@ -985,6 +985,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:16px
 .pb-find .pf-cnt{font-size:11.5px;color:var(--ink3);min-width:52px;text-align:right;padding-right:8px;
   font-variant-numeric:tabular-nums}
 .pb-find .pf-cnt.none{color:var(--red)}
+.pb-find .pf-cnt:empty{display:none}   /* 没输入时不占位，输入组更紧凑 */
 .pb-find .pf-nav{display:flex;align-items:center;gap:2px;height:22px;padding:0 4px 0 6px;
   border-left:1px solid var(--line2);flex:none}
 .pb-find button{width:24px;height:24px;border:0;border-radius:5px;background:transparent;
