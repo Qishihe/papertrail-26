@@ -1051,13 +1051,21 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
   .find-hit{animation:none}
 }
 
+
+/* 动态照片体检报告（v3.33） */
+.ap-rep{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ap-rep li{font-size:var(--fs-xs);line-height:1.55;padding:7px 10px;border-radius:var(--r-sm);
+  background:var(--panel2,#f6f8f5);border-left:3px solid var(--line2,#dfe5dc);word-break:break-word}
+.ap-rep li.bad{border-left-color:var(--red,#c0392b);color:var(--ink)}
+.ap-rep li.ok{border-left-color:var(--green,#3d7a56)}
+#apRep .card-h .btn{margin-left:0}
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.32</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.33</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -5647,9 +5655,12 @@ function paneAnimpic(){
       '<button class="btn sm" data-bulk="ap" data-mode="all">全部解锁</button>' +
       '<button class="btn sm" data-bulk="ap" data-mode="none">全部清除</button>' +
       '<button class="btn sm" data-act="ap-fix">修复空白页</button>' +
+      '<button class="btn sm" data-act="ap-check" title="检查重复页、空照片、完成记录与页数">体检</button>' +
+      '<button class="btn sm" data-act="ap-repair" title="一键修掉体检发现的问题">一键修复</button>' +
       '<span class="hint" id="apCnt">' + pages.length + ' / ' + ((DATA.animPics || []).length) +
       '　（仓库相框 ' + frames + ' 个 → 游戏里显示 ' + cap + ' 页）</span></div>' +
       '<div class="grid">' + cards + '</div>' +
+      apReportHtml() +
       '<p class="hint" style="margin:10px 0 0">原版第 1/2/3/5/6 款第一层是空白（游戏里看着像没图）。' +
       '"全部解锁"会自动跨过空白首层；已解锁却看不到图的旧页，点「修复空白页」即可。</p>' +
       '</div></div>';
@@ -8329,6 +8340,22 @@ pane.addEventListener('click', e => {
 /* 新页签上的按钮 */
 function doAction(name, btn){
   if (!S) return;
+  if (name === 'ap-check') {
+    AP_REPORT = { of: S, mode: 'check', items: apAudit(), changed: 0, after: ((S.animPicture || {}).pages || []).length };
+    render();
+    const n = AP_REPORT.items.length;
+    toast(n ? ('动态照片有 ' + n + ' 处问题，看页面里的体检结果') : '动态照片数据正常');
+    return;
+  }
+  if (name === 'ap-repair') {
+    const before = apAudit();
+    const r = apRepair();
+    AP_REPORT = { of: S, mode: 'fix', items: r.log.length ? r.log : before, changed: r.changed,
+      after: ((S.animPicture || {}).pages || []).length };
+    render();
+    toast(r.changed ? ('修好了 ' + r.changed + ' 项（' + r.before + ' → ' + r.after + ' 页）') : '没有需要修的');
+    return;
+  }
   if (name === 'ap-fix') {
     const a = S.animPicture || (S.animPicture = {});
     let n = 0;
@@ -8611,6 +8638,203 @@ function syncApFrames(pages){
     house.push({ item_id: AP_FRAME, count: need, time: Math.floor(Date.now() / 1000) });
   }
   dirty.add('house');
+}
+
+/* ===== 动态照片：体检 / 修复（v3.33） =====
+   游戏侧（offline-animpicture.js）按 a.pages 数组顺序翻页，页数上限 = min(9, 1 + 仓库动态相框数)：
+   - 同一款只该有一页（selectPic 建页前会挡），存档里一旦出现重复款，就是「同款两页、进度各记一半」；
+   - A.selectPic 开头 `if (a.pages.length >= A.pageNum(draft)) return false` —— 页数超标后买相框也开不出新页；
+   - 客户端直接渲染 page.pictures，id=0 / layers 空的条目就是一张破图；
+   - completed 里记了某款已完成、页却还停在半路，会让「已完成」和「还在做」同时成立。
+   这里只修这四类坏数据，不动正常进度。 */
+let AP_REPORT = null;          // { of: 存档对象, mode: 'check'|'fix', items: [文本], left: 待修数 }
+function apThemePh(id){
+  const m = (DATA.animPics || []).find(x => Number(x.i) === Number(id));
+  return (m && Number(m.ph)) || 0;
+}
+function apPicBad(pic){
+  if (!pic || typeof pic !== 'object') return true;
+  if (!Number(pic.id)) return true;
+  const L = pic.layers;
+  if (!L) return true;
+  const n = Array.isArray(L) ? L.length : Object.keys(L).length;
+  return n === 0;
+}
+/* 同款多页时的取舍：完成态 > 阶段高 > 经验多 > 贴图多 > 显影队列长 */
+function apStamp(p){
+  const ph = Number(p && p.phase) || 0;
+  const exp = Number(p && p.exp) || 0;
+  const pics = Array.isArray(p && p.pictures) ? p.pictures.filter(x => x && Number(x.id)).length : 0;
+  const q = Array.isArray(p && p.exp_pic) ? p.exp_pic.length : 0;
+  return (ph === 0 ? 1e13 : ph * 1e9 + exp) + pics * 1e4 + q;
+}
+function apAudit(){
+  const issues = [];
+  const a = S && S.animPicture;
+  if (!a || !Array.isArray(a.pages) || !a.pages.length) return issues;
+  const seen = new Map();
+  a.pages.forEach((p, i) => {
+    const n = i + 1;
+    if (!p || typeof p !== 'object' || !Number(p.id)) {
+      issues.push('第 ' + n + ' 页没有款式编号（客户端读到会报错）');
+      return;
+    }
+    const id = Number(p.id);
+    if (seen.has(id)) issues.push('款 ' + id + ' 重复：第 ' + (seen.get(id) + 1) + ' 页与第 ' + n + ' 页是同一款，进度各记一半');
+    else seen.set(id, i);
+    const pics = Array.isArray(p.pictures) ? p.pictures : [];
+    const bad = pics.filter(apPicBad).length;
+    if (bad) issues.push('第 ' + n + ' 页（款 ' + id + '）有 ' + bad + ' 张空照片，游戏里显示成破图');
+    const put = Number(p.put_num) || 0;
+    if (put !== pics.length - bad) issues.push('第 ' + n + ' 页贴图数记 ' + put + '，实际可显示 ' + (pics.length - bad) + ' 张');
+    const ph = apThemePh(id);
+    if (ph && Number(p.phase) > ph - 1) issues.push('第 ' + n + ' 页（款 ' + id + '）phase=' + p.phase + '，超过这款的 ' + ph + ' 个阶段');
+    const done = a.completed && Number(a.completed[id]);
+    if (done && Number(p.phase) !== 0) issues.push('款 ' + id + ' 有完成记录，第 ' + n + ' 页却还停在 phase ' + p.phase);
+  });
+  const frames = apFrameCount();
+  const cap = Math.min(AP_MAX_PAGES, 1 + frames);
+  if (a.pages.length > cap) issues.push('共 ' + a.pages.length + ' 页，超过相框能给的 ' + cap + ' 页（游戏里翻不到，也开不了新页）');
+  if (a.pages.length > AP_MAX_PAGES) issues.push('页数 ' + a.pages.length + ' 超过上限 ' + AP_MAX_PAGES + '，多出来的页游戏不认');
+  if (Number(a.pageNum) !== cap) issues.push('存档里 pageNum=' + (a.pageNum === undefined ? '空' : a.pageNum) + '，按相框重算应是 ' + cap);
+  if (!a.completed || typeof a.completed !== 'object' || Array.isArray(a.completed)) issues.push('completed 不是对象（游戏读档会出错）');
+  if (a.making) {
+    const mi = Number(a.making.index);
+    const mp = Number.isInteger(mi) ? a.pages[mi] : null;
+    if (!mp) issues.push('显影任务指向第 ' + (mi + 1) + ' 页，但这一页不存在');
+    else if (!Array.isArray(mp.exp_pic) || !mp.exp_pic.length) issues.push('显影任务指向第 ' + (mi + 1) + ' 页，但那页没有排队照片');
+  }
+  return issues;
+}
+/* 修复：返回 { changed, log:[], before, after }，幂等 —— 干净存档调用不会改任何东西 */
+function apRepair(){
+  const a = S && S.animPicture;
+  const log = [];
+  if (!a || !Array.isArray(a.pages)) return { changed: 0, log: log, before: 0, after: 0 };
+  const before = a.pages.length;
+  const album = S.pictures || (S.pictures = []);
+  const albumIds = new Set(album.map(x => String((x && x.id) || '')));
+
+  /* A. 去重 + 丢掉没有款式编号的页（被丢页上的照片退回相册，不凭空蒸发） */
+  const keepPages = [], dropPages = [], byId = new Map();
+  a.pages.forEach(p => {
+    if (!p || typeof p !== 'object' || !Number(p.id)) { dropPages.push(p); return; }
+    const id = Number(p.id), cur = byId.get(id);
+    if (!cur) { byId.set(id, p); keepPages.push(p); return; }
+    if (apStamp(p) > apStamp(cur)) {
+      const idx = keepPages.indexOf(cur);
+      keepPages[idx] = p;          // 新页占据原位置，翻页顺序不乱
+      byId.set(id, p);
+      dropPages.push(cur);
+    } else dropPages.push(p);
+  });
+  const dup = a.pages.length - keepPages.length;
+  if (dup > 0) log.push('去掉 ' + dup + ' 个重复/无效页');
+
+  const keepPicIds = new Set();
+  keepPages.forEach(p => (Array.isArray(p.pictures) ? p.pictures : []).forEach(x => {
+    if (x && Number(x.id)) keepPicIds.add(String(x.id));
+  }));
+  let back = 0;
+  dropPages.forEach(p => {
+    if (!p || typeof p !== 'object') return;
+    const all = [].concat(Array.isArray(p.pictures) ? p.pictures : [], Array.isArray(p.exp_pic) ? p.exp_pic : []);
+    all.forEach(x => {
+      if (!x || !Number(x.id)) return;
+      const k = String(x.id);
+      if (keepPicIds.has(k) || albumIds.has(k)) return;   // 保留页已有 / 相册已有 → 不重复放回
+      album.push(x); albumIds.add(k); keepPicIds.add(k); back++;
+    });
+  });
+  if (back) log.push(back + ' 张照片退回相册');
+
+  /* B. 空照片剔除 + 贴图数重算 + 缺字段补齐 */
+  let empty = 0, putFix = 0;
+  keepPages.forEach(p => {
+    if (!Array.isArray(p.pictures)) p.pictures = [];
+    const n0 = p.pictures.length;
+    p.pictures = p.pictures.filter(x => !apPicBad(x));
+    empty += n0 - p.pictures.length;
+    if (!Array.isArray(p.exp_pic)) p.exp_pic = [];
+    if (!Array.isArray(p.returned)) p.returned = [];
+    if (p.phase === undefined || p.phase === null) p.phase = apFirstPhase(p.id);
+    if (p.exp === undefined || p.exp === null) p.exp = 0;
+    if (Number(p.put_num) !== p.pictures.length) { p.put_num = p.pictures.length; putFix++; }
+  });
+  if (empty) log.push('清掉 ' + empty + ' 张空照片');
+  if (putFix) log.push('重算 ' + putFix + ' 页的贴图数');
+
+  /* C. 完成记录与页状态对齐 */
+  if (!a.completed || typeof a.completed !== 'object' || Array.isArray(a.completed)) a.completed = {};
+  const comp = a.completed;
+  const nowSec = Number(S.lastSaveTime) || Math.floor(Date.now() / 1000);
+  let compFix = 0;
+  keepPages.forEach(p => {
+    const id = Number(p.id);
+    if (Number(p.phase) === 0) {
+      if (!Number(comp[id])) { comp[id] = nowSec; compFix++; }
+    } else if (Number(comp[id])) {
+      (Array.isArray(p.exp_pic) ? p.exp_pic : []).forEach(x => {
+        if (x && Number(x.id)) album.push(x);
+      });
+      p.exp_pic = []; p.phase = 0; p.exp = 0; compFix++;
+    }
+  });
+  if (compFix) log.push('对齐 ' + compFix + ' 处完成记录');
+
+  /* D. 页数与相框：只补不删（删相框等于吞玩家道具） */
+  const cap0 = Math.min(AP_MAX_PAGES, 1 + apFrameCount());
+  if (keepPages.length > cap0 && keepPages.length <= AP_MAX_PAGES) {
+    const need = keepPages.length - 1;
+    const house = S.house || (S.house = []);
+    const row = house.find(r => Number(r.item_id) === AP_FRAME);
+    const cur = row ? Number(row.count) || 0 : 0;
+    if (cur < need) {
+      if (row) row.count = need;
+      else house.push({ item_id: AP_FRAME, count: need, time: nowSec });
+      dirty.add('house');
+      log.push('补 ' + (need - cur) + ' 个动态相框（否则游戏里翻不到最后几页）');
+    }
+  }
+  a.pages = keepPages;
+  const cap = Math.min(AP_MAX_PAGES, 1 + apFrameCount());
+  if (Number(a.pageNum) !== cap) { a.pageNum = cap; log.push('页数记录改成 ' + cap); }
+
+  /* E. 显影任务指错页就撤掉（让它下次投照片重新排，不会卡住） */
+  if (a.making) {
+    const mi = Number(a.making.index);
+    const mp = Number.isInteger(mi) ? a.pages[mi] : null;
+    if (!mp || !Array.isArray(mp.exp_pic) || !mp.exp_pic.length) {
+      a.making = null;
+      log.push('撤掉指向空的显影任务');
+    }
+  }
+
+  if (a.guide === undefined || a.guide === null) a.guide = 1;
+  if (a.itemNum === undefined || a.itemNum === null) a.itemNum = 0;
+
+  const changed = log.length;
+  if (changed) dirty.add('animPicture');
+  return { changed: changed, log: log, before: before, after: a.pages.length };
+}
+function apReportHtml(){
+  if (!AP_REPORT || AP_REPORT.of !== S) return '';
+  const r = AP_REPORT;
+  const isFix = r.mode === 'fix';
+  const items = r.items || [];
+  const li = items.length
+    ? items.map(t => '<li class="' + (isFix ? 'ok' : 'bad') + '">' + esc(t) + '</li>').join('')
+    : '<li class="ok">动态照片数据正常，没有发现问题</li>';
+  return '<div class="card" id="apRep">' +
+    '<div class="card-h"><h2>' + (isFix ? '已修复' : '体检结果') + '</h2>' +
+    '<span class="hint">' + (isFix ? (r.changed ? r.changed + ' 项已处理' : '没有需要修的') :
+      (items.length ? items.length + ' 处问题' : '一切正常')) + ' · ' + r.after + ' 页</span>' +
+    '<button class="btn sm" data-act="ap-check">重新体检</button>' +
+    (isFix ? '' : '<button class="btn sm primary" data-act="ap-repair">一键修复</button>') +
+    '</div><ul class="ap-rep">' + li + '</ul>' +
+    '<p class="hint" style="margin:8px 0 0">' +
+    (isFix ? '改完记得导出存档再导进游戏。' : '修复只做四件事：同款去重（保留进度高的那页）、剔空照片、对齐完成记录、把页数补到相框能显示的数量。') +
+    '</p></div>';
 }
 
 /* 批量 */
@@ -9229,6 +9453,11 @@ function autoFixBeforeExport(){
       if (p && Number(p.phase) === 1 && apFirstPhase(p.id) === 2) { p.phase = 2; n++; }
     });
     if (n) { dirty.add('animPicture'); done.push('相册空白页 ' + n + ' 页'); }
+  }
+  // 3.5) 动态照片：同款重复页 / 空照片 / 完成记录不一致（v3.33，幂等）
+  if (S.animPicture && Array.isArray(S.animPicture.pages) && S.animPicture.pages.length) {
+    const ar = apRepair();
+    if (ar.changed) done.push('动态照片 ' + ar.changed + ' 项');
   }
   // 4) 发信游标：只在游标会撞号时才往后挪（幂等；原 mailReseq 按钮每次点都 +1，这里不能照搬）
   const mails = Array.isArray(S.mails) ? S.mails : [];
