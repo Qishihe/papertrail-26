@@ -1390,7 +1390,7 @@ table.m-table td:has(.tm-thumb) .tm-thumb{flex:0 0 40px;width:40px;height:40px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.63</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.64</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -6202,6 +6202,8 @@ function paneTouch(){
       '新解锁第一款会自动设为当前，避免游戏里显示已解锁却没启用。' +
       '打开存档时若发现「已解锁但没启用」（旧档常见），会自动启用最小编号的 v14 特效（没有 v14 就启用最小编号）；想关掉点「关闭当前」。' +
       '1–7 原版七种，8–28 是 v14 新增三套（代表物 / 亮相 / 食材汁光）。' +
+      '这 21 款要 <b>1.0.20-r14 及以上的客户端</b>（v14 包）才画得出来；r13 及更早的安装包没有这几套动画，' +
+      '解锁了也不会播——换不换存档都一样。' +
       '<b>解锁 ≠ 启用</b>：游戏只播「当前」这一款，其余解锁的要在游戏设置里切换。' +
       '当前：<b>' + (curName ? esc(curName.n) : (cur === 0 ? '关闭（0）' : ('#' + cur))) + '</b></p>' +
     '<div class="card"><div class="card-h"><h2>全部特效</h2>' +
