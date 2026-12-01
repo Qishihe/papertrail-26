@@ -1355,7 +1355,7 @@ table.m-table td:has(.tm-thumb) .tm-thumb{flex:0 0 40px;width:40px;height:40px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.58</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.59</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -7547,26 +7547,35 @@ function sxScan(){
   const st = sxPartyState();
   const furDef = id => { const d = (DATA.furniture || []).find(x => Number(x.id) === Number(id)); return d ? d.n : ('#' + id); };
 
-  /* 1) 抽中了「去聚会」却一直没动身 */
-  if (st !== 4 && picked > 0 && now - picked >= SX_STUCK){
+  /* 1) 按了「完成」却一直没去成聚会：最早发现的那种死锁
+        判据不再只看 partyPickedAt —— 锁住后第一次换动作它就会被设回去再冻住，
+        所以「state=3 且按下完成已超过 2 小时」本身就是卡住。 */
+  const lockAt0 = Number(party.lockAt) || 0;
+  const partyFrom = picked > 0 ? picked : (st === 3 ? lockAt0 : 0);
+  if (st !== 4 && partyFrom > 0 && now - partyFrom >= SX_STUCK){
     const bagIds = (Array.isArray(party.bag) ? party.bag : []).map(Number).filter(x => x > 0);
     list.push({
       id: 'party-wait', sev: 'high',
-      t: '抽中了去邻居家聚会，却一直没动身',
-      why: '存档里记着「下一次换动作就去聚会」的时刻，可这个标记一直挂着没被清掉。' +
-           '游戏每次换动作前都会先看它，看到就直接跳过——在家动作不再轮换，手工和家具的计时也一起停住，' +
-           '看上去就是青蛙卡在最后一个动作上反复做同一件事。旅行那头同样被「聚会待出发」挡着，两种门都出不去。',
+      t: '按了「完成」，却一直没去成邻居家聚会',
+      why: '聚会已经锁住（状态是「等出发」），而锁住期间<b>旅行被彻底挡住</b>。' +
+           '游戏要放它去聚会，还得同时满足两条：<b>手里没有没做完的活儿</b>（家具 / 手工 / 料理都要做完这一段）、' +
+           '<b>你此刻没有盯着青蛙</b>——它不当面溜走，要等画面切走。' +
+           '在家做活儿 + 你看着它 + 旅行被挡，三样凑齐就是死锁：动作不再轮换，手工和家具的计时也一起停住。',
       ev: '<b>聚会状态：</b>' + (SX_PARTY_NAME[st] || ('状态 ' + st)) +
-          '　·　<b>抽中时刻：</b>' + clockAt(picked) + '（已经 ' + phraseDur(now - picked) + '）' +
+          '　·　<b>' + (picked > 0 ? '抽中出发的时刻' : '按下「完成」的时刻') + '：</b>' + clockAt(partyFrom) +
+          '（已经 ' + phraseDur(now - partyFrom) + '）' +
           (bagIds.length ? '　·　<b>伴手礼：</b>' + bagIds.map(x => itemName(x) + ' #' + x).join('、') + '（放进去时已从仓库扣掉）' : '') +
           '<div class="raw-detail">party.state=' + st + '　partyPickedAt=' + picked +
-          '　party.lockAt=' + (Number(party.lockAt) || 0) + '</div>',
+          '　party.lockAt=' + lockAt0 + '　party.returnAt=' + (Number(party.returnAt) || 0) + '</div>',
       acts: [
-        { label: '重新排一次出发（推荐）', run: () => {
-            delete S.partyPickedAt;
-            if (Number(party.lockAt) > now) party.lockAt = now;
-            dirty.add('party'); dirty.add('motion');
-            return '已清掉「等出发」标记：进游戏它就会重新挑一次动作，这一次一定去聚会';
+        { label: '让它现在出发（推荐）', run: () => {
+            delete S.partyPickedAt; delete party.lockAt; delete party.lockDelay;
+            party.state = 4;                    // VISIT：正在邻居家
+            party.returnAt = now + 120;         // 2 分钟后回来，归来结算不看画面
+            party.moodRelieved = false;         // 让归来补上「出发消气 -6」
+            role.status = 3;
+            dirty.add('party'); dirty.add('role'); dirty.add('motion');
+            return '已把它送出门：进游戏 2 分钟后会弹聚会结果（三叶草 / 兑换券 / 伴手礼都照常结算），回来旅行就通了';
           } },
         { label: '取消这次聚会', run: () => {
             const n = sxBagBack();
@@ -7576,6 +7585,12 @@ function sxScan(){
             if (Number(role.status) === 3) role.status = 0;
             dirty.add('party'); dirty.add('house'); dirty.add('role');
             return '聚会已取消' + (n ? ('，' + n + ' 件伴手礼退回仓库') : '') + '；旅行恢复正常';
+          } },
+        { label: '只清掉卡住的标记', run: () => {
+            delete S.partyPickedAt;
+            if (lockAt0 > now) party.lockAt = now;
+            dirty.add('party'); dirty.add('motion');
+            return '标记清掉了，但聚会还锁着：进游戏后必须切到商店 / 图鉴，或把游戏切到后台待一分钟，它才会走';
           } }
       ]
     });
@@ -7856,10 +7871,11 @@ function paneRepair(){
     summary +
     (list.length ? '<div class="sx-list" style="margin-top:var(--sp-4)">' + list.map(sxItemHtml).join('') + '</div>' : '') +
     logHtml +
-    '<div class="card"><div class="card-h"><h2>修完还是不出门？</h2></div>' +
-      '<p class="unit" style="margin:0;line-height:1.75">先确认游戏里真的导入了新存档。然后进一次「屋内」就别动，' +
-      '让它自己推几步——游戏只在你不盯着青蛙的时候才放它去聚会。还是不动的话，' +
-      '去「时间记录」看最上面那张「青蛙此刻在做什么」，那里写着它到底卡在哪一步。</p>' +
+    '<div class="card"><div class="card-h"><h2>修完还是不出门？</h2><span class="hint">游戏自己的两条规矩</span></div>' +
+      '<ul class="sx-log"><li><b>你盯着它的时候，它不会走。</b>出门和聚会都要等画面切走才发生——所以改完存档要' +
+        '<b>切到商店 / 图鉴，或者把游戏切到后台</b>，等一分钟再回来看。</li>' +
+      '<li><b>手上有活儿的时候，它也不走。</b>家具 / 手工 / 料理没做完那一段，先做完再考虑出门。</li>' +
+      '<li>两条都满足还不动，就去「时间记录」看最上面那张「青蛙此刻在做什么」，那里写着它卡在哪一步。</li></ul>' +
     '</div>' +
   '</div>';
 }
@@ -9488,14 +9504,18 @@ function doAction(name, btn){
     return;
   }
   if (name === 'sx-fix-all') {
-    const todo = sxScan().filter(x => (x.acts || []).some(a => a.run));
-    if (!todo.length) { toast('没有需要修的'); return; }
-    const msgs = [];
-    todo.forEach(it => {
-      const a = (it.acts || []).find(x => x.run);
+    /* 每修一项都重新扫一遍：修好「聚会等出发」之后，「动作计时停摆」这类连带项会自己消失，
+       不该再按旧列表硬套一次（否则等于把刚改好的状态又动一遍） */
+    const done = {}, msgs = [];
+    for (let guard = 0; guard < 30; guard++){
+      const todo = sxScan().filter(x => (x.acts || []).some(a => a.run) && !done[x.id]);
+      if (!todo.length) break;
+      const it = todo[0]; done[it.id] = 1;
+      const a = it.acts.find(x => x.run);
       try { msgs.push(a.run() || ('已修复：' + it.t)); }
       catch (err) { msgs.push('「' + it.t + '」没修成：' + err.message); }
-    });
+    }
+    if (!msgs.length) { toast('没有需要修的'); return; }
     SX_LOG = msgs.concat(SX_LOG).slice(0, 30);
     updateMeter(); render();
     toast('修了 ' + msgs.length + ' 项，别忘了导出存档');
