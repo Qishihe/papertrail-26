@@ -1390,7 +1390,7 @@ table.m-table td:has(.tm-thumb) .tm-thumb{flex:0 0 40px;width:40px;height:40px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.62</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.63</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -6154,10 +6154,19 @@ function touchState(){
      cur 缺失 / 0 / 指向未解锁编号都会让设置页显示「无特效」、点青蛙什么也不播。
      早期存档只有 list 没有 cur（游戏侧解锁时多数会写，但旧档 / 别的工具写的档没有），
      所以只要有已解锁的，就自动启用编号最小的那款。用户主动「关闭当前」（cur=0 且
-     list 非空）是明确的选择，不该被这里覆盖——用 t.cur===undefined/null 区分。 */
+     list 非空）是明确的选择，不该被这里覆盖——用 t.cur===undefined/null 区分。
+     v3.63：若列表里有 v14 新增特效（8–28），优先启用最小编号那款。原因是「全部解锁」
+     后的 cur 常停在 1（原版青蛙），用户以为 v14 解锁了却一款都用不了。 */
   const hasCur = t.cur !== undefined && t.cur !== null;
-  if (!hasCur && t.list.length) t.cur = Math.min.apply(null, t.list);
+  if (!hasCur && t.list.length) {
+    const v14 = t.list.filter(x => x >= 8 && x <= 28);
+    t.cur = v14.length ? Math.min.apply(null, v14) : Math.min.apply(null, t.list);
+  }
+  /* 游戏的 touchPayload 用 list.indexOf(cur) 严格比较：字符串 '8' 会被当成未解锁，
+     下发 cur=0。别把这种存档原样导出去。 */
+  if (typeof t.cur === 'string' && /^\d+$/.test(t.cur)) t.cur = Number(t.cur);
   if (!(Number(t.cur) >= 0)) t.cur = 0;
+  t.cur = Number(t.cur);
   return t;
 }
 function paneTouch(){
@@ -6191,11 +6200,14 @@ function paneTouch(){
     '<p class="page-desc">点击青蛙或庭院时播放的动画。点卡片切换解锁状态（写入 <code>touch.list</code>），' +
       '已解锁的卡片点「设为当前」切换正在使用的特效（写入 <code>touch.cur</code>）；' +
       '新解锁第一款会自动设为当前，避免游戏里显示已解锁却没启用。' +
-      '打开存档时若发现「已解锁但没启用」（旧档常见），会自动启用编号最小的一款；想关掉点「关闭当前」。' +
+      '打开存档时若发现「已解锁但没启用」（旧档常见），会自动启用最小编号的 v14 特效（没有 v14 就启用最小编号）；想关掉点「关闭当前」。' +
       '1–7 原版七种，8–28 是 v14 新增三套（代表物 / 亮相 / 食材汁光）。' +
+      '<b>解锁 ≠ 启用</b>：游戏只播「当前」这一款，其余解锁的要在游戏设置里切换。' +
       '当前：<b>' + (curName ? esc(curName.n) : (cur === 0 ? '关闭（0）' : ('#' + cur))) + '</b></p>' +
     '<div class="card"><div class="card-h"><h2>全部特效</h2>' +
       '<button class="btn sm" data-touchbulk="all">全部解锁</button>' +
+      ((t.list || []).some(x => Number(x) >= 8 && Number(x) <= 28)
+        ? '<button class="btn sm" data-touchbulk="v14">启用 v14 第一款</button>' : '') +
       '<button class="btn sm" data-touchbulk="none">全部清空</button>' +
       '<button class="btn sm" data-touchbulk="off">关闭当前</button>' +
       '<span class="hint" id="touchCnt">' + t.list.length + ' / ' + ((DATA.touchEffects || []).length || 7) + '</span></div>' +
@@ -7948,6 +7960,32 @@ function sxScan(){
     });
   }
 
+  /* 11.6) v14 新特效解锁了，但当前用的是旧款 / 没启用（r14 玩家最容易踩的坑） */
+  const fxV14 = fxList.filter(x => x >= 8 && x <= 28).sort((a, b) => a - b);
+  if (fxV14.length && fxV14.indexOf(fxCur) < 0) {
+    const fxName = id => ((DATA.touchEffects || []).find(x => Number(x.id) === Number(id)) || {}).n || ('#' + id);
+    const v14Min = fxV14[0];
+    list.push({
+      id: 'touch-v14', sev: 'low',
+      t: 'v14 新增特效已解锁 ' + fxV14.length + ' 款，但当前没在用它们',
+      why: 'v14 的 21 款新特效（8–28）和老特效一样，只有「当前特效」那一个会被播放。' +
+           '你解锁了它们，可当前还停在老款或者关闭状态，所以进游戏点青蛙看不到新动画。' +
+           '点下面的按钮切到第一款 v14 特效；已经解锁的其他款不会丢，进游戏设置里能再挑。',
+      ev: '<b>v14 已解锁：</b>' + fxV14.map(x => fxName(x) + ' #' + x).join('、') +
+          '　·　<b>当前：</b>' + (fxCur === 0 ? '关闭 / 老款' : ('#' + fxCur)) +
+          '<div class="raw-detail">touch.cur=' + JSON.stringify(fxCurRaw) + '　v14=' + JSON.stringify(fxV14) + '</div>',
+      acts: [
+        { label: '启用「' + fxName(v14Min) + '」', run: () => {
+            S.touch = S.touch || {};
+            S.touch.cur = v14Min;
+            dirty.add('touch');
+            return '当前特效已设为「' + fxName(v14Min) + '」，进游戏点青蛙就会播 v14 动效';
+          } },
+        { label: '去特效页', goto: 'touch' }
+      ]
+    });
+  }
+
   /* 注意别写成 (rank[x] || 9)：high 的权重正好是 0，会被当成假值排到最后 */
   const rank = { high: 0, mid: 1, low: 2, tip: 3 };
   const wt = x => (rank[x] === undefined ? 9 : rank[x]);
@@ -9386,7 +9424,9 @@ function toggleTouchUnlock(id){
     if (t.cur === id) t.cur = 0;   // 关掉当前用的就自动关闭
   } else {
     t.list.push(id); t.list.sort((a, b) => a - b);
-    if (!t.cur) t.cur = id;   // 解锁第一款就自动启用，游戏设置页能立刻看到并继续切换
+    /* v3.63：v14 的 21 款是「解锁了就要能用」，点开一款就直接设为当前。
+       原版 1–7 保持旧规则（只在没有当前特效时启用），免得改坏老习惯。 */
+    if (!t.cur || (id >= 8 && id <= 28)) t.cur = id;
   }
   return t;
 }
@@ -9399,9 +9439,19 @@ function setCurrentTouch(id){
 }
 function bulkTouch(mode){
   const t = touchState(), all = (DATA.touchEffects || []).map(x => x.id);
-  if (mode === 'all') { t.list = all.slice(); if (!t.cur) t.cur = all[0] || 0; }
+  /* v3.63：全部解锁后启用最小编号的 v14 特效，别停在 1（原版青蛙）——
+     用户点「全部解锁」就是为了用新特效，停在旧款会被当成「v14 解锁了没用」。 */
+  if (mode === 'all') {
+    t.list = all.slice();
+    const v14 = all.filter(x => x >= 8 && x <= 28);
+    t.cur = v14.length ? Math.min.apply(null, v14) : (all[0] || 0);
+  }
   else if (mode === 'none') { t.list = []; t.cur = 0; }
   else if (mode === 'off') { t.cur = 0; }
+  else if (mode === 'v14') {
+    const v14 = t.list.filter(x => x >= 8 && x <= 28);
+    if (v14.length) t.cur = Math.min.apply(null, v14);
+  }
   return t;
 }
 
