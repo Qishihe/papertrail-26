@@ -1315,13 +1315,47 @@ table.m-table td:has(.tm-thumb) .tm-thumb{flex:0 0 40px;width:40px;height:40px}
   .mrow .mthumb{flex-basis:40px;width:40px;height:40px}
   .mrow .mfield{flex:1 1 100%}
 }
+
+/* ===== v3.58 存档体检：红=会让青蛙停下来，黄=数据不一致，灰=可清理，绿=只是提醒 ===== */
+.sx-list{display:flex;flex-direction:column;gap:10px;margin:0 0 var(--sp-4)}
+.sx-item{border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);padding:12px 14px}
+.sx-item.hot{border-color:#e6c3ba;background:#fdf8f6}
+.sx-hd{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.sx-hd b{font-size:13.5px;font-weight:650;line-height:1.45}
+.sx-badge{flex:none;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:var(--r-full);white-space:nowrap}
+.sx-badge.hi{background:#f8e4df;color:var(--red)}
+.sx-badge.md{background:#fbf1de;color:var(--amber)}
+.sx-badge.lo{background:var(--line2);color:var(--ink2)}
+.sx-badge.tip{background:var(--greenL);color:var(--green)}
+.sx-why{margin:6px 0 0;font-size:12.5px;line-height:1.7;color:#59645d}
+.sx-ev{margin-top:8px;padding:8px 10px;border-radius:var(--r-sm);background:#fafbf9;border:1px solid var(--line2);
+  font-size:12px;color:var(--ink2);line-height:1.7}
+.sx-ev b{color:var(--ink);font-weight:600}
+.sx-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sx-sum{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.sx-sum .sx-n{font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.sx-sum .sx-lb{font-size:12.5px;color:var(--ink2);line-height:1.7;flex:1;min-width:180px}
+.sx-sum .sx-lb b{color:var(--ink)}
+.sx-log{margin:8px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--ink2)}
+.sx-log li{padding:5px 0;border-bottom:1px dashed var(--line2);line-height:1.6}
+.sx-log li:last-child{border-bottom:none}
+.sx-alert{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;
+  border:1px solid #e6c3ba;border-radius:var(--r-md);background:#fdf8f6}
+.sx-alert b{font-size:12.5px;color:var(--red)}
+.sx-alert span{font-size:12px;color:var(--ink2);flex:1;min-width:160px;line-height:1.6}
+@media (max-width:720px){
+  .sx-item{padding:11px 12px}
+  .sx-sum .sx-n{font-size:19px}
+  .sx-sum .btn{width:100%;margin-left:0}
+  .sx-acts .btn{flex:1 1 auto}
+}
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.57</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.58</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2533,6 +2567,7 @@ const PAGES = [
   { k: 'museum',     ic: '★', t: '博物馆' },
   { k: 'mail',       ic: '✉', t: '邮箱 / 通知' },
   { k: 'cards',      ic: '❀', t: '节日趣闻' },
+  { k: 'repair',     ic: '✚', t: '存档体检' },
   { k: 'custom',     ic: '✎', t: '自定义内容' },
   { k: 'raw',        ic: '{}', t: '原始数据' },
 ];
@@ -2545,7 +2580,7 @@ const NAV_GROUPS = [
   { k:'timegrp', ic:'◷',  t:'时间记录',   items:['time'] },
   { k:'collect', ic:'▦',  t:'图鉴与收藏', items:['collection','flowerbook','specialty','encyplant','encyflower','encytravel','note'] },
   { k:'travel',  ic:'✈',  t:'旅行与回忆', items:['album','animpic','moment','story','friend'] },
-  { k:'daily',   ic:'☼',  t:'日常与事务', items:['daily','codex','task','museum','mail','cards','custom'] },
+  { k:'daily',   ic:'☼',  t:'日常与事务', items:['repair','daily','codex','task','museum','mail','cards','custom'] },
   { k:'sys',     ic:'{}', t:'高级',       items:['raw'] },
 ];
 const PAGES_BY_K = {}; PAGES.forEach(p => { PAGES_BY_K[p.k] = p; });
@@ -2665,6 +2700,10 @@ function navCount(k){
   if (k === 'museum') return S.museumDay ? '进行中' : '未开';
   if (k === 'mail') return (S.mails || []).length + ' 封';
   if (k === 'cards') return (S.receivedCards || []).length + ' 张';
+  if (k === 'repair') {
+    const bad = sxScan().filter(x => x.sev === 'high' || x.sev === 'mid').length;
+    return bad ? (bad + ' 项待修') : '正常';
+  }
   return '';
 }
 function navGroupHasCur(g){ return g.items.indexOf(PAGE) >= 0 || TIME_VIEWS.some(v => v.k === PAGE && (v.g || 'timegrp') === g.k); }
@@ -2847,7 +2886,8 @@ function render(keepScroll){
                 note: paneNote, drawing: paneDrawing, stamp: paneStamp,
                 friend: paneFriend, animpic: paneAnimpic, touch: paneTouch,
                 moment: paneMoment, wish: paneWish, wishpool: paneWishPool,
-                time: paneTime, museum: paneMuseum, custom: paneCustom })[PAGE];
+                time: paneTime, museum: paneMuseum, custom: paneCustom,
+                repair: paneRepair })[PAGE];
   pane.innerHTML = (fn || paneMoney)();
   decorateTables();
   if (window.mountPageBar) { try { window.mountPageBar(); } catch (e) {} }
@@ -3821,8 +3861,17 @@ function frogNowHtml(){
   }
   if (desk.length) add('手工台上', '有 ' + desk.length + ' 件做好的东西还没收进手工册');
   if (S.trip && Number(S.trip.restUntil) > now) add('休息中', '还有 ' + phraseDur(Number(S.trip.restUntil) - now) + ' 才肯再出门');
+  const sxHi = sxScan().filter(x => x.sev === 'high').length;
+  const sxMid = sxScan().filter(x => x.sev === 'mid').length;
+  const sxHint = (sxHi || sxMid)
+    ? '<div class="sx-alert"><b>' + (sxHi ? ('有 ' + sxHi + ' 处卡住了') : ('有 ' + sxMid + ' 处状态对不上')) + '</b>' +
+      '<span>' + (sxHi ? '多半是「等出发」的标记还挂着，在家动作和制作计时被一起冻住。'
+                       : '出门状态、动作计时或制作进度和存档记的对不上。') +
+      (sxHi && sxMid ? ('另有 ' + sxMid + ' 处数据不一致。') : '') + '</span>' +
+      '<button class="btn sm primary" data-act="sx-go" data-page="repair">打开存档体检</button></div>'
+    : '';
   return '<details class="card frog-now" open><summary><h2>青蛙此刻在做什么</h2><span class="hint">时间词按本机当前时刻算</span></summary>' +
-    '<ul class="now-list">' + items.join('') + '</ul>' +
+    '<ul class="now-list">' + items.join('') + '</ul>' + sxHint +
     '<p class="unit" style="margin:10px 0 0 2px">按存档里的出门状态和手上活儿算的，只读。</p></details>';
 }
 
@@ -7447,6 +7496,374 @@ function paneMail(){
   '</div>';
 }
 
+/* ==================== 页：存档体检 / 修复 ====================
+   只修「让青蛙停下来」的那些状态字段：等出发的标记、动作计时、完工时刻、角色状态、仓库脏行。
+   依据离线版 14.3：
+   · offline-home-motion.js 的 step() 开头——departPickedAt / partyPickedAt 还在就直接 return，
+     在家动作不再轮换，手工 / 家具 / 厨房的计时整段冻结（「一直做手工、一直不出门」就是这条）；
+   · offline-party.js 的 blocksTravel()——聚会待出发 / 进行中，整条旅行被禁；
+   · offline-core.js 的 frogStatus()——role.status 必须和行程一致。
+   不碰图鉴、物品数量、旅行记录：那些改了是真丢东西。 */
+const SX_STUCK = 3600;          // 抽中出门 / 聚会超过 1 小时还没动身就算卡住（正常几秒到几分钟）
+const SX_FROZEN = 3 * 3600;     // 完工时刻过去 3 小时还没结算，视为冻结
+const SX_PARTY_NAME = { 0: '没有邀约', 1: '收到邀请卡、还没回复', 2: '已答应、在准备伴手礼', 3: '按了「完成」、等出发', 4: '正在邻居家聚会' };
+const SX_ROLE_NAME = { 0: '在家', 1: '出门旅行 / 访友', 2: '在外面流浪', 3: '在邻居家聚会' };
+let SX_LOG = [];                // 本次打开文件后的修复记录，不写进存档
+
+function sxNow(){ return Math.floor(Date.now() / 1000); }
+function sxPartyState(){ return Number((S.party || {}).state) || 0; }
+function sxAway(){
+  return !!((S.trip && S.trip.inTrip) || sxPartyState() === 4 || (S.drift && Number(S.drift.returnAt) > 0));
+}
+/* 照 offline-core.js frogStatus()：聚会中 3、流浪 2、其它离家 1、在家 0 */
+function sxWantStatus(){
+  if (sxPartyState() === 4) return 3;
+  if (S.drift && Number(S.drift.returnAt) > 0 && !(S.trip && S.trip.inTrip)) return 2;
+  return sxAway() ? 1 : 0;
+}
+/* 退回仓库：house 是 [{item_id, count}]，同 id 合并，和 InventoryService.addHouseItem 一个意思 */
+function sxHouseAdd(id, n){
+  const v = Number(id);
+  if (!(v > 0)) return;
+  S.house = Array.isArray(S.house) ? S.house : [];
+  const row = S.house.find(r => r && Number(r.item_id) === v);
+  if (row) row.count = (Number(row.count) || 0) + n;
+  else S.house.push({ item_id: v, count: n });
+}
+function sxBagBack(){
+  const p = S.party || {}, bag = Array.isArray(p.bag) ? p.bag : [];
+  let n = 0;
+  bag.forEach(id => { if (Number(id) > 0) { sxHouseAdd(id, 1); n++; } });
+  return n;
+}
+/* 体检：返回按严重度排好的条目数组。每条 { id, sev, t, why, ev, acts:[{label, run|goto}] } */
+function sxScan(){
+  const list = [];
+  if (!S) return list;
+  const now = sxNow();
+  const party = S.party || {}, trip = S.trip || {}, role = S.role || {};
+  const picked = Number(S.partyPickedAt) || 0;
+  const dep = Number(S.departPickedAt) || 0;
+  const st = sxPartyState();
+  const furDef = id => { const d = (DATA.furniture || []).find(x => Number(x.id) === Number(id)); return d ? d.n : ('#' + id); };
+
+  /* 1) 抽中了「去聚会」却一直没动身 */
+  if (st !== 4 && picked > 0 && now - picked >= SX_STUCK){
+    const bagIds = (Array.isArray(party.bag) ? party.bag : []).map(Number).filter(x => x > 0);
+    list.push({
+      id: 'party-wait', sev: 'high',
+      t: '抽中了去邻居家聚会，却一直没动身',
+      why: '存档里记着「下一次换动作就去聚会」的时刻，可这个标记一直挂着没被清掉。' +
+           '游戏每次换动作前都会先看它，看到就直接跳过——在家动作不再轮换，手工和家具的计时也一起停住，' +
+           '看上去就是青蛙卡在最后一个动作上反复做同一件事。旅行那头同样被「聚会待出发」挡着，两种门都出不去。',
+      ev: '<b>聚会状态：</b>' + (SX_PARTY_NAME[st] || ('状态 ' + st)) +
+          '　·　<b>抽中时刻：</b>' + clockAt(picked) + '（已经 ' + phraseDur(now - picked) + '）' +
+          (bagIds.length ? '　·　<b>伴手礼：</b>' + bagIds.map(x => itemName(x) + ' #' + x).join('、') + '（放进去时已从仓库扣掉）' : '') +
+          '<div class="raw-detail">party.state=' + st + '　partyPickedAt=' + picked +
+          '　party.lockAt=' + (Number(party.lockAt) || 0) + '</div>',
+      acts: [
+        { label: '重新排一次出发（推荐）', run: () => {
+            delete S.partyPickedAt;
+            if (Number(party.lockAt) > now) party.lockAt = now;
+            dirty.add('party'); dirty.add('motion');
+            return '已清掉「等出发」标记：进游戏它就会重新挑一次动作，这一次一定去聚会';
+          } },
+        { label: '取消这次聚会', run: () => {
+            const n = sxBagBack();
+            party.state = 0; party.guest = -1; party.bag = [-1, -1, -1, -1];
+            delete party.lockAt; delete party.lockDelay; delete party.returnAt;
+            delete S.partyPickedAt;
+            if (Number(role.status) === 3) role.status = 0;
+            dirty.add('party'); dirty.add('house'); dirty.add('role');
+            return '聚会已取消' + (n ? ('，' + n + ' 件伴手礼退回仓库') : '') + '；旅行恢复正常';
+          } }
+      ]
+    });
+  }
+
+  /* 2) 抽中了「出门旅行」却一直没动身 */
+  if (dep > 0 && now - dep >= SX_STUCK && !trip.inTrip){
+    list.push({
+      id: 'depart-wait', sev: 'high',
+      t: '抽中了出门旅行，却一直没动身',
+      why: '和上面同理：这个标记挂着时，游戏不会推进在家动作，也不会真的出发。' +
+           '常见于「背包按了完成，同时又有聚会待出发」——两边互相等，谁都走不了。',
+      ev: '<b>抽中时刻：</b>' + clockAt(dep) + '（已经 ' + phraseDur(now - dep) + '）' +
+          '<div class="raw-detail">departPickedAt=' + dep + '　bag_completed=' + (!!S.bag_completed) +
+          '　bagReadyAt=' + (Number(S.bagReadyAt) || 0) + '</div>',
+      acts: [
+        { label: '重新排一次出门', run: () => {
+            delete S.departPickedAt;
+            delete S.partyPickedAt;
+            dirty.add('trip'); dirty.add('party'); dirty.add('motion');
+            return '出门标记已清掉，下一次换动作会重新掷一次「出不出门」';
+          } }
+      ]
+    });
+  }
+
+  /* 3) 在家动作计时停在不合理的位置 */
+  const nhm = Number(S.nextHomeMotionAt) || 0;
+  if (!sxAway() && picked === 0 && dep === 0 && nhm > 0 && (nhm < now - SX_FROZEN || nhm > now + 24 * 3600)){
+    list.push({
+      id: 'home-motion', sev: 'mid',
+      t: '在家动作的计时停在一个不合理的位置',
+      why: nhm < now
+        ? '这个动作本该在 ' + clockAt(nhm) + ' 就结束换下一个，可存档里一直没往前走。' +
+          '正常进游戏那一刻就会换；如果换了还是不动，多半是上面那条「等出发」标记没清。'
+        : '下一个动作被安排到了 ' + clockAt(nhm) + '，远得不正常——普通动作 90–180 秒就换一次，' +
+          '做手工 / 家具最长也就十来小时。这个时刻大概是某次改时间留下的。',
+      ev: '<b>当前动作：</b>' + ((CRAFT.motionAct || {})[Number(role.motion)] || ('动作 ' + (Number(role.motion) || 0))) +
+          '　·　<b>计划换动作：</b>' + clockAt(nhm) +
+          '<div class="raw-detail">nextHomeMotionAt=' + nhm + '　role.motion=' + (Number(role.motion) || 0) +
+          '　motionCraftKey=' + esc(String(S.motionCraftKey || '')) + '</div>',
+      acts: [
+        { label: '把计时挪到现在', run: () => {
+            S.nextHomeMotionAt = sxNow();
+            dirty.add('motion');
+            return '动作计时已挪到现在，进游戏就会换一个动作';
+          } }
+      ]
+    });
+  }
+
+  /* 4) 制作完工时刻早就过了，却一直没结算 */
+  const fc = (S.furniture || {}).craft || {}, mk = (S.handcraft || {}).making || {}, job = (S.kitchen || {}).job || {};
+  const frozen = [];
+  if (Number(fc.furnitureId) > 0 && Number(fc.finishAt) > 0 && !(Number(fc.pausedAt) > 0) && !fc.pausedByAway && Number(fc.finishAt) < now - SX_FROZEN)
+    frozen.push({ n: '家具工坊 · ' + furDef(fc.furnitureId), at: Number(fc.finishAt), set: () => { fc.finishAt = sxNow(); } });
+  if (mk && Number(mk.endAt) > 0 && !(Number(mk.pausedAt) > 0) && !mk.pausedByAway && Number(mk.endAt) < now - SX_FROZEN)
+    frozen.push({ n: '手工台 · ' + hcMakeName(mk), at: Number(mk.endAt), set: () => { mk.endAt = sxNow(); } });
+  if (job && Number(job.endAt) > 0 && !(Number(job.pausedAt) > 0) && !job.pausedByAway && Number(job.endAt) < now - SX_FROZEN)
+    frozen.push({ n: '厨房 · ' + itemName(job.result), at: Number(job.endAt), set: () => { job.endAt = sxNow(); } });
+  if (frozen.length){
+    list.push({
+      id: 'craft-frozen', sev: 'mid',
+      t: '有 ' + frozen.length + ' 件活儿早就到点了，却一直没结算',
+      why: '制作完工的时刻已经过去很久，存档里却还挂着这件事。正常情况下做完就结算、东西进仓库；' +
+           '停住通常是因为在家动作被上面那个「等出发」标记冻住了。先把那个清掉，它多半会自己结算；' +
+           '要是还不动，用这里的按钮把完工时刻挪到现在——等于告诉游戏「这道工序已经做完了」，进游戏那一下就出结果。',
+      ev: frozen.map(f => '· <b>' + f.n + '</b>　早该在 ' + clockAt(f.at) + ' 完工（已经 ' + phraseDur(now - f.at) + '）').join('<br>'),
+      acts: [
+        { label: '把完工时刻挪到现在', run: () => {
+            frozen.forEach(f => f.set());
+            dirty.add('furniture'); dirty.add('handcraft'); dirty.add('kitchen');
+            return '已把 ' + frozen.length + ' 件活儿的完工时刻挪到现在，进游戏立刻结算';
+          } }
+      ]
+    });
+  }
+
+  /* 5) 角色状态和行程对不上 */
+  const want = sxWantStatus(), got = Number(role.status) || 0;
+  if (got !== want){
+    list.push({
+      id: 'role-status', sev: 'mid',
+      t: '存档记的「青蛙在哪」和实际行程对不上',
+      why: '游戏靠这个状态决定「在家才能做的事」能不能做、左下角显示哪个图标。对不上时会出现' +
+           '「人明明出门了却还在做手工」或者反过来。读档后游戏一般会自己改回来，但导出去的存档会先错一下。',
+      ev: '<b>存档里记的：</b>' + (SX_ROLE_NAME[got] || ('状态 ' + got)) +
+          '　·　<b>按行程应该是：</b>' + (SX_ROLE_NAME[want] || want) +
+          '<div class="raw-detail">role.status=' + got + '　期望 ' + want + '</div>',
+      acts: [
+        { label: '按行程改正', run: () => {
+            S.role = S.role || {};
+            S.role.status = want;
+            dirty.add('role');
+            return '角色状态已改成「' + (SX_ROLE_NAME[want] || want) + '」';
+          } }
+      ]
+    });
+  }
+
+  /* 6) 在邻居家聚会，却没记什么时候回来 */
+  if (st === 4 && !(Number(party.returnAt) > 0)){
+    list.push({
+      id: 'party-noreturn', sev: 'mid',
+      t: '正在邻居家聚会，却没有回来时间',
+      why: '聚会是「到点才结算奖励、才回家」，没有这个时刻它就永远在聚会上，旅行也一直被禁。' +
+           '正常是出发那一刻按 12–36 小时写好的，这条多半是改档或导入留下的。',
+      ev: '<b>伙伴：</b>#' + (Number(party.guest) || 0) + '　·　<b>回来时刻：</b>没记' +
+          '<div class="raw-detail">party.state=4　party.returnAt=' + (Number(party.returnAt) || 0) + '</div>',
+      acts: [
+        { label: '让它一分钟后回来', run: () => {
+            party.returnAt = sxNow() + 60;
+            dirty.add('party');
+            return '已写下回来时刻：进游戏一分钟后结算聚会奖励、青蛙回家';
+          } }
+      ]
+    });
+  }
+
+  /* 7) 休息时刻被推到很远的将来 */
+  const rest = Number(S.restUntil) || 0;
+  if (rest > now + 24 * 3600){
+    list.push({
+      id: 'rest-far', sev: 'low',
+      t: '「休息到什么时候」被推到了很远的将来',
+      why: '旅行回家后要先休息几分钟才肯再出门。这个时刻一旦被写到很远的将来，就等于青蛙一直在休息，怎么等都不动身。',
+      ev: '<b>休息到：</b>' + clockAt(rest) + '（还有 ' + phraseDur(rest - now) + '）' +
+          '<div class="raw-detail">restUntil=' + rest + '</div>',
+      acts: [
+        { label: '取消这次休息', run: () => {
+            S.restUntil = 0;
+            dirty.add('restUntil');
+            return '休息已取消，下一次换动作就能出门';
+          } }
+      ]
+    });
+  }
+
+  /* 8) 仓库脏行：重复 id / 数量为 0 */
+  const rows = Array.isArray(S.house) ? S.house : [];
+  const seen = new Set();
+  let dup = 0, zero = 0;
+  rows.forEach(r => {
+    if (!r || typeof r !== 'object') return;
+    const id = Number(r.item_id);
+    if (!(id > 0)) return;
+    if ((Number(r.count) || 0) <= 0) zero++;
+    else if (seen.has(id)) dup++;
+    else seen.add(id);
+  });
+  if (dup || zero){
+    list.push({
+      id: 'house-dup', sev: 'low',
+      t: '仓库里有重复行和空行',
+      why: '同一个道具被记成了好几行，或者数量是 0 还留着。游戏按 id 找道具，重复行会让「有没有这件东西」判断不稳；' +
+           '空行本身没害处，但会让仓库列表越滚越长。合并只是把同 id 的数量加起来，不多不少。',
+      ev: '<b>重复行：</b>' + dup + ' 行　·　<b>数量为 0 的行：</b>' + zero + ' 行　·　<b>现在共：</b>' + rows.length + ' 行',
+      acts: [
+        { label: '合并重复、删掉空行', run: () => {
+            const keep = new Map(), out = [];
+            rows.forEach(r => {
+              if (!r || typeof r !== 'object') return;
+              const id = Number(r.item_id), c = Number(r.count) || 0;
+              if (!(id > 0)) { out.push(r); return; }
+              if (c <= 0) return;
+              if (keep.has(id)) { keep.get(id).count = (Number(keep.get(id).count) || 0) + c; return; }
+              r.count = c; keep.set(id, r); out.push(r);
+            });
+            S.house = out;
+            dirty.add('house');
+            return '仓库已合并：' + rows.length + ' 行 → ' + out.length + ' 行';
+          } }
+      ]
+    });
+  }
+
+  /* 9) 提醒：背包里装着日版道具 */
+  const bag = Array.isArray(S.bag) ? S.bag : [];
+  const jpIds = bag.map(Number).filter(x => x > 0 && JP_ITEM_IDS.has(x));
+  if (jpIds.length){
+    list.push({
+      id: 'japan-bag', sev: 'tip',
+      t: '背包里装着日版道具',
+      why: '中国路线不认日版食材：日版旅行模块没加载好时，游戏会直接拦下出门（japanBagBlocked），青蛙就一直待在家里。' +
+           '模块正常时它会改走日本路线，不算故障——但如果这阵子一直不出门，先把背包第 1 格换成中式便当试试。这条只是提醒，不会自动改。',
+      ev: '<b>背包：</b>' + bag.map((x, i) => '第 ' + (i + 1) + ' 格 ' + (Number(x) > 0 ? (itemName(Number(x)) + ' #' + x + (JP_ITEM_IDS.has(Number(x)) ? '（日版）' : '')) : '空')).join('　'),
+      acts: [{ label: '去背包看看', goto: 'desk' }]
+    });
+  }
+
+  /* 10) 提醒：旅行超期很久没回来 */
+  const ret = Number(trip.expectedReturnTime) || 0;
+  if (trip.inTrip && ret > 0 && ret < now - 24 * 3600){
+    list.push({
+      id: 'trip-overdue', sev: 'tip',
+      t: '出门旅行超期很久还没回来',
+      why: '这趟的明信片、特产、见闻都是在「回来」那一刻才结算的，所以这里不自动改回来时刻——改掉等于白跑一趟。' +
+           '进一次游戏让它自己结算就行；如果进了游戏还是没回来，再看「时间记录」里的旅行时段。',
+      ev: '<b>出发：</b>' + clockAt(Number(trip.departTime) || 0) + '　·　<b>预计回来：</b>' + clockAt(ret) +
+          '（已经超了 ' + phraseDur(now - ret) + '）',
+      acts: [{ label: '看时间记录', goto: 'time-trip' }]
+    });
+  }
+
+  /* 11) 提醒：存档时间比本机还晚 */
+  const lst = Number(S.lastSaveTime) || 0;
+  if (lst > now + 86400){
+    list.push({
+      id: 'clock-future', sev: 'tip',
+      t: '存档的「最后保存时间」比本机时间还晚',
+      why: '这台机器的系统时间可能不对，或者存档来自另一台时间更快的设备。在这种状态下改时间再导出，' +
+           '游戏里会出现「刚出门就已经超时」这类怪现象，建议先核对系统时间。',
+      ev: '<b>存档记录的保存时刻：</b>' + clockAt(lst) + '（比本机快 ' + phraseDur(lst - now) + '）',
+    });
+  }
+
+  /* 注意别写成 (rank[x] || 9)：high 的权重正好是 0，会被当成假值排到最后 */
+  const rank = { high: 0, mid: 1, low: 2, tip: 3 };
+  const wt = x => (rank[x] === undefined ? 9 : rank[x]);
+  return list.sort((a, b) => wt(a.sev) - wt(b.sev));
+}
+
+function sxBadge(sev){
+  const m = { high: ['卡住了', 'hi'], mid: ['不一致', 'md'], low: ['可清理', 'lo'], tip: ['提醒', 'tip'] };
+  const v = m[sev] || m.tip;
+  return '<span class="sx-badge ' + v[1] + '">' + v[0] + '</span>';
+}
+function sxItemHtml(it){
+  const acts = (it.acts || []).map((a, i) =>
+    a.goto
+      ? '<button class="btn sm" data-act="sx-go" data-page="' + a.goto + '">' + esc(a.label) + '</button>'
+      : '<button class="btn sm' + (i ? '' : ' primary') + '" data-act="sx-fix" data-id="' + it.id +
+        '" data-i="' + i + '">' + esc(a.label) + '</button>'
+  ).join('');
+  return '<div class="sx-item' + (it.sev === 'high' ? ' hot' : '') + '">' +
+    '<div class="sx-hd"><b>' + it.t + '</b>' + sxBadge(it.sev) + '</div>' +
+    '<p class="sx-why">' + it.why + '</p>' +
+    (it.ev ? '<div class="sx-ev">' + it.ev + '</div>' : '') +
+    (acts ? '<div class="sx-acts">' + acts + '</div>' : '') +
+  '</div>';
+}
+function paneRepair(){
+  const list = sxScan();
+  const fixables = list.filter(x => (x.acts || []).some(a => a.run));
+  const tips = list.filter(x => !(x.acts || []).some(a => a.run));
+  const hi = list.filter(x => x.sev === 'high').length;
+  const mid = list.filter(x => x.sev === 'mid').length;
+  const color = hi ? 'var(--red)' : (mid ? 'var(--amber)' : 'var(--ink)');
+  const fixBtn = fixables.length
+    ? '<button class="btn primary" data-act="sx-fix-all" style="margin-left:auto">一键修复 ' +
+      fixables.length + ' 项</button>' : '';
+  /* 只有 low / tip 时也算「没有卡住」：那是可以顺手清理的东西，不是故障 */
+  const summary = (!hi && !mid)
+    ? '<div class="card"><div class="sx-sum">' +
+        '<span class="sx-n" style="color:var(--green)">正常</span>' +
+        '<span class="sx-lb"><b>没有会让青蛙停下来的问题。</b>' +
+        (list.length ? '下面 ' + list.length + ' 条只是可以顺手清理或提醒，不修也不影响玩。'
+                     : '出门状态、动作计时、制作进度、角色状态都对得上，可以放心改别的内容。') +
+        '</span>' + fixBtn + '</div></div>'
+    : '<div class="card"><div class="sx-sum">' +
+        '<span class="sx-n" style="color:' + color + '">' + (hi + mid) + '</span>' +
+        '<span class="sx-lb"><b>' + (hi ? (hi + ' 处会让青蛙停下来') : '') +
+          (hi && mid ? '、' : '') + (mid ? (mid + ' 处数据对不上') : '') + '</b>' +
+        (tips.length ? '，另有 ' + tips.length + ' 条提醒。' : '。') +
+        '先看下面每条的原因，再决定修不修；修完必须导出。</span>' + fixBtn +
+      '</div></div>';
+  const logHtml = SX_LOG.length
+    ? '<div class="card"><div class="card-h"><h2>这次修了什么</h2><span class="hint">只在本页留记录，不写进存档</span>' +
+      '<button class="btn sm" data-act="sx-log-clear" style="margin-left:auto">清空记录</button></div>' +
+      '<ul class="sx-log">' + SX_LOG.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'
+    : '';
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>存档体检</h1><span class="sub">' +
+      (list.length ? (list.length + ' 项待看') : '一切正常') + '</span></div>' +
+    '<p class="page-desc">这里只修「让青蛙停下来」的状态：等出发的标记、在家动作的计时、制作完工时刻、' +
+      '青蛙记成在哪、仓库脏行。图鉴、物品数量、旅行记录一概不动——那些改了是真丢东西。' +
+      '修完要<b>导出</b>，再在游戏里「帮助 → 导入存档」才生效。</p>' +
+    summary +
+    (list.length ? '<div class="sx-list" style="margin-top:var(--sp-4)">' + list.map(sxItemHtml).join('') + '</div>' : '') +
+    logHtml +
+    '<div class="card"><div class="card-h"><h2>修完还是不出门？</h2></div>' +
+      '<p class="unit" style="margin:0;line-height:1.75">先确认游戏里真的导入了新存档。然后进一次「屋内」就别动，' +
+      '让它自己推几步——游戏只在你不盯着青蛙的时候才放它去聚会。还是不动的话，' +
+      '去「时间记录」看最上面那张「青蛙此刻在做什么」，那里写着它到底卡在哪一步。</p>' +
+    '</div>' +
+  '</div>';
+}
+
 /* ==================== 页：原始数据 ==================== */
 function paneRaw(){
   const plain = JSON.stringify(S, null, 1);
@@ -9051,6 +9468,37 @@ function doAction(name, btn){
     const r = encyUnlockNoq();
     render();
     toast('已解锁问号：植物 ' + r.pG + ' 组 / 旅行 ' + r.tG + ' 组说明全开，条目 ' + r.p + ' + ' + r.t + ' 张');
+    return;
+  }
+  if (name === 'sx-go') {
+    PAGE = btn.dataset.page || 'repair';
+    if (GROUP_OF[PAGE]) OPEN_GROUP = GROUP_OF[PAGE];
+    render(true); return;
+  }
+  if (name === 'sx-log-clear') { SX_LOG = []; render(); toast('已清空修复记录'); return; }
+  if (name === 'sx-fix') {
+    const it = sxScan().find(x => x.id === btn.dataset.id);
+    const a = it && (it.acts || [])[Number(btn.dataset.i) || 0];
+    if (!a || !a.run) { toast('这一条没有可执行的修复', 'warn'); return; }
+    let msg = '';
+    try { msg = a.run() || '已修复'; } catch (err) { toast('修复失败：' + err.message, 'err'); return; }
+    SX_LOG.unshift(msg);
+    updateMeter(); render();
+    toast(msg);
+    return;
+  }
+  if (name === 'sx-fix-all') {
+    const todo = sxScan().filter(x => (x.acts || []).some(a => a.run));
+    if (!todo.length) { toast('没有需要修的'); return; }
+    const msgs = [];
+    todo.forEach(it => {
+      const a = (it.acts || []).find(x => x.run);
+      try { msgs.push(a.run() || ('已修复：' + it.t)); }
+      catch (err) { msgs.push('「' + it.t + '」没修成：' + err.message); }
+    });
+    SX_LOG = msgs.concat(SX_LOG).slice(0, 30);
+    updateMeter(); render();
+    toast('修了 ' + msgs.length + ' 项，别忘了导出存档');
     return;
   }
   if (name === 'ap-check') {
