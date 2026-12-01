@@ -1355,7 +1355,7 @@ table.m-table td:has(.tm-thumb) .tm-thumb{flex:0 0 40px;width:40px;height:40px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.60</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.61</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -6114,6 +6114,13 @@ function touchState(){
   const t = S.touch && typeof S.touch === 'object' ? S.touch : (S.touch = { cur: 0, list: [] });
   if (!Array.isArray(t.list)) t.list = [];
   t.list = t.list.map(Number);
+  /* v3.61 兜底：游戏读档时 touchPayload() 只有在 cur>0 且 cur 在 list 里才下发特效，
+     cur 缺失 / 0 / 指向未解锁编号都会让设置页显示「无特效」、点青蛙什么也不播。
+     早期存档只有 list 没有 cur（游戏侧解锁时多数会写，但旧档 / 别的工具写的档没有），
+     所以只要有已解锁的，就自动启用编号最小的那款。用户主动「关闭当前」（cur=0 且
+     list 非空）是明确的选择，不该被这里覆盖——用 t.cur===undefined/null 区分。 */
+  const hasCur = t.cur !== undefined && t.cur !== null;
+  if (!hasCur && t.list.length) t.cur = Math.min.apply(null, t.list);
   if (!(Number(t.cur) >= 0)) t.cur = 0;
   return t;
 }
@@ -6148,6 +6155,7 @@ function paneTouch(){
     '<p class="page-desc">点击青蛙或庭院时播放的动画。点卡片切换解锁状态（写入 <code>touch.list</code>），' +
       '已解锁的卡片点「设为当前」切换正在使用的特效（写入 <code>touch.cur</code>）；' +
       '新解锁第一款会自动设为当前，避免游戏里显示已解锁却没启用。' +
+      '打开存档时若发现「已解锁但没启用」（旧档常见），会自动启用编号最小的一款；想关掉点「关闭当前」。' +
       '1–7 原版七种，8–28 是 v14 新增三套（代表物 / 亮相 / 食材汁光）。' +
       '当前：<b>' + (curName ? esc(curName.n) : (cur === 0 ? '关闭（0）' : ('#' + cur))) + '</b></p>' +
     '<div class="card"><div class="card-h"><h2>全部特效</h2>' +
@@ -7872,6 +7880,35 @@ function sxScan(){
           '<div class="raw-detail">bag_completed=' + (!!S.bag_completed) + '　bag_auto_locked=' + (!!S.bag_auto_locked) +
           '　bagReadyAt=' + (Number(S.bagReadyAt) || 0) + '　restUntil=' + (Number(S.restUntil) || 0) + '</div>',
       acts: [{ label: '看时间记录', goto: 'time-trip' }]
+    });
+  }
+
+  /* 11.5) 点击特效已解锁却没启用：读档 cur=0 → 游戏点青蛙不播动画 */
+  const tFx = (S.touch && typeof S.touch === 'object') ? S.touch : null;
+  const fxList = ((tFx && Array.isArray(tFx.list)) ? tFx.list : []).map(Number).filter(x => x > 0);
+  const fxCurRaw = tFx ? tFx.cur : undefined;
+  const fxCur = Number(fxCurRaw) || 0;
+  const fxOff = fxList.length && !(fxCur > 0 && fxList.indexOf(fxCur) >= 0);
+  if (fxOff){
+    const fxName = id => ((DATA.touchEffects || []).find(x => Number(x.id) === Number(id)) || {}).n || ('#' + id);
+    const fxMin = Math.min.apply(null, fxList);
+    list.push({
+      id: 'touch-off', sev: 'mid',
+      t: '特效已解锁 ' + fxList.length + ' 款，却没有一款在用',
+      why: '游戏里点青蛙会不会播特效，只看「当前特效」这一个字段——它必须是已解锁列表里的编号。' +
+           '你这个档里解锁记录还在，但「当前」是空的，所以游戏把它当成「无特效」，点多少下都没反应。' +
+           '点下面的按钮启用一款就行，解锁记录一条都不会动。',
+      ev: '<b>已解锁：</b>' + fxList.slice().sort((a, b) => a - b).map(x => fxName(x) + ' #' + x).join('、') +
+          '　·　<b>当前：</b>' + (fxCurRaw === undefined || fxCurRaw === null ? '没有这个字段' : (fxCur === 0 ? '关闭' : ('#' + fxCur))) +
+          '<div class="raw-detail">touch.cur=' + JSON.stringify(fxCurRaw) + '　touch.list=' + JSON.stringify(tFx.list) + '</div>',
+      acts: [
+        { label: '启用「' + fxName(fxMin) + '」', run: () => {
+            S.touch = S.touch || {};
+            S.touch.cur = fxMin;
+            dirty.add('touch');
+            return '当前特效已设为「' + fxName(fxMin) + '」，进游戏点青蛙就会播了';
+          } }
+      ]
     });
   }
 
