@@ -1355,7 +1355,7 @@ table.m-table td:has(.tm-thumb) .tm-thumb{flex:0 0 40px;width:40px;height:40px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.59</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.60</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -7669,6 +7669,43 @@ function sxScan(){
     });
   }
 
+  /* 4b) 暂停中的活儿，其实早就该完工了
+        正常暂停：暂停时刻 < 完工时刻（剩下多少工时都记在两者之差里）。
+        这份存档出现过「完工时刻 10:40、暂停时刻 10:50」——暂停记在完工之后，
+        剩余工时成了负数：结算被 pausedAt 挡着不做，动作那头又因为 pausedAt 不肯恢复。
+        游戏里多半第一次换动作就会自己解开（挑中做家具时 syncWork 会把完工时刻顺延回来），
+        但解不开时工作台会一直锁着、做好的家具永远不交付，所以要单独报出来。 */
+  const stalled = [];
+  const addStall = (obj, endKey, label) => {
+    const pa = Number(obj && obj.pausedAt) || 0;
+    const end = Number(obj && obj[endKey]) || 0;
+    if (!(pa > 0) || !(end > 0)) return;
+    if (end > pa) return;              // 正常暂停：还剩工时，不报
+    stalled.push({ n: label, at: end, paused: pa, fix: () => { obj[endKey] = sxNow(); delete obj.pausedAt; } });
+  };
+  addStall(fc, 'finishAt', '家具工坊 · ' + (Number(fc.furnitureId) > 0 ? furDef(fc.furnitureId) : '（未记家具）'));
+  addStall(mk, 'endAt', '手工台 · ' + hcMakeName(mk));
+  addStall(job, 'endAt', '厨房 · ' + itemName(job && job.result));
+  if (stalled.length){
+    list.push({
+      id: 'craft-stalled', sev: 'mid',
+      t: '有 ' + stalled.length + ' 件活儿停在了「暂停」上，可它早该完工了',
+      why: '这几件活儿被记成「暂停中」，可暂停的时刻比该完工的时刻还晚——等于剩下的工时是负数。' +
+           '坏处有两个：<b>该结算的结算不了</b>（东西进不了仓库、工作台一直显示被占用），' +
+           '<b>该继续的也继续不了</b>（游戏只在青蛙正好摆出对应工具姿势时才解除暂停）。' +
+           '进游戏多半第一次换动作就会自己解开；要是换了几次动作还是原样，用这里的按钮。',
+      ev: stalled.map(f => '· <b>' + f.n + '</b>　该在 ' + clockAt(f.at) + ' 完工，却在 ' + clockAt(f.paused) +
+             ' 被记成暂停（已经 ' + phraseDur(now - f.paused) + '）').join('<br>'),
+      acts: [
+        { label: '让它立刻完工', run: () => {
+            stalled.forEach(f => f.fix());
+            dirty.add('furniture'); dirty.add('handcraft'); dirty.add('kitchen');
+            return '已把 ' + stalled.length + ' 件活儿改成「现在完工」，进游戏立刻结算并腾出工作台';
+          } }
+      ]
+    });
+  }
+
   /* 5) 角色状态和行程对不上 */
   const want = sxWantStatus(), got = Number(role.status) || 0;
   if (got !== want){
@@ -7804,6 +7841,37 @@ function sxScan(){
       why: '这台机器的系统时间可能不对，或者存档来自另一台时间更快的设备。在这种状态下改时间再导出，' +
            '游戏里会出现「刚出门就已经超时」这类怪现象，建议先核对系统时间。',
       ev: '<b>存档记录的保存时刻：</b>' + clockAt(lst) + '（比本机快 ' + phraseDur(lst - now) + '）',
+    });
+  }
+
+  /* 12) 提醒（好消息）：背包已备好，正在等出发
+        这一条不是故障，是把「它为什么还没走」讲清楚——玩家最容易在这里以为又卡住了。
+        出门条件见 TravelService.mustDepartNext：按过准备、背包第 1 格有便当、不在旅行 / 聚会 / 流浪、
+        休息结束。只差休息时，给出确切的出发时间。 */
+  const bagArr = Array.isArray(S.bag) ? S.bag : [];
+  /* 聚会挡着旅行：按了完成（3）、正在邻居家（4）、或准备了伴手礼还没按完成（2 且第 1 格放了东西） */
+  const pBag = (S.party || {}).bag;
+  const partyBlocks = st === 3 || st === 4 ||
+                      (st === 2 && Array.isArray(pBag) && pBag[0] !== -1 && pBag[0] !== undefined);
+  const readyToGo = !!S.bag_completed && !S.bag_auto_locked && (Number(S.bagReadyAt) || 0) > 0 &&
+                    (Number(bagArr[0]) || 0) >= 0 && !trip.inTrip && !S.drift && !sxAway() && !partyBlocks;
+  if (readyToGo && !list.some(x => x.id === 'party-wait' || x.id === 'depart-wait')){
+    const restLeft = Math.max(0, (Number(S.restUntil) || 0) - now);
+    list.push({
+      id: 'depart-ready', sev: 'tip',
+      t: restLeft > 0 ? '背包已经备好，休息到 ' + clockAt(Number(S.restUntil)) + ' 就出发'
+                      : '背包已经备好，下一次换动作就会出门',
+      why: '这条不是故障，是告诉你它什么时候走。你按过「准备」，所以游戏不会随机挑——' +
+           (restLeft > 0
+             ? '刚回家要先休息一会儿，休息一结束，下一次换动作必定出门（不是概率）。'
+             : '现在条件都齐了，下一次换动作必定出门（不是概率）。') +
+           '要是想让它走得更远，把第 1 格的便当换成更好的——现在装的这个决定这趟的远近。',
+      ev: '<b>第 1 格便当：</b>' + itemName(Number(bagArr[0])) + ' #' + bagArr[0] +
+          (restLeft > 0 ? ('　·　<b>休息到：</b>' + clockAt(Number(S.restUntil)) + '（还有 ' + phraseDur(restLeft) + '）')
+                        : '　·　<b>休息：</b>已结束') +
+          '<div class="raw-detail">bag_completed=' + (!!S.bag_completed) + '　bag_auto_locked=' + (!!S.bag_auto_locked) +
+          '　bagReadyAt=' + (Number(S.bagReadyAt) || 0) + '　restUntil=' + (Number(S.restUntil) || 0) + '</div>',
+      acts: [{ label: '看时间记录', goto: 'time-trip' }]
     });
   }
 
