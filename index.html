@@ -1310,6 +1310,17 @@ details.card>.fold-body>table.kvf.m-table td.tm-double .tm-cell+.tm-cell{margin-
 /* 时间页：缩略图放大 + 图左文右同行 */
 table.m-table td:has(.tm-thumb){align-items:center}
 table.m-table td:has(.tm-thumb) .tm-thumb{flex:0 0 40px;width:40px;height:40px}
+/* v3.66 回忆照片：96x96 原图，时间页物品图标仍去灰，但旅行照片本身有颜色，单独还原并放大 */
+table.m-table td:has(.tm-thumb.pc-photo) .tm-thumb.pc-photo{
+  filter:none;opacity:1;flex:0 0 60px;width:60px;height:60px;border-radius:var(--r-sm)}
+@media (max-width:720px){
+  table.m-table td:has(.tm-thumb.pc-photo) .tm-thumb.pc-photo{flex:0 0 56px;width:56px;height:56px}
+  /* datetime-local 手机端被原生控件撑到 40+px：压回与其它控件一致的 30px */
+  .m-table td .tm-cell .tm-edit{height:30px;line-height:30px;padding:0 6px;
+    font-size:12px;-webkit-appearance:none;appearance:none}
+  .m-table td .tm-cell .tm-edit::-webkit-calendar-picker-indicator{
+    width:14px;height:14px;opacity:.55;padding:0}
+}
 @media (max-width:720px){
   .mrow{gap:10px;padding:10px}
   .mrow .mthumb{flex-basis:40px;width:40px;height:40px}
@@ -1390,7 +1401,7 @@ table.m-table td:has(.tm-thumb) .tm-thumb{flex:0 0 40px;width:40px;height:40px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.65</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.66</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -7022,7 +7033,7 @@ function paneTime(){
     '<tr><td colspan="2" class="unit">花盆里没有植物</td></tr>';
 
   const picRows = (S.pictures || []).slice(0, 100).map((p, i) =>
-    '<tr><td>' + tmThumb('pc', p.pic_id) + '第 ' + (i + 1) + ' 张' +
+    '<tr><td>' + tmThumb('pc', p.pic_id, 'pc-photo') + '第 ' + (i + 1) + ' 张' +
       '<span class="raw-detail"> · ' + esc(p.pic_id || '') + '</span></td><td>' +
     tmInput('pic-time', i, p.time, 'time', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="2" class="unit">相册是空的</td></tr>';
