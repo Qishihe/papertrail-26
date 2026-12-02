@@ -1325,6 +1325,13 @@ table.kvf.m-table td.cook-dish,table.kvf.m-table td.cook-mats{display:flex;align
 table.kvf.m-table td.cook-dish .cook-ico,table.kvf.m-table td.cook-mats .cook-ico{margin-right:2px}
 .cook-mat{white-space:nowrap}
 .cook-plus{color:var(--ink3);font-size:11px;margin:0 3px}
+/* v3.70 邮件重新投放清单 */
+.mk-list{margin-top:10px;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.mk-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--line2)}
+.mk-row:first-child{border-top:none}
+.mk-t{flex:1;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-xs)}
+.mk-a{flex:0 0 auto;display:flex;align-items:center;gap:6px}
+@media (max-width:720px){.mk-row{flex-wrap:wrap}.mk-a{flex-basis:100%;justify-content:flex-end}}
 /* v3.69 制作配方：材料图 + 名称成组，换行不挤压 */
 .recipe-mat{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;
   margin:0 6px 2px 0;line-height:1.4}
@@ -1449,7 +1456,7 @@ table.m-table td:has(.tm-thumb.pc-photo) .tm-thumb.pc-photo{
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.69</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.70</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -7718,6 +7725,104 @@ function mailFromPreset(p){
   if (p.ic) m.offline_icon = p.ic;
   return m;
 }
+/* ===== v3.70 邮件重新投放 =====
+   游戏客户端会把看过的信从 mails 删掉（纯文字信关闭即删，有附件信领取即删），存档改不了。
+   这里在本机 localStorage 留一份「投放过的邮件」快照（不写进存档、不动存档结构）：
+   加邮件时自动记住，邮件消失后点「重新投放」用新 id 写回，游戏里又能看一遍。 */
+const MAILKEEP_KEY = 'travelfrog_editor_mailkeeper_v1';
+let MAIL_KEEP = [];
+try {
+  const _raw = localStorage.getItem(MAILKEEP_KEY);
+  const _parsed = _raw ? JSON.parse(_raw) : null;
+  if (Array.isArray(_parsed)) MAIL_KEEP = _parsed.filter(x => x && typeof x === 'object');
+} catch (e) { MAIL_KEEP = []; }
+function mkPersist(){
+  try { localStorage.setItem(MAILKEEP_KEY, JSON.stringify(MAIL_KEEP)); }
+  catch (e) { toast('本机存储写不下，投放清单只在本次打开有效', 'warn'); }
+}
+/* 指纹：标题 + 正文 + 类型；同一封重复记住只保留最新一份 */
+function mkKey(m){
+  return [m && m.title, m && m.message, m && m.type].join('\u0001');
+}
+function mkSnapshot(m){
+  if (!m || typeof m !== 'object') return null;
+  return {
+    title: String(m.title || ''), message: String(m.message || ''),
+    type: Number(m.type) || 1, sender: Number(m.sender) || -1,
+    offline_icon: m.offline_icon || '', popup: !!m.popup,
+    items: (Array.isArray(m.items) ? m.items : []).map(x => ({ item_id: Number(x && x.item_id) || 0, count: Number(x && x.count) || 0 })),
+    resource: {
+      clover_point: Number((m.resource || {}).clover_point) || 0,
+      ticket: Number((m.resource || {}).ticket) || 0,
+      reward_gacha: Number((m.resource || {}).reward_gacha) || 0,
+      ads_id: String((m.resource || {}).ads_id || ''),
+      share_id: String((m.resource || {}).share_id || '')
+    },
+    pictures: Array.isArray(m.pictures) ? m.pictures.slice() : []
+  };
+}
+function mkRemember(list){
+  let n = 0;
+  (Array.isArray(list) ? list : [list]).forEach(m => {
+    const snap = mkSnapshot(m); if (!snap) return;
+    const k = mkKey(snap), i = MAIL_KEEP.findIndex(x => mkKey(x) === k);
+    if (i >= 0) MAIL_KEEP[i] = snap; else { MAIL_KEEP.push(snap); n++; }
+  });
+  if (n) mkPersist();
+  return n;
+}
+function mkForget(idx){
+  if (MAIL_KEEP[+idx]) MAIL_KEEP.splice(+idx, 1);
+  mkPersist();
+}
+/* 当前信箱里已有的指纹，避免重复写回 */
+function mkInBox(){
+  const set = new Set();
+  ((S && S.mails) || []).forEach(m => set.add(mkKey(m)));
+  return set;
+}
+function mkRestore(idx){
+  const inBox = mkInBox();
+  const list = (idx === undefined || idx === null || idx === '')
+    ? MAIL_KEEP : (MAIL_KEEP[+idx] ? [MAIL_KEEP[+idx]] : []);
+  let n = 0;
+  list.forEach(snap => {
+    if (inBox.has(mkKey(snap))) return;
+    const m = JSON.parse(JSON.stringify(snap));
+    m.id = mailAllocId();
+    m.read = false; m.opened = false; m.auto_open = false; m.expire = 0;
+    (S.mails = S.mails || []).push(m);
+    inBox.add(mkKey(m)); n++;
+  });
+  if (n) { dirty.add('mails'); updateMeter(); render(); }
+  return n;
+}
+function mkKeepHtml(){
+  const inBox = mkInBox();
+  const rows = MAIL_KEEP.map((x, idx) => {
+    const here = inBox.has(mkKey(x));
+    return '<div class="mk-row"><div class="mk-t"><b>' + esc(x.title || '（无标题）') + '</b>' +
+      '<span class="unit"> · type ' + Number(x.type || 1) + ' · ' +
+      ((x.items || []).length + ((x.resource || {}).clover_point || 0) + ((x.resource || {}).ticket || 0) ? '有附件' : '纯文字') +
+      '</span></div><div class="mk-a">' +
+      (here ? '<span class="tag">在信箱</span>' : '<button class="btn sm" data-mkone="' + idx + '">＋ 投放</button>') +
+      '<button class="btn sm sdel" data-mkdel="' + idx + '">移除</button></div></div>';
+  }).join('');
+  return '<details class="card" data-tc="邮箱|重新投放"><summary><h2>重新投放</h2>' +
+    '<span class="fold-cnt">' + MAIL_KEEP.length + ' 封已记住</span>' +
+    '<span class="hint">看过的信没了，一键写回</span></summary><div class="fold-body">' +
+    '<p class="unit">游戏里看过的信会被客户端删掉（纯文字信关闭即删，带奖励的信领取后删），存档改不了。' +
+    '这里在本机记住你投放过的邮件，点一下用<b>新 id</b>写回信箱，导入游戏后又能看一遍。' +
+    '清单只存在这台机器的浏览器里，不写进存档。</p>' +
+    '<div class="row"><label>投放清单</label><div class="ctl">' +
+      '<button class="btn sm primary" id="mkRestoreAll">＋ 重新投放全部缺失的（' +
+        MAIL_KEEP.filter(x => !inBox.has(mkKey(x))).length + '）</button>' +
+      '<button class="btn sm" id="mkRemember">记住当前信箱</button>' +
+      '<span class="unit">加邮件时也会自动记住；「记住当前信箱」可补记旧存档里的信</span></div></div>' +
+    (rows ? '<div class="mk-list">' + rows + '</div>'
+          : '<p class="unit">还没有记住任何邮件。点「记住当前信箱」或先加一封邮件。</p>') +
+    '</div></details>';
+}
 function mailItemText(m){
   return (m.items || []).map(x => {
     const it = ITEM_MAP.get(Number(x.item_id));
@@ -7809,6 +7914,8 @@ function paneMail(){
       '<div id="mailClaimedBox" style="display:none"><p class="unit">' + esc(claimed.join('、') || '（空）') + '</p></div>' +
       mailExistingHtml() +
     '</div>' +
+
+    mkKeepHtml() +
 
     '<div class="card">' +
       '<div class="card-h"><h2>官方模板</h2><span class="hint">点分类 → 点「加进邮箱」；不用手填 id</span>' +
@@ -9795,8 +9902,30 @@ pane.addEventListener('click', e => {
     if (box) box.style.display = e.target.checked ? '' : 'none';
     return;
   }
+  if (e.target.id === 'mkRestoreAll') {
+    const n = mkRestore();
+    toast(n ? '已重新投放 ' + n + ' 封，导出导入后去邮箱看' : '清单里的邮件都在信箱里');
+    return;
+  }
+  if (e.target.id === 'mkRemember') {
+    const n = mkRemember(S.mails || []);
+    toast(n ? '已记住 ' + n + ' 封邮件' : '当前信箱里的邮件都已记住');
+    render(); return;
+  }
+  const mkOne = e.target.closest('[data-mkone]');
+  if (mkOne) {
+    const item = MAIL_KEEP[+mkOne.dataset.mkone];
+    const n = mkRestore(mkOne.dataset.mkone);
+    toast(n ? '已重新投放「' + ((item && item.title) || '') + '」' : '这封已经在信箱里');
+    return;
+  }
+  const mkDel = e.target.closest('[data-mkdel]');
+  if (mkDel) {
+    mkForget(mkDel.dataset.mkdel); render(); toast('已从投放清单移除'); return;
+  }
   if (e.target.id === 'mailNew') {
-    (S.mails = S.mails || []).push(mailBlank(1));
+    const _m = mailBlank(1);
+    (S.mails = S.mails || []).push(_m); mkRemember([_m]);
     dirty.add('mails'); updateMeter(); render(); toast('新邮件已加进信箱');
     return;
   }
@@ -9815,7 +9944,8 @@ pane.addEventListener('click', e => {
     let n = 0;
     notices.forEach(p => {
       if (have.has(p.t)) return;
-      (S.mails = S.mails || []).push(mailFromPreset(p)); have.add(p.t); n++;
+      const _m = mailFromPreset(p);
+      (S.mails = S.mails || []).push(_m); mkRemember([_m]); have.add(p.t); n++;
     });
     if (!n) { toast('三份公告都已经在信箱里了'); return; }
     dirty.add('mails'); updateMeter(); render();
@@ -9834,7 +9964,8 @@ pane.addEventListener('click', e => {
     let n = 0;
     (DATA.mailPresets || []).forEach(p => {
       if (have.has(p.t)) return;
-      (S.mails = S.mails || []).push(mailFromPreset(p)); have.add(p.t); n++;
+      const _m = mailFromPreset(p);
+      (S.mails = S.mails || []).push(_m); mkRemember([_m]); have.add(p.t); n++;
     });
     if (!n) { toast('模板都已经在信箱里了'); return; }
     dirty.add('mails'); updateMeter(); render();
@@ -9845,7 +9976,8 @@ pane.addEventListener('click', e => {
   if (add) {
     const p = (DATA.mailPresets || [])[+add.dataset.mailadd];
     if (!p) return;
-    (S.mails = S.mails || []).push(mailFromPreset(p));
+    const _m = mailFromPreset(p);
+    (S.mails = S.mails || []).push(_m); mkRemember([_m]);
     dirty.add('mails'); updateMeter(); render();
     toast('已加入「' + p.t + '」');
     return;
