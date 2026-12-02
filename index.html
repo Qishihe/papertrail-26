@@ -490,7 +490,7 @@ td:first-child{color:var(--ink3);width:56px;font-variant-numeric:tabular-nums}
   background:#fff;text-align:center;transition:all .16s;cursor:pointer;
 }
 .dropzone:hover,.dropzone.hot{border-color:var(--green2);background:var(--greenL)}
-.dropzone .frog{font-size:font-size:40px;line-height:1;margin-bottom:var(--sp-3);filter:saturate(.9)}
+.dropzone .frog{font-size:40px;line-height:1;margin-bottom:var(--sp-3);filter:saturate(.9)}
 .dropzone h3{margin:0 0 var(--sp-2);font-size:var(--fs-md)}
 .dropzone p{margin:0;color:var(--ink3);font-size:var(--fs-sm)}
 .tips{margin-top:var(--sp-5);color:var(--ink3);font-size:var(--fs-xs);line-height:1.9;text-align:left;max-width:520px}
@@ -1450,13 +1450,63 @@ table.m-table td:has(.tm-thumb.pc-photo) .tm-thumb.pc-photo{
   .tb-own .row{gap:6px}
   .tb-own .row input[type=number]{width:76px;flex:0 0 auto}
 }
+
+/* ================= v3.73 克制的 Apple 化视觉层 =================
+   只收交互质感：即时反馈 / 可中断过渡 / 层级 / 无障碍。
+   不动配色字阶、不动圆角体系、不动结构、不动存档逻辑。
+   写在样式表末尾，靠顺序覆盖历史规则。 */
+:root{
+  /* Apple sheet≈阻尼0.8/响应0.3s 的 Web 曲线近似：起步快、收尾稳、几乎不过冲 */
+  --ease-snap:cubic-bezier(.32,.72,0,1);
+  --ease-press:cubic-bezier(.2,.9,.3,1);
+  --t-press:.1s; --t-ui:.22s; --t-sheet:.3s;
+}
+/* 顶栏：极轻毛玻璃，给内容一个稳定的"浮在上面"的层级；不支持时退回实底 */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  header{background:rgba(255,255,255,.86);-webkit-backdrop-filter:saturate(160%) blur(14px);
+    backdrop-filter:saturate(160%) blur(14px)}
+}
+/* 按钮：按下即时缩放反馈（比原来只 translateY 更"实"），抬起走弹簧曲线回位 */
+.btn,.btn.sm{transition:background var(--t-press) var(--ease-press),
+  border-color var(--t-press) var(--ease-press),
+  box-shadow var(--t-press) var(--ease-press),
+  transform var(--t-press) var(--ease-press)}
+.btn:active:not(:disabled){transform:scale(.955) translateY(1px)}
+.btn.primary:active:not(:disabled){box-shadow:0 1px 2px rgba(63,122,86,.18)}
+/* 导航项 / 胶囊 / 标签：切换即时，可中断 */
+.nav-item,.nav-gh,.nav-tmh,.chip,.tab{transition:background var(--t-press) var(--ease-press),
+  color var(--t-press) var(--ease-press),transform var(--t-press) var(--ease-press)}
+.nav-item:active:not(.on),.nav-gh:active,.chip:active,.tab:active{transform:scale(.975)}
+/* 卡片：层级靠阴影，不靠新边框；hover 只给可交互卡片微抬升，静态卡片保持安静 */
+.card{transition:box-shadow var(--t-ui) var(--ease-snap)}
+details.card>summary{transition:background var(--t-ui) var(--ease-snap)}
+/* 焦点环：键盘用户可见，且不被 overflow 裁掉 */
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible,.nav-item:focus-visible,
+.nav-gh:focus-visible,.nav-search:focus-visible,.tab:focus-visible,
+button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
+/* 抽屉 / 全局搜索面板：出场入场同一条曲线，可随时打断 */
+.cmdk{transition:opacity var(--t-sheet) var(--ease-snap)}
+.cmdk-box{transition:transform var(--t-sheet) var(--ease-snap),opacity var(--t-sheet) var(--ease-snap)}
+/* 拖放区：进入时给一点"吸住"的反馈，离开即可中断还原 */
+.dropzone{transition:border-color var(--t-ui) var(--ease-snap),background var(--t-ui) var(--ease-snap),
+  transform var(--t-ui) var(--ease-snap)}
+.dropzone.hot{transform:scale(1.008)}
+/* 说明文字：段距放松一点，行宽守住 80ch，不换字号 */
+.tips{line-height:1.85}
+.page-desc{line-height:1.75}
+/* 减弱动效：交互反馈一并关掉，不只关 animation */
+@media (prefers-reduced-motion:reduce){
+  .btn:active:not(:disabled),.nav-item:active,.nav-gh:active,.chip:active,
+  .tab:active,.dropzone.hot{transform:none!important}
+  .cmdk,.cmdk-box,.card,details.card>summary{transition:none!important}
+}
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.72</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.73</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
