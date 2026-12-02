@@ -1523,13 +1523,70 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
   .irow .plus5{padding:0 6px;min-width:0}
 }
 @media (prefers-reduced-motion:reduce){.house-tabs .tab:active{transform:none!important}}
+
+/* ================= v3.75 时间记录层级与布局 =================
+   只补手机端列名与时间含义；不动配色字阶、不动存档读写。 */
+@media (max-width:720px){
+  /* kvf 表被 decorateTables 跳过，td 的 data-l 由模板直接写好，这里显式显示 */
+  details.card[data-tc="田地|花盆"]>.fold-body>table.m-table td[data-l]::before,
+  details.card[data-tc="手工台 · 祈愿物"]>.fold-body>table.m-table td[data-l]::before,
+  details.card[data-tc="手工台 · 纪念品"]>.fold-body>table.m-table td[data-l]::before{
+    display:block!important;content:attr(data-l);flex:0 0 76px;white-space:normal;
+    color:var(--ink3);font-size:var(--fs-xs);line-height:1.35
+  }
+  /* 旧的三列特化把行改成 grid 并隐藏 ::before，这里让这几张卡回到「标签 + 值」的 flex 行 */
+  details.card[data-tc="田地|花盆"]>.fold-body>table.m-table tr:has(>td:nth-child(3)),
+  details.card[data-tc="手工台 · 祈愿物"]>.fold-body>table.m-table tr:has(>td:nth-child(3)),
+  details.card[data-tc="手工台 · 纪念品"]>.fold-body>table.m-table tr:has(>td:nth-child(3)){
+    display:block!important;padding:9px 0
+  }
+  details.card[data-tc="田地|花盆"]>.fold-body>table.m-table tr:has(>td:nth-child(3))>td,
+  details.card[data-tc="手工台 · 祈愿物"]>.fold-body>table.m-table tr:has(>td:nth-child(3))>td,
+  details.card[data-tc="手工台 · 纪念品"]>.fold-body>table.m-table tr:has(>td:nth-child(3))>td{
+    display:flex!important;width:100%!important;padding:4px 0;border:none;text-align:left
+  }
+  /* 祈愿物的双时间格：两行各自带标签，不再挤在一个 td 里 */
+  details.card[data-tc="手工台 · 祈愿物"]>.fold-body>table.m-table td.tm-double{display:block;width:100%!important}
+  details.card[data-tc="手工台 · 祈愿物"]>.fold-body>table.m-table td.tm-double .tm-duo{
+    display:flex!important;align-items:center;gap:8px;width:100%!important;margin:0!important;padding:4px 0!important;border:0!important
+  }
+  details.card[data-tc="手工台 · 祈愿物"]>.fold-body>table.m-table td.tm-double .tm-duo::before{
+    content:attr(data-l);flex:0 0 76px;color:var(--ink3);font-size:var(--fs-xs);line-height:1.35
+  }
+  details.card[data-tc="手工台 · 祈愿物"]>.fold-body>table.m-table td.tm-double .tm-duo+.tm-duo{
+    margin-top:8px!important;padding-top:8px!important;border-top:1px dashed var(--line2)!important
+  }
+  details.card[data-tc="手工台 · 祈愿物"]>.fold-body>table.m-table tr:has(>td:nth-child(3))>td.tm-double{
+    display:block!important;width:100%!important
+  }
+  details.card[data-tc="手工台 · 祈愿物"]>.fold-body>table.m-table td.tm-double .tm-duo{box-sizing:border-box}
+  details.card[data-tc="手工台 · 祈愿物"]>.fold-body>table.m-table td.tm-double .tm-duo .tm-cell{
+    display:block;flex:1;min-width:0;width:auto!important
+  }
+  /* 时间含义说明：跟表头同一底色，别用卡片框再包一层 */
+  .tm-legend-inline{
+    margin:0 0 10px;padding:8px 10px;border-radius:var(--r-md);
+    background:var(--greenL,#eef5f0);border:1px solid var(--line2);
+    font-size:var(--fs-xs);line-height:1.7;color:var(--ink2)
+  }
+  .tm-legend-inline b{color:var(--green)}
+  .tm-legend-inline code{font-size:.95em}
+}
+/* 桌面端也显示含义说明，字号跟 unit 一致 */
+.tm-legend-inline{
+  margin:0 0 10px;padding:8px 10px;border-radius:var(--r-md);
+  background:var(--greenL,#eef5f0);border:1px solid var(--line2);
+  font-size:12px;line-height:1.7;color:var(--ink2)
+}
+.tm-legend-inline b{color:var(--green)}
+.tm-legend-inline code{font-size:.95em}
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.74</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.75</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2774,7 +2831,8 @@ const TIME_VIEWS = [
   { k:'time-wish',   n:'手工台 · 祈愿物',     ic:TIME_IC.wish,   card:'手工台 · 祈愿物', g:'craft' },
   { k:'time-stamp',  n:'手工台 · 纪念品',     ic:TIME_IC.stamp,  card:'手工台 · 纪念品', g:'craft' },
   { k:'time-trip',   n:'旅行 / 访客',         ic:TIME_IC.trip,   card:'旅行 / 访客', g:'travel' },
-  { k:'time-fur',    n:'家具工坊',           ic:TIME_IC.fur,    card:'家具工坊 · 制作时间', g:'home', a:['庭院物什'] },
+  { k:'time-fur',    n:'家具工坊',           ic:TIME_IC.fur,    card:'家具工坊 · 制作时间', g:'home' },
+  { k:'time-yard',   n:'庭院物什',           ic:TIME_IC.fur,    card:'庭院物什 · 制作时间', g:'home', a:['庭院物什'] },
   { k:'time-kitchen',n:'厨房',               ic:TIME_IC.kitchen,card:'厨房 · 做菜时间', g:'home' },
   { k:'time-land',   n:'土地 / 到账',         ic:TIME_IC.land,   card:'土地|土地 · 到账', a:['土地','土地 · 到账'], g:'home' },
   { k:'time-field',  n:'田地 / 花盆',         ic:TIME_IC.field,  card:'田地 / 花盆',     a:['田地','花盆'], g:'home' },
@@ -6990,7 +7048,7 @@ function yardCraftCard(){
         '<button type="button" class="btn sm" data-timeshift="yard" data-sec="21600">+6 小时</button> ' +
         '<button type="button" class="btn sm" data-timeshift="yard" data-sec="-99999999">立刻完成</button></p>')
     : '';
-  return '<details class="card" data-tc="家具工坊|庭院物什"><summary><h2>庭院物什 · 制作时间</h2>' +
+  return '<details class="card" data-tc="庭院物什"><summary><h2>庭院物什 · 制作时间</h2>' +
     '<span class="hint">不倒翁 / 堆肥箱 / 挂兜 / 花盆 / 信箱</span></summary><div class="fold-body">' +
     head + pickRow + table +
     '<p class="unit" style="margin:10px 0 0">规则（offline-furniture.js）：五个图纸各配一种特殊材料（植物果实 / 手工合页 / 彩色编绳 / 彩色彩泥 / 结实木板），' +
@@ -7246,10 +7304,13 @@ function timeEntryList(){
    ['旅友离开', visitor, 'leaveTime', 'visitor-time', 'safe'],
    ['上次离开', visitor, 'lastLeaveTime', 'visitor-time', 'safe']]
     .forEach(a => tlAdd('旅行 / 访客', a[0], a[2], a[3], '', a[1] ? a[1][a[2]] : 0, a[4]));
-  const craftG = craft.courtyard ? '庭院物什' : '家具工坊';
+  /* v3.75：家具工坊 / 庭院物什同一级——两组始终都列，不随当前做的任务二选一。
+     同一份 craft 时间在两组都能点到，各自进独立页看各自的卡。 */
   [['开工', 'startedAt', 'fur-craft', 'minor'], ['预计完工', 'finishAt', 'fur-craft', 'minor'],
-   ['暂停于', 'pausedAt', 'fur-craft', 'minor']].forEach(a =>
-    tlAdd(craftG, a[0], a[1], a[2], a[1], craft[a[1]], a[3]));
+   ['暂停于', 'pausedAt', 'fur-craft', 'minor']].forEach(a => {
+    tlAdd('家具工坊', a[0], a[1], a[2], a[1], craft[a[1]], a[3]);
+    tlAdd('庭院物什', a[0], a[1], a[2], a[1], craft[a[1]], a[3]);
+  });
   tlAdd('家具工坊', '上次完工', 'workFinishedAt', 'fur-work', '', S.workFinishedAt, 'safe');
   tlAdd('家具工坊', '上次修复', 'at', 'fur-repair', 'at', lastRepair.at, 'safe');
   [['下锅', 'startedAt', 'kitchen-job', 'minor'], ['出锅（完成）', 'endAt', 'kitchen-job', 'minor'],
@@ -7302,12 +7363,12 @@ function paneTime(){
   const WISH = ['三叶草', '笔记', '柳环', '礼品盒', '中国结', '路标'];
   const wishRows = wishes.map(o => {
     const x = o.x;
-    return '<tr><td>' + tmThumb('wish', x.id) + '第 ' + (o.i + 1) + ' 件</td><td>' + wishName(x.id) +
+    return '<tr><td data-l="序号">' + tmThumb('wish', x.id) + '第 ' + (o.i + 1) + ' 件</td><td data-l="款式">' + wishName(x.id) +
       '<span class="raw-detail"> · ' + (x.id ?? '') + ' 号</span>' +
-      '</td><td>' + (x.state ?? '') + ' / 4</td>' +
-      '<td class="tm-double">' + tmInput('wish-make', o.i, x.make_time, 'make_time', 'minor') +
-        tmInput('wish-stamp', o.i, x.stamp_time, 'stamp_time', 'minor') + '</td>' +
-      '<td>' + ((Number(x.stamp_state) || 0) ? '已盖章' : '未盖章') + '</td></tr>';
+      '</td><td data-l="完成度">' + (x.state ?? '') + ' / 4</td>' +
+      '<td class="tm-double"><div class="tm-duo" data-l="做好时间">' + tmInput('wish-make', o.i, x.make_time, 'make_time', 'minor') + '</div>' +
+        '<div class="tm-duo" data-l="盖章时间">' + tmInput('wish-stamp', o.i, x.stamp_time, 'stamp_time', 'minor') + '</div></td>' +
+      '<td data-l="盖章状态">' + ((Number(x.stamp_state) || 0) ? '已盖章' : '未盖章') + '</td></tr>';
   }).join('') || '<tr><td colspan="6" class="unit">没有手工祈愿物，去「祈愿物」页加一张</td></tr>';
 
   const stampName = id => {
@@ -7315,9 +7376,9 @@ function paneTime(){
     return d && d.n ? d.n : ('第 ' + id + ' 款');
   };
   const stampRows = stamps.map(o =>
-    '<tr><td>' + tmThumb('stamp', o.x.id) + stampName(o.x.id) +
-      '<span class="raw-detail"> · ' + (o.x.id ?? '') + '</span></td><td>' + (Number(o.x.state) || 0) + ' 次</td>' +
-    '<td>' + tmInput('stamp-time', o.i, o.x.time, 'time', 'safe') + '</td></tr>').join('') ||
+    '<tr><td data-l="款式">' + tmThumb('stamp', o.x.id) + stampName(o.x.id) +
+      '<span class="raw-detail"> · ' + (o.x.id ?? '') + '</span></td><td data-l="印过几次">' + (Number(o.x.state) || 0) + ' 次</td>' +
+    '<td data-l="刻制时间">' + tmInput('stamp-time', o.i, o.x.time, 'time', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="3" class="unit">没有刻过印章</td></tr>';
 
   const row = (label, field, obj, kind, lv) =>
@@ -7350,12 +7411,12 @@ function paneTime(){
     '<tr><td colspan="3" class="unit">没有肥力到账记录</td></tr>';
 
   const cloverRows = (S.clovers || []).map((c, i) =>
-    '<tr><td>第 ' + (i + 1) + ' 株</td><td>' + tmInput('clover-grown', i, c.grownAt, 'grownAt', 'safe') +
-    '</td><td>' + tmInput('clover-harvest', i, c.last_harvest, 'last_harvest', 'safe') + '</td></tr>').join('') ||
+    '<tr><td data-l="株">第 ' + (i + 1) + ' 株</td><td data-l="长出时间">' + tmInput('clover-grown', i, c.grownAt, 'grownAt', 'safe') +
+    '</td><td data-l="上次采摘">' + tmInput('clover-harvest', i, c.last_harvest, 'last_harvest', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="3" class="unit">田里没有三叶草</td></tr>';
   const plantRows = ((S.garden || {}).plants || []).map((p, i) =>
-    '<tr><td>' + tmThumb('flower', p.id) + '#' + (i + 1) +
-      (p.seed ? ' · ' + plantName(p.seed) : '') + '</td><td>' +
+    '<tr><td data-l="盆栽">' + tmThumb('flower', p.id) + '#' + (i + 1) +
+      (p.seed ? ' · ' + plantName(p.seed) : '') + '</td><td data-l="上次打理">' +
     tmInput('plant-last', i, p.lastAt, 'lastAt', 'safe') + '</td></tr>').join('') ||
     '<tr><td colspan="2" class="unit">花盆里没有植物</td></tr>';
 
@@ -7389,6 +7450,9 @@ function paneTime(){
     '<details class="card" data-tc="手工台 · 祈愿物"><summary><h2>手工台 · 祈愿物</h2>' +
       '<span class="fold-cnt">' + wishes.length + ' 件</span>' +
       '</summary><div class="fold-body">' +
+      '<div class="tm-legend-inline"><b>时间怎么看：</b>' +
+      '<code>make_time</code> 是<b>祈愿物做好的时刻</b>（游戏按它算留到下一次出门的先后）；' +
+      '<code>stamp_time</code> 是后来<b>盖章的时刻</b>。两者都是 Unix 秒，未盖章时后者为空。</div>' +
       '<table class="kvf m-table"><tr><th>序号</th><th>款式</th><th>完成度</th><th>做好的 / 盖章时间</th>' +
       '<th>盖章状态</th></tr>' + wishRows + '</table>' +
       '<p class="unit" style="margin:10px 0 0">' + (hc.pendingWish
@@ -7401,6 +7465,9 @@ function paneTime(){
     '<details class="card" data-tc="手工台 · 纪念品"><summary><h2>手工台 · 纪念品（印章）</h2>' +
       '<span class="fold-cnt">' + stamps.length + ' 枚</span>' +
       '<span class="hint">刻制时间</span></summary><div class="fold-body">' +
+      '<div class="tm-legend-inline"><b>时间怎么看：</b>' +
+      '<code>time</code> 是这枚印章<b>最近一次刻制的时刻</b>；<code>state</code> 是最多 3 次的印痕数量，' +
+      '收进手工册时同款合并、<code>count</code> 记实际次数。Unix 秒，改完即时写回。</div>' +
       '<table class="kvf m-table"><tr><th>款式</th><th>印过几次</th><th>刻制时间</th></tr>' + stampRows + '</table>' +
       '<p class="unit" style="margin:8px 0 0">同一款印章最多印 3 次（<code>state</code>），收进手工册时合并成一条、<code>count</code> 记实际次数；' +
       '刻制时间取最近一次。日版 6 款两款一位旅友，遇过那位才刻得出来。</p></div></details>' +
@@ -7513,6 +7580,11 @@ function paneTime(){
     '<details class="card" data-tc="田地|花盆"><summary><h2>田地 / 花盆</h2>' +
       '<span class="fold-cnt">' + ((S.clovers || []).length + ((S.garden || {}).plants || []).length) + ' 株</span>' +
       '</summary><div class="fold-body">' +
+      '<div class="tm-legend-inline"><b>时间怎么看：</b>' +
+      '<code>grownAt</code> 是这株三叶草<b>长好的时刻</b>（到点才可采）；' +
+      '<code>last_harvest</code> 是<b>上次采摘时刻</b>，游戏按它算重生冷却，采过就进入 <code>rebirth_span</code> 倒计时；' +
+      '<code>plants[].lastAt</code> 是花盆这株<b>上次结算生长的时刻</b>，游戏从它按小时推进、同时算肥力流失。' +
+      '三者都是 Unix 秒，改完即时写回存档。</div>' +
       '<table class="kvf m-table"><tr><th>#</th><th>长出时间</th><th>上次采摘</th></tr>' + cloverRows + '</table>' +
       '<table class="kvf m-table" style="margin-top:10px"><tr><th>#</th><th>上次打理</th></tr>' + plantRows + '</table></div></details>' +
 
