@@ -1325,6 +1325,12 @@ table.kvf.m-table td.cook-dish,table.kvf.m-table td.cook-mats{display:flex;align
 table.kvf.m-table td.cook-dish .cook-ico,table.kvf.m-table td.cook-mats .cook-ico{margin-right:2px}
 .cook-mat{white-space:nowrap}
 .cook-plus{color:var(--ink3);font-size:11px;margin:0 3px}
+/* v3.69 制作配方：材料图 + 名称成组，换行不挤压 */
+.recipe-mat{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;
+  margin:0 6px 2px 0;line-height:1.4}
+.recipe-mat .cook-ico{margin-right:0}
+table.kvf.m-table td.rp-cell{display:flex;align-items:center;flex-wrap:wrap;
+  gap:2px 4px;min-width:0}
 @media (max-width:720px){
   .cook-ico{width:18px;height:18px;flex-basis:18px;vertical-align:-4px}
   .cook-plus{margin:0 1px}
@@ -1443,7 +1449,7 @@ table.m-table td:has(.tm-thumb.pc-photo) .tm-thumb.pc-photo{
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.68</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.69</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3558,26 +3564,125 @@ function furToolsOf(fid){
   return kinds.sort();
 }
 
-/* 28 个部位的配方速查表（整张表一次摊开，方便对照游戏里的家具工坊） */
-function furRecipeTableHtml(){
+/* v3.69 制作配方配图：通用取图，key 用 ICONS 的命名空间 it / fur / yard / bdw / bdwl */
+function craftIco(key, id){
+  const src = ICONS[key + ':' + id];
+  return src ? '<img class="cook-ico" src="' + src + '" alt="" draggable="false">' : '';
+}
+/* 家具成品代表图：每个部位取素款第一件，用来给配方表做视觉锚点 */
+function furRepId(t){
+  const x = (DATA.furniture || []).find(f => Number(f.t) === Number(t) && Number(f.s) === 1);
+  return x ? x.id : 0;
+}
+let FUR_Q = '';
+function furRecipeRows(q){
+  q = String(q || '').trim().toLowerCase();
   const types = Object.keys(CRAFT.recipes).map(Number).sort((a, b) => a - b);
   const rows = types.map(t => {
-    const row = CRAFT.recipes[t], parts = [], kinds = [];
+    const row = CRAFT.recipes[t], mats = [], kinds = [];
     row.forEach((n, i) => {
       if (!(n > 0)) return;
       const id = CRAFT.matIds[i];
-      parts.push(itemName(id) + ' ×' + n);
+      mats.push('<span class="recipe-mat">' + craftIco('it', id) + esc(itemName(id)) + ' ×' + n + '</span>');
       const k = CRAFT.toolOf[id];
       if (k && kinds.indexOf(k) < 0) kinds.push(k);
     });
-    const steps = row.reduce((a, b) => a + b, 0);
-    return '<tr><td>' + esc(furTypeName(t)) + '</td><td>' + esc(parts.join(' / ')) + '</td><td>' +
+    const label = furTypeName(t), steps = row.reduce((a, b) => a + b, 0);
+    if (q && (label + mats.map(x => x.replace(/<[^>]*>/g, '')).join(' ') +
+        kinds.map(k => CRAFT.toolName[k]).join(' ')).toLowerCase().indexOf(q) < 0) return '';
+    return '<tr><td class="cook-dish">' + craftIco('fur', furRepId(t)) + esc(label) + '</td>' +
+      '<td class="rp-cell">' + mats.join('') + '</td><td>' +
       esc(kinds.sort().map(k => CRAFT.toolName[k]).join(' + ') || '—') + '</td><td>' + steps + '</td></tr>';
-  }).join('');
-  return '<details class="recipe-box"><summary>配方速查 · ' + types.length + ' 个部位（解析自离线版 14.3）</summary>' +
-    '<table class="kvf m-table recipe-table"><tr><th>部位</th><th>普通材料</th><th>工具</th><th>工序</th></tr>' + rows + '</table>' +
+  }).filter(Boolean);
+  return rows.join('') || '<tr><td colspan="4" class="unit">没有匹配的部位</td></tr>';
+}
+/* 家具配方表：sub=true 作为百科里的子卡，否则是独立卡 */
+function furRecipeHtml(q, sub){
+  const cls = sub ? 'recipe-box' : 'card', tc = sub ? '' : ' data-tc="家具|制作配方"';
+  return '<details class="' + cls + '"' + tc + '><summary><h2>家具制作配方</h2>' +
+    '<span class="fold-cnt">28 个部位</span><span class="hint">成品代表图 · 材料 · 工具 · 工序</span></summary>' +
+    '<div class="fold-body"><div class="cook-box">' +
+    '<p class="unit">解析自离线版 14.3 的 <code>offline-furniture.js</code>。每件普通材料算一道工序，' +
+    '90–150 分钟 × 工具倍率（简易 1 / 实用 0.7 / 精制 0.7）；风格款再加 1 件风格材料，不占工序。</p>' +
+    '<input class="cdx-search furRecipeSearch" placeholder="搜部位或材料，例：岩壁、砂石、铜块" value="' + esc(q || FUR_Q) + '">' +
+    '<div class="recipe-box"><table class="kvf m-table recipe-table">' +
+    '<tr><th>部位（成品）</th><th>普通材料</th><th>工具</th><th>工序</th></tr>' +
+    '<tbody class="furRecipeGrid">' + furRecipeRows(q || FUR_Q) + '</tbody></table></div>' +
+    '<p class="unit" style="margin:8px 0 0">风格材料：岩纹石 / 正丹纸 / 棕榈叶 / 海螺贝 / 紫檀木 / 细篷布 / 秋芦荻 / 织彩带。' +
+    '素 / 夕拾 / 许愿款不用风格材料。</p></div></div></details>';
+}
+/* 时间记录页原入口保留，改为带图版本 */
+function furRecipeTableHtml(){
+  return '<details class="recipe-box"><summary>配方速查 · 28 个部位（解析自离线版 14.3）</summary>' +
+    '<div class="cook-box"><table class="kvf m-table recipe-table">' +
+    '<tr><th>部位（成品）</th><th>普通材料</th><th>工具</th><th>工序</th></tr>' +
+    furRecipeRows('') + '</table>' +
     '<p class="unit" style="margin:8px 0 0">每件普通材料算一道工序，90–150 分钟（截断正态）× 工具速度倍率（简易 1 / 实用 0.7 / 精制 0.7）；' +
-    '风格款再加 1 个该风格的特殊材料，特殊材料不单独占工序。素 / 夕拾 / 许愿 不用特殊材料。</p></details>';
+    '风格款再加 1 个该风格的特殊材料，特殊材料不单独占工序。素 / 夕拾 / 许愿 不用特殊材料。</p></div></details>';
+}
+/* 不倒翁制作配方：图纸 + 普通材料 + 特殊材料 + 贴片组合规则 */
+function tumblerRecipeHtml(sub){
+  const cls = sub ? 'recipe-box' : 'card', tc = sub ? '' : ' data-tc="不倒翁|制作配方"';
+  const yd = YARD_KINDS.tumbler;
+  const mats = (YARD_COMMON.tumbler || []).map(id =>
+    '<span class="recipe-mat">' + craftIco('it', id) + esc(itemName(id)) + ' ×1</span>').join('');
+  return '<details class="' + cls + '"' + tc + '><summary><h2>不倒翁 · 制作配方</h2>' +
+    '<span class="fold-cnt">图纸 10401</span><span class="hint">松木 + 毛边纸 + 植物果实</span></summary>' +
+    '<div class="fold-body"><div class="cook-box">' +
+    '<table class="kvf m-table"><tr><th>图纸</th><td class="rp-cell">' +
+      craftIco('it', yd.dw) + esc(itemName(yd.dw)) + ' <span class="raw-detail">#' + yd.dw + '</span></td></tr>' +
+    '<tr><th>普通材料</th><td class="rp-cell">' + mats + '</td></tr>' +
+    '<tr><th>特殊材料</th><td class="rp-cell">' + craftIco('it', yd.sp) + esc(itemName(yd.sp)) +
+      ' <span class="raw-detail">#' + yd.sp + '</span></td></tr>' +
+    '<tr><th>工序</th><td class="rp-cell">2 道 · 刷洗 + 裁剪（各 90–150 分钟 × 工具倍率）</td></tr>' +
+    '<tr><th>成品</th><td class="rp-cell">' + craftIco('bdw', yd.base) + '随机底座 + 随机贴片组合</td></tr>' +
+    '</table>' +
+    '<p class="unit" style="margin:8px 0 0">贴片按游戏内置规则：<b>1 张脸 + 可选装饰 / 壳 / 爱心 / 侧饰</b>，' +
+    '坐标全 0 由游戏自己摆位，组合不与已有不倒翁重复。编辑器「🎲 随机生成」照搬这套规则，直接写档、不扣仓库库存。</p>' +
+    '</div></div></details>';
+}
+/* 庭院物什制作配方：五类图纸 + 普通材料 + 特殊材料 + 风格款对照 */
+function yardRecipeHtml(sub){
+  const cls = sub ? 'recipe-box' : 'card', tc = sub ? '' : ' data-tc="庭院|物什制作配方"';
+  const rows = YARD_KIND_ORDER.map(k => {
+    const y = YARD_KINDS[k];
+    const pic = k === 'tumbler' ? craftIco('bdw', y.base) : craftIco('yard', y.base);
+    const seen = {}, mats = [];
+    (YARD_COMMON[k] || []).forEach(id => { seen[id] = (seen[id] || 0) + 1; });
+    Object.keys(seen).forEach(id => mats.push('<span class="recipe-mat">' + craftIco('it', id) +
+      esc(itemName(id)) + (seen[id] > 1 ? ' ×' + seen[id] : '') + '</span>'));
+    const sty = YARD_STYLE[k] ? Object.keys(YARD_STYLE[k]).length + ' 款' : '—（随机组合）';
+    return '<tr><td class="cook-dish">' + pic + esc(y.name) + '</td><td class="rp-cell">' +
+      craftIco('it', y.dw) + esc(itemName(y.dw)) + ' <span class="raw-detail">#' + y.dw + '</span></td><td class="rp-cell">' + mats.join('') +
+      '</td><td class="rp-cell">' + craftIco('it', y.sp) + esc(itemName(y.sp)) +
+      '</td><td>' + sty + '</td></tr>';
+  }).join('');
+  const styleRows = YARD_KIND_ORDER.filter(k => YARD_STYLE[k]).map(k => {
+    const items = YARD_STYLE[k];
+    return Object.keys(items).map(ex => {
+      const pid = items[ex];
+      return '<tr><td class="rp-cell">' + craftIco('it', ex) + esc(itemName(ex)) +
+        '</td><td class="rp-cell">' + craftIco('yard', pid) + esc(yardProductName(k, pid)) +
+        '</td></tr>';
+    }).join('');
+  }).join('');
+  return '<details class="' + cls + '"' + tc + '><summary><h2>庭院物什 · 制作配方</h2>' +
+    '<span class="fold-cnt">5 类</span><span class="hint">图纸 + 特殊材料 → 成品</span></summary>' +
+    '<div class="fold-body"><div class="cook-box">' +
+    '<table class="kvf m-table"><tr><th>成品</th><th>图纸</th><th>普通材料</th><th>特殊材料</th><th>风格款</th></tr>' +
+    rows + '</table>' +
+    '<p class="unit" style="margin:8px 0 0">图纸 + 对应特殊材料决定做哪一类；普通材料每件一道工序。' +
+    '风格款是「基础特殊材料 + 风格材料」另外配出来的皮肤，风格材料不占工序。</p>' +
+    '<details class="recipe-box"><summary>风格材料 → 成品对照 · ' + (styleRows.match(/<tr>/g) || []).length + ' 款</summary>' +
+    '<table class="kvf m-table"><tr><th>风格材料</th><th>成品</th></tr>' + styleRows + '</table></details>' +
+    '</div></div></details>';
+}
+/* 百科页：三套配方统一入口 */
+function craftRecipeCodexHtml(){
+  return '<details class="card" data-tc="百科全书|制作配方"><summary><h2>制作配方</h2>' +
+    '<span class="fold-cnt">家具 / 不倒翁 / 物什</span><span class="hint">照游戏源码整理，配图可查</span></summary>' +
+    '<div class="fold-body">' + furRecipeHtml(FUR_Q, true) + tumblerRecipeHtml(true) +
+    yardRecipeHtml(true) + '</div></details>';
 }
 /* 时间词：过去写"多久之前"，未来写"还有多久"；跨天换"昨天/前天/明天/后天 + 时分"，再远写日期。 */
 const TW = { justNow: 60, hour: 3600, day: 86400, week: 604800 };
@@ -4307,6 +4412,7 @@ function paneYard(){
     '<p class="page-desc">堆肥堆 / 收纳口袋 / 花盆是<b>已拥有的款式</b>集合；<b>肥料格</b>放庭院肥料（水溶肥 / 缓释肥），-1 是空格。' +
       '三叶草田地与催熟在左侧「田地」页；床边花瓶和花盆种植在「花瓶」页；背包 / 桌面在「桌面 / 背包」页。' +
       '摆件款式删少了游戏会自己补回。</p>' +
+    yardRecipeHtml(false) +
     yardCard() +
   '</div>';
 }
@@ -4414,6 +4520,7 @@ function paneFurniture(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>家具</h1><span class="sub">' + have.size + ' / ' + DATA.furniture.length + ' 已拥有</span></div>' +
     '<p class="page-desc">拥有 = 能在仓库里看到并摆放。摆放到房间还需要额外的 <code>put_fur</code> 记录，这里只改「拥有」。</p>' +
+    furRecipeHtml(FUR_Q, false) +
 
     '<div class="card">' +
       '<div class="card-h"><h2>物什</h2><span class="hint">庭院陈设，点条目跳到编辑页</span></div>' +
@@ -4639,6 +4746,7 @@ function paneTumbler(){
       '贴片是眼睛 / 装饰 / 底部 / 中段编号（不是道具 id），可改坐标、角度和镜像；预览按游戏的图层顺序合成。' +
       '「🎲 随机生成」照搬游戏内置规则：<b>1 张脸 + 可选装饰 / 壳 / 爱心 / 侧饰</b>，坐标全 0 由游戏自己摆位，' +
       '组合不与已有重复。<code>show_index</code> 从 1 起算，写 0 或超出条目数庭院里就不显示。</p>' +
+    tumblerRecipeHtml(false) +
     '<div class="card tb-own">' +
       '<div class="card-h"><h2>收藏</h2>' +
         '<button class="btn sm primary" id="tbAdd">＋ 加一个不倒翁</button>' +
@@ -5237,6 +5345,7 @@ function paneCodex(){
       '「可制作」按当前仓库判断，改仓库后回这一页重新看即可。</p>' +
       '<input id="cookSearch" class="cdx-search" placeholder="搜成品或材料，例：双皮奶、米、腊八粥" value="' + esc(COOK_Q) + '">' +
       '<div id="cookGrid">' + cookRecipeHtml(COOK_Q, true) + '</div></div></details>' +
+    craftRecipeCodexHtml() +
     '<div class="card">' +
       '<div class="card-h"><h2>物品速查</h2><span class="hint" id="codexCnt">' + list.length + ' / ' + all.length + ' 项</span></div>' +
       '<div class="cdx-filters">' +
@@ -8804,6 +8913,14 @@ pane.addEventListener('input', e => {
   if (t.id === 'albumSearch') { ALBUM_Q = t.value; refreshAlbumPool(); return; }
   if (t.id === 'codexSearch') { CODEX_Q = t.value; refreshCodex(); return; }
   if (t.id === 'cookSearch') { COOK_Q = t.value; var g=document.getElementById('cookGrid'); if(g) g.innerHTML=cookRecipeHtml(COOK_Q, true); return; }
+  if (t.classList && t.classList.contains('furRecipeSearch')) {
+    FUR_Q = t.value;
+    var gs = document.querySelectorAll('.furRecipeGrid');
+    if (gs && gs.length) for (var i = 0; i < gs.length; i++) gs[i].innerHTML = furRecipeRows(FUR_Q);
+    var ins = document.querySelectorAll('.furRecipeSearch');
+    if (ins && ins.length) for (var j = 0; j < ins.length; j++) if (ins[j] !== t) ins[j].value = FUR_Q;
+    return;
+  }
   const picField = t.classList && /pic-(world|comp|date|id)/.test(t.className);
   if (handleExtra(t)) {
     if (picField && t.closest('#photoEditDlg')) refreshPhotoList();
