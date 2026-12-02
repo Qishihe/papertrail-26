@@ -1586,7 +1586,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.75</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.76</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -4319,24 +4319,24 @@ function warehouseInnerHtml(){
   const groups = {};
   /* 国家胶囊筛选：全部 / 中国 / 日本。日本 id 来自 JP_ITEM_IDS。
      注意保留原始索引 i——删/改数量的 data-i 指向 S.house 的真实位置，不能用过滤后的下标。 */
+  /* v3.76 仓库日本分类统一：日本道具按自身 l 字段归入，和中国道具同一套类别；
+     不再单列「日本」组，也不再有「日本」分类胶囊。保留原始索引 i 供删/改数量用。 */
   h.forEach((row, i) => {
     const isJp = JP_ITEM_IDS.has(row.item_id);
     if (HOUSE_REGION !== '全部' && (HOUSE_REGION === '日本') !== isJp) return;
     const it = ITEM_MAP.get(row.item_id);
-    const lb = isJp ? '日本' : (it ? it.l : '未知');   // 日本道具单列一组
+    const lb = it ? it.l : '未知';
     if (HOUSE_CAT !== '全部' && HOUSE_CAT !== lb) return;
     (groups[lb] = groups[lb] || []).push({ i, row, it });
   });
   const order = DATA.itemOrder.filter(c => groups[c]);
-  if (groups['日本']) order.unshift('日本');
   if (groups['未知']) order.push('未知');
 
   const groupsHtml = order.map(c => {
-    /* 整组都是日本道具时，分组标题已经说明了，行内再标一遍就是 74 次重复 */
-    const allJp = groups[c].every(x => JP_ITEM_IDS.has(x.row.item_id));
     const rows = groups[c].map(({ i, row, it }) => {
       const nm = it ? it.n : ('未知 id ' + row.item_id);
-      const jpTag = (!allJp && JP_ITEM_IDS.has(row.item_id)) ? '<span class="jp-tag">日本</span>' : '';
+      /* 分类不再按国家拆，日本道具靠行内小标签标出来源 */
+      const jpTag = JP_ITEM_IDS.has(row.item_id) ? '<span class="jp-tag">日本</span>' : '';
       return '<div class="irow" data-row="' + i + '" data-k="' + esc(nm) + ' ' + row.item_id + '">' +
         iconSm('it', row.item_id) +
         '<span class="iname" title="' + esc(nm) + '">' + jpTag + esc(nm) + '</span>' +
@@ -4379,14 +4379,15 @@ function refreshWarehouse(){
 
 function paneItems(){
   const h = S.house || [];
-  const seen = new Set(h.map(r => JP_ITEM_IDS.has(r.item_id) ? '日本' : ((ITEM_MAP.get(r.item_id) || {}).l || '未知')));
+  /* v3.76：日本道具按 l 字段归入普通分类，不再单列「日本」类 */
+  const seen = new Set(h.map(r => (ITEM_MAP.get(r.item_id) || {}).l || '未知'));
   const order = DATA.itemOrder.filter(c => seen.has(c));
-  if (seen.has('日本')) order.unshift('日本');
   if (seen.has('未知')) order.push('未知');
 
   return '<div class="wrap">' +
     '<div class="page-h"><h1>仓库</h1><span class="sub">' + h.length + ' 种 · ' + order.length + ' 类</span></div>' +
-    '<p class="page-desc">仓库里的所有道具，含 <b>' + JP_ITEM_IDS.size + ' 种日本道具</b>（单独一组）。' +
+    '<p class="page-desc">仓库里的所有道具，含 <b>' + JP_ITEM_IDS.size + ' 种日本道具</b>，' +
+      '按食物/护身符/道具/材料等同类项归入，行内以「日本」小标签区分。' +
       '数量直接改；删掉不要的点行尾「删」，批量加去「添加道具」页。</p>' +
     '<div class="card" id="houseCard">' + warehouseInnerHtml() + '</div>' +
     '<p class="unit" style="margin-top:12px">添加道具在左侧「添加道具」页；背包 / 桌面在左侧「桌面 / 背包」页；庭院摆件与种植在左侧「庭院」页。</p>' +
@@ -4609,17 +4610,16 @@ function paneVase(){
 let ITEM_Q = '';
 let HOUSE_REGION = '全部';   // 仓库页国家筛选：全部 / 中国 / 日本
 let HOUSE_CAT = '全部';      // 仓库页分类筛选（随国家联动）
-/* 仓库页分类胶囊：列出当前国家下仓库里实际有的分类 */
+/* 仓库页分类胶囊：v3.76 日本/中国共用同一套类别（按道具 l 字段），不再有「日本」伪类 */
 function houseCatsHtml(){
   const cats = new Set();
   (S.house || []).forEach(row => {
     const isJp = JP_ITEM_IDS.has(row.item_id);
     if (HOUSE_REGION !== '全部' && (HOUSE_REGION === '日本') !== isJp) return;
     const it = ITEM_MAP.get(row.item_id);
-    cats.add(isJp ? '日本' : (it ? it.l : '未知'));
+    cats.add(it ? it.l : '未知');
   });
   const list = ['全部'];
-  if (cats.has('日本')) list.push('日本');
   CN_ORDER.forEach(c => { if (cats.has(c)) list.push(c); });
   if (cats.has('未知')) list.push('未知');
   return list.map(c =>
