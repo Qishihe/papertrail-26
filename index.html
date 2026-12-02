@@ -1309,6 +1309,36 @@ details.card>.fold-body>table.kvf.m-table td.tm-double .tm-cell+.tm-cell{margin-
 .mrow>.btn{flex:0 0 auto;align-self:center}
 /* 时间页：缩略图放大 + 图左文右同行 */
 table.m-table td:has(.tm-thumb){align-items:center}
+/* v3.67 料理配方表 */
+.cook-box .unit{margin:0 0 8px}
+.cook-box .cdx-search{margin-bottom:8px}
+table.kvf.m-table tr.cook-grp>td{font-weight:600;color:var(--ink2);background:var(--line2);
+  padding:6px 8px;border-top:1px solid var(--line)}
+table.kvf.m-table tr.cook-ready>td{color:var(--green)}
+.cook-tag{display:inline-block;font-size:11px;font-weight:600;color:var(--green);background:var(--greenL);
+  border-radius:var(--r-full);padding:1px 6px;margin-left:2px}
+details.cook-inline{margin:10px 0 0}
+details.cook-inline>summary{font-size:12px;color:var(--green);cursor:pointer;list-style:none}
+details.cook-inline>summary::-webkit-details-marker{display:none}
+details.cook-inline>summary::before{content:'▸ '}
+details.cook-inline[open]>summary::before{content:'▾ '}
+details.cook-inline>.fold-body{margin-top:8px}
+
+/* v3.67 回忆页：图 / 第 N 张 / 时间框同一行（只作用于回忆两张表，桌面表格不受影响） */
+@media (max-width:720px){
+  table.m-table.rcard tr:not([data-mhead]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+    align-items:center;gap:0 var(--sp-2)}
+  table.m-table.rcard tr:not([data-mhead])>td{width:auto !important;min-width:0;min-height:0;padding:var(--sp-1) 0;
+    border-top:none}
+  table.m-table.rcard tr:not([data-mhead])>td:nth-child(2){padding-left:var(--sp-2);border-left:1px dashed var(--line2)}
+  table.m-table.rcard tr:not([data-mhead])>td:first-child{display:flex;align-items:center;gap:var(--sp-1);
+    font-size:var(--fs-xs);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  table.m-table.rcard tr:not([data-mhead])>td:first-child .tm-thumb{flex:0 0 44px;width:44px;height:44px;margin-right:0}
+  table.m-table.rcard tr:not([data-mhead])>td:nth-child(2) .tm-cell{width:100%;min-width:0}
+  table.m-table.rcard tr:not([data-mhead])>td:nth-child(2) .tm-edit{width:100%;min-width:0;height:30px;
+    font-size:12px;padding:0 4px}
+  table.m-table.rcard tr:not([data-mhead])>td:nth-child(2) .tm-abs{font-size:11px;white-space:normal}
+}
 table.m-table td:has(.tm-thumb) .tm-thumb{flex:0 0 40px;width:40px;height:40px}
 /* v3.66 回忆照片：96x96 原图，时间页物品图标仍去灰，但旅行照片本身有颜色，单独还原并放大 */
 table.m-table td:has(.tm-thumb.pc-photo) .tm-thumb.pc-photo{
@@ -1401,7 +1431,7 @@ table.m-table td:has(.tm-thumb.pc-photo) .tm-thumb.pc-photo{
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.66</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.67</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -5175,6 +5205,7 @@ function codexCardHtml(x){
     (x.how ? '<div class="cdx-how"><b>获取</b> ' + esc(x.how) + '</div>' : '') +
     '</div>';
 }
+let COOK_Q = '';
 function paneCodex(){
   const all = codexEntries();
   const kinds = [], seen = new Set();
@@ -5200,6 +5231,12 @@ function paneCodex(){
         (list.length ? list.map(codexCardHtml).join('') : '<div class="cdx-empty">没有符合条件的物品，换个词试试</div>') +
       '</div>' +
     '</div>' +
+    '<details class="card cook-codex" data-tc="百科全书|料理配方"><summary><h2>料理配方</h2>' +
+      '<span class="fold-cnt">76 道</span><span class="hint">两件材料 → 成品，可搜索</span></summary>' +
+      '<div class="fold-body"><p class="unit">从游戏厨房代码里抄出来的完整配方：普通 3 / 节气 24 / 珍馐 15 / 地方便当 34。' +
+      '「可制作」按当前仓库判断，改仓库后回这一页重新看即可。</p>' +
+      '<input id="cookSearch" class="cdx-search" placeholder="搜成品或材料，例：双皮奶、米、腊八粥" value="' + esc(COOK_Q) + '">' +
+      '<div id="cookGrid">' + cookRecipeHtml(COOK_Q, true) + '</div></div></details>' +
   '</div>';
 }
 function refreshCodex(){
@@ -6722,6 +6759,49 @@ function yardCraftCard(){
     '编辑器不往 <code>houseUse</code> 里塞材料，所以<b>不会扣你的库存</b>（等于白得一件）；要真实消耗，把材料留在仓库里就行，游戏完工只扣 houseUse 里记的那份。</p>' +
     '</div></details>';
 }
+/* ===== v3.67 料理配方：数据取自 14.4 offline-kitchen.js（76 道，两件材料） ===== */
+const COOK_RECIPES={"FESTIVAL":{"20":[4000,4017],"21":[4001,4004],"22":[4018,4017],"23":[3001,4004],"24":[4020,4018],"25":[4003,4017],"26":[3003,4017],"27":[4002,4103],"28":[4001,4017],"29":[4006,4014],"30":[4020,4017],"31":["R",4014],"35":[4008,4020],"36":[4005,4001],"37":[4012,4000],"38":[4000,4016],"39":[4000,3020],"40":[4019,4017],"41":[4016,4020],"42":[4000,4014],"43":[4000,4020],"44":[4019,4020],"45":[4000,3015],"46":[4104,4001]},"RARE":{"17":[3007,3039],"18":[3023,3025],"32":[3008,3000],"34":[3002,3019],"47":[3038,3005],"48":[3009,3026],"49":[3010,3004],"50":[3021,3007],"51":[3000,3011],"52":[3037,3034],"53":[3016,3018],"54":[3038,3008],"55":[3027,3017],"56":[3040,3026],"57":[3032,3012]},"REGIONAL":{"101":[3004,3022],"102":[3007,3024],"103":[3006,3038],"104":[3000,3015],"105":[3001,3009],"106":[3002,3009],"107":[3003,3026],"108":[3005,3009],"109":[3008,3025],"110":[3011,3040],"111":[3012,3000],"112":[3013,3000],"113":[3014,3038],"114":[3015,3007],"115":[3016,3040],"116":[3017,3024],"117":[3018,3005],"118":[3019,3037],"119":[3020,3012],"120":[3021,3008],"121":[3022,3011],"122":[3023,3007],"123":[3024,3009],"124":[3025,3039],"125":[3026,3017],"126":[3027,3040],"127":[3028,3038],"128":[3034,3004],"129":[3010,3009],"130":[3036,3021],"131":[3037,3026],"132":[3038,3007],"133":[3040,3028],"134":[3039,3005]},"ORDINARY":{"15":[4000,4008],"16":[4000,4005],"33":[4006,4012]},"FESTIVAL_HINT":{"20":"日常吃的主食，加上透明无味的液体","21":"一层层的绿叶，配上酸辣的小鳞茎","22":"多汁的秋果，泡在透明无味的液体里","23":"发酵的咸香小块，配上酸辣的小鳞茎","24":"金色的浆液，裹住多汁的秋果","25":"气味浓烈的小瓣，配上透明无味的液体","26":"夏天嗑的小零嘴，加上透明无味的液体","27":"切开会流泪的球茎，配上藤上的小红球","28":"一层层的绿叶，煮进透明无味的液体","29":"带籽点的红果，配上白色的饮品","30":"金色的浆液，化进透明无味的液体","31":"土里拔出的小根，配上白色的饮品","35":"带刺壳的坚果，拌上金色的浆液","36":"火辣的调味，配上一层层的绿叶","37":"毛茸茸的果子，配上日常吃的主食","38":"日常吃的主食，染上冲泡出清香的干片","39":"日常吃的主食，撒上越嚼越香的小零嘴","40":"成对的小红果，泡在透明无味的液体里","41":"冲泡出清香的干片，用金色的浆液调和","42":"日常吃的主食，配上白色的饮品","43":"日常吃的主食，淋上金色的浆液","44":"成对的小红果，裹上金色的浆液","45":"日常吃的主食，配上暖辣的甜块","46":"橙色的小圆胖子，配上一层层的绿叶"},"MAT_NAMES":{"3001":"豆腐乳","3003":"西瓜子","3015":"姜糖","3020":"五香豆","4000":"米","4001":"卷心菜","4002":"洋葱","4003":"大蒜","4004":"辣韭","4005":"辣椒","4006":"草莓","4008":"栗子","4012":"蜜桃","4014":"牛奶","4016":"茶叶","4017":"水","4018":"香梨","4019":"樱桃","4020":"蜂蜜","4103":"樱桃番茄","4104":"迷你南瓜"}};
+const COOK_GROUP_NAME = { ORDINARY:'普通料理', FESTIVAL:'节气料理', RARE:'珍馐', REGIONAL:'地方特色便当' };
+/* 任一种萝卜（4101/4102）在源码里记作 R，展示成中文 */
+function cookMatName(id){
+  if (id === 'R') return '任一种萝卜';
+  const n = itemName(id);
+  return /^未知/.test(n) ? (COOK_RECIPES.MAT_NAMES[id] || ('#' + id)) : n;
+}
+/* 仓库里该材料有几件（R 算两种萝卜之和） */
+function cookMatCount(id){
+  const rows = Array.isArray(S.house) ? S.house : [];
+  const q = n => rows.reduce((a, r) => a + (Number(r && r.item_id) === Number(n) ? (Number(r && r.count) || 0) : 0), 0);
+  return id === 'R' ? q(4101) + q(4102) : q(id);
+}
+/* 一道配方 → 一行；q=搜索词；mark=是否标注仓库齐料 */
+function cookRecipeRows(q, mark){
+  q = String(q || '').trim().toLowerCase();
+  const out = [];
+  Object.keys(COOK_GROUP_NAME).forEach(g => {
+    const rows = [];
+    Object.keys(COOK_RECIPES[g]).forEach(id => {
+      const pair = COOK_RECIPES[g][id];
+      const dish = itemName(id), a = cookMatName(pair[0]), b = cookMatName(pair[1]);
+      if (q && (dish + a + b + id).toLowerCase().indexOf(q) < 0) return;
+      const ok = mark && cookMatCount(pair[0]) > 0 && cookMatCount(pair[1]) > 0;
+      rows.push('<tr' + (ok ? ' class="cook-ready"' : '') + '><td>' + esc(dish) +
+        '<span class="raw-detail"> #' + id + '</span></td><td>' + esc(a) + ' + ' + esc(b) +
+        (ok ? ' <b class="cook-tag">可制作</b>' : '') + '</td></tr>');
+    });
+    if (rows.length) out.push('<tr class="cook-grp"><td colspan="2">' + COOK_GROUP_NAME[g] +
+      ' · ' + rows.length + ' 道</td></tr>' + rows.join(''));
+  });
+  return out.join('');
+}
+/* 厨房卡片 / 百科全书页共用的配方卡 */
+function cookRecipeHtml(q, mark){
+  return '<div class="cook-box"><p class="unit">两件材料放进灶台就会按这张表判定成品；' +
+    '地方便当与珍馐的两件全对概率 100%。材料名来自游戏配置，<b>可制作</b> = 当前仓库两样都各有至少 1 件。</p>' +
+    '<table class="kvf m-table"><tr><th>成品</th><th>两件材料</th></tr>' +
+    (cookRecipeRows(q, mark) || '<tr><td colspan="2" class="unit">没有匹配的配方</td></tr>') +
+    '</table></div>';
+}
 /* 默认成品菜：优先当前 job.result / notice.item，其次商店食品 0（有效 Item id）。 */
 function kitchenDefaultDish(){
   const k = S.kitchen || {};
@@ -7163,7 +7243,7 @@ function paneTime(){
       '</table><p class="unit" style="margin:8px 0 0">灶台开火时 <code>kitchen.job</code> 记下锅 / 出锅时刻，' +
       '<code>endAt</code> 就是完成时间；出锅后留一条 <code>kitchen.notice</code>。' +
       '客户端显示菜名读 <code>notice.item</code>（成品 Item id），之前只有提醒时间、没写 item，所以菜品空白。' +
-      '<code>kitchen.cooked</code> 是做过哪些菜的清单（布尔），不是时间。</p></div></details>' +
+      '<code>kitchen.cooked</code> 是做过哪些菜的清单（布尔），不是时间。</p><details class="card cook-inline" data-tc="厨房|配方速查"><summary>配方速查 · 76 道（点开看材料）</summary><div class="fold-body">' + cookRecipeHtml('', true) + '</div></details></div></details>' +
 
     '<details class="card" data-tc="土地|土地 · 到账"><summary><h2>土地 · 肥力等级 / 恢复时间</h2>' +
       '<span class="fold-cnt" id="fertStars">' + fertilityStars + ' 星</span>' +
@@ -7192,8 +7272,8 @@ function paneTime(){
     '<details class="card" data-tc="回忆 · 照片|回忆 · 见闻"><summary><h2>回忆 · 前 100 条</h2>' +
       '<span class="fold-cnt">' + ((S.pictures || []).length + (S.notes || []).length) + ' 条</span>' +
       '<span class="hint">完整编辑仍在「相册」「见闻」页</span></summary><div class="fold-body">' +
-      '<table class="kvf m-table"><tr><th>照片</th><th>拍摄时间</th></tr>' + picRows + '</table>' +
-      '<table class="kvf m-table" style="margin-top:10px"><tr><th>见闻</th><th>获得时间</th></tr>' + noteRows + '</table>' +
+      '<table class="kvf m-table rcard"><tr><th>照片</th><th>拍摄时间</th></tr>' + picRows + '</table>' +
+      '<table class="kvf m-table rcard" style="margin-top:10px"><tr><th>见闻</th><th>获得时间</th></tr>' + noteRows + '</table>' +
       writeNoteBrief() + '</div></details>' +
 
     '<details class="card" data-tc="书桌 · 写笔记"><summary><h2>书桌 · 写笔记</h2>' +
@@ -8703,6 +8783,7 @@ pane.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'albumSearch') { ALBUM_Q = t.value; refreshAlbumPool(); return; }
   if (t.id === 'codexSearch') { CODEX_Q = t.value; refreshCodex(); return; }
+  if (t.id === 'cookSearch') { COOK_Q = t.value; var g=document.getElementById('cookGrid'); if(g) g.innerHTML=cookRecipeHtml(COOK_Q, true); return; }
   const picField = t.classList && /pic-(world|comp|date|id)/.test(t.className);
   if (handleExtra(t)) {
     if (picField && t.closest('#photoEditDlg')) refreshPhotoList();
