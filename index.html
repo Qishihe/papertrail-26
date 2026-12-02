@@ -1456,7 +1456,7 @@ table.m-table td:has(.tm-thumb.pc-photo) .tm-thumb.pc-photo{
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.71</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.72</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3627,6 +3627,35 @@ function furRecipeTableHtml(){
     '<p class="unit" style="margin:8px 0 0">每件普通材料算一道工序，90–150 分钟（截断正态）× 工具速度倍率（简易 1 / 实用 0.7 / 精制 0.7）；' +
     '风格款再加 1 个该风格的特殊材料，特殊材料不单独占工序。素 / 夕拾 / 许愿 不用特殊材料。</p></div></details>';
 }
+/* ===== v3.72 不倒翁：特殊材料 → 可做外形 =====
+   抄自 game offline-furniture.js 的 TUMBLER_PLAIN_SHAPES / TUMBLER_STYLE_SHAPES。
+   下标对应 DATA.tumbler.design.shapes（12 组原版 + 10 组 14.3 新增，顺序一致）。 */
+const TB_SHAPE_MAT = {
+  plain: [0, 1, 2, 3],
+  10101: [4, 16], 10105: [5, 17], 10104: [8, 9], 10107: [6, 7, 10, 11],
+  10102: [12, 18], 10103: [13, 19], 10106: [14, 20], 10108: [15, 21]
+};
+function tbShapeCell(idx){
+  const shapes = (((DATA.tumbler || {}).design || {}).shapes) || [];
+  const seen = {}, out = [];
+  (idx || []).forEach(i => {
+    const sh = shapes[i]; if (!sh) return;
+    const id = sh.ids[0], b = tumblerBase(id);
+    if (!b || seen[b.n]) return;   // 同名的等价编号只列一次
+    seen[b.n] = 1;
+    out.push('<span class="recipe-mat">' + craftIco('bdw', id) + esc(b.n) + '</span>');
+  });
+  return out.join('');
+}
+function tumblerMaterialRows(){
+  let rows = '<tr><td class="rp-cell">' + craftIco('it', 11001) + esc(itemName(11001)) +
+    '</td><td class="rp-cell">' + tbShapeCell(TB_SHAPE_MAT.plain) + '</td></tr>';
+  Object.keys(TB_SHAPE_MAT).filter(k => k !== 'plain').forEach(k => {
+    rows += '<tr><td class="rp-cell">' + craftIco('it', Number(k)) + esc(itemName(Number(k))) +
+      '</td><td class="rp-cell">' + tbShapeCell(TB_SHAPE_MAT[k]) + '</td></tr>';
+  });
+  return rows;
+}
 /* 不倒翁制作配方：图纸 + 普通材料 + 特殊材料 + 贴片组合规则 */
 function tumblerRecipeHtml(sub){
   const cls = sub ? 'recipe-box' : 'card', tc = sub ? '' : ' data-tc="不倒翁|制作配方"';
@@ -3642,9 +3671,14 @@ function tumblerRecipeHtml(sub){
     '<tr><th>特殊材料</th><td class="rp-cell">' + craftIco('it', yd.sp) + esc(itemName(yd.sp)) +
       ' <span class="raw-detail">#' + yd.sp + '</span></td></tr>' +
     '<tr><th>工序</th><td class="rp-cell">2 道 · 刷洗 + 裁剪（各 90–150 分钟 × 工具倍率）</td></tr>' +
-    '<tr><th>成品</th><td class="rp-cell">' + craftIco('bdw', yd.base) + '随机底座 + 随机贴片组合</td></tr>' +
+    '<tr><th>成品</th><td class="rp-cell">' + craftIco('bdw', yd.base) + '外形随特殊材料而定 · 贴片随机组合</td></tr>' +
     '</table>' +
-    '<p class="unit" style="margin:8px 0 0">贴片按游戏内置规则：<b>1 张脸 + 可选装饰 / 壳 / 爱心 / 侧饰</b>，' +
+    '<details class="recipe-box"><summary>特殊材料 → 可做外形 · 9 组</summary>' +
+    '<table class="kvf m-table"><tr><th>特殊材料</th><th>可做外形</th></tr>' +
+    tumblerMaterialRows() + '</table></details>' +
+    '<p class="unit" style="margin:8px 0 0">只放植物果实出<b>胡桃 / 尖栗 / 兰栗 / 橡子</b>；' +
+    '再加一种风格材料，就改出上表对应的另一组外形（风格材料不占工序）。' +
+    '贴片按游戏内置规则：<b>1 张脸 + 可选装饰 / 壳 / 爱心 / 侧饰</b>，' +
     '坐标全 0 由游戏自己摆位，组合不与已有不倒翁重复。编辑器「🎲 随机生成」照搬这套规则，直接写档、不扣仓库库存。</p>' +
     '</div></div></details>';
 }
@@ -3658,7 +3692,8 @@ function yardRecipeHtml(sub){
     (YARD_COMMON[k] || []).forEach(id => { seen[id] = (seen[id] || 0) + 1; });
     Object.keys(seen).forEach(id => mats.push('<span class="recipe-mat">' + craftIco('it', id) +
       esc(itemName(id)) + (seen[id] > 1 ? ' ×' + seen[id] : '') + '</span>'));
-    const sty = YARD_STYLE[k] ? Object.keys(YARD_STYLE[k]).length + ' 款' : '—（随机组合）';
+    const sty = k === 'tumbler' ? '按材料 · 9 组' :
+      (YARD_STYLE[k] ? Object.keys(YARD_STYLE[k]).length + ' 款' : '—（随机组合）');
     return '<tr><td class="cook-dish">' + pic + esc(y.name) + '</td><td class="rp-cell">' +
       craftIco('it', y.dw) + esc(itemName(y.dw)) + ' <span class="raw-detail">#' + y.dw + '</span></td><td class="rp-cell">' + mats.join('') +
       '</td><td class="rp-cell">' + craftIco('it', y.sp) + esc(itemName(y.sp)) +
