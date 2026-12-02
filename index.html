@@ -1309,7 +1309,7 @@ details.card>.fold-body>table.kvf.m-table td.tm-double .tm-cell+.tm-cell{margin-
 .mrow>.btn{flex:0 0 auto;align-self:center}
 /* 时间页：缩略图放大 + 图左文右同行 */
 table.m-table td:has(.tm-thumb){align-items:center}
-/* v3.67 料理配方表 */
+/* v3.68 料理配方表（配图） */
 .cook-box .unit{margin:0 0 8px}
 .cook-box .cdx-search{margin-bottom:8px}
 table.kvf.m-table tr.cook-grp>td{font-weight:600;color:var(--ink2);background:var(--line2);
@@ -1317,6 +1317,18 @@ table.kvf.m-table tr.cook-grp>td{font-weight:600;color:var(--ink2);background:va
 table.kvf.m-table tr.cook-ready>td{color:var(--green)}
 .cook-tag{display:inline-block;font-size:11px;font-weight:600;color:var(--green);background:var(--greenL);
   border-radius:var(--r-full);padding:1px 6px;margin-left:2px}
+/* v3.68 配方配图：图标做视觉锚点，不抢文字 */
+.cook-ico{width:20px;height:20px;flex:0 0 20px;object-fit:contain;display:inline-block;
+  margin:0 5px 0 0;vertical-align:-5px}
+table.kvf.m-table td.cook-dish,table.kvf.m-table td.cook-mats{display:flex;align-items:center;
+  flex-wrap:wrap;gap:2px 4px;min-width:0}
+table.kvf.m-table td.cook-dish .cook-ico,table.kvf.m-table td.cook-mats .cook-ico{margin-right:2px}
+.cook-mat{white-space:nowrap}
+.cook-plus{color:var(--ink3);font-size:11px;margin:0 3px}
+@media (max-width:720px){
+  .cook-ico{width:18px;height:18px;flex-basis:18px;vertical-align:-4px}
+  .cook-plus{margin:0 1px}
+}
 details.cook-inline{margin:10px 0 0}
 details.cook-inline>summary{font-size:12px;color:var(--green);cursor:pointer;list-style:none}
 details.cook-inline>summary::-webkit-details-marker{display:none}
@@ -1431,7 +1443,7 @@ table.m-table td:has(.tm-thumb.pc-photo) .tm-thumb.pc-photo{
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.67</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.68</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -5219,6 +5231,12 @@ function paneCodex(){
       '说明来自游戏自带配置（食物影响旅行远近与地点、材料用于家具与手工、护身符影响旅行收获等）；' +
       '「获取 / 效果」来自官方旅行百科与游戏源码。点「✦ 有特殊效果」可只看带特效的物品。' +
       '这一页<b>只读不改存档</b>，要看自己仓库里有什么去「仓库」页。</p>' +
+    '<details class="card cook-codex" data-tc="百科全书|料理配方"><summary><h2>料理配方</h2>' +
+      '<span class="fold-cnt">76 道</span><span class="hint">两件材料 → 成品，可搜索</span></summary>' +
+      '<div class="fold-body"><p class="unit">从游戏厨房代码里抄出来的完整配方：普通 3 / 节气 24 / 珍馐 15 / 地方便当 34。' +
+      '「可制作」按当前仓库判断，改仓库后回这一页重新看即可。</p>' +
+      '<input id="cookSearch" class="cdx-search" placeholder="搜成品或材料，例：双皮奶、米、腊八粥" value="' + esc(COOK_Q) + '">' +
+      '<div id="cookGrid">' + cookRecipeHtml(COOK_Q, true) + '</div></div></details>' +
     '<div class="card">' +
       '<div class="card-h"><h2>物品速查</h2><span class="hint" id="codexCnt">' + list.length + ' / ' + all.length + ' 项</span></div>' +
       '<div class="cdx-filters">' +
@@ -5231,12 +5249,6 @@ function paneCodex(){
         (list.length ? list.map(codexCardHtml).join('') : '<div class="cdx-empty">没有符合条件的物品，换个词试试</div>') +
       '</div>' +
     '</div>' +
-    '<details class="card cook-codex" data-tc="百科全书|料理配方"><summary><h2>料理配方</h2>' +
-      '<span class="fold-cnt">76 道</span><span class="hint">两件材料 → 成品，可搜索</span></summary>' +
-      '<div class="fold-body"><p class="unit">从游戏厨房代码里抄出来的完整配方：普通 3 / 节气 24 / 珍馐 15 / 地方便当 34。' +
-      '「可制作」按当前仓库判断，改仓库后回这一页重新看即可。</p>' +
-      '<input id="cookSearch" class="cdx-search" placeholder="搜成品或材料，例：双皮奶、米、腊八粥" value="' + esc(COOK_Q) + '">' +
-      '<div id="cookGrid">' + cookRecipeHtml(COOK_Q, true) + '</div></div></details>' +
   '</div>';
 }
 function refreshCodex(){
@@ -6774,6 +6786,12 @@ function cookMatCount(id){
   const q = n => rows.reduce((a, r) => a + (Number(r && r.item_id) === Number(n) ? (Number(r && r.count) || 0) : 0), 0);
   return id === 'R' ? q(4101) + q(4102) : q(id);
 }
+/* v3.68 配方配图：成品 / 材料都取游戏道具图标；R（任一种萝卜）用 4101 的图 */
+function cookIco(id){
+  const n = (id === 'R') ? 4101 : Number(id);
+  const src = ICONS['it:' + n];
+  return src ? '<img class="cook-ico" src="' + src + '" alt="" draggable="false">' : '';
+}
 /* 一道配方 → 一行；q=搜索词；mark=是否标注仓库齐料 */
 function cookRecipeRows(q, mark){
   q = String(q || '').trim().toLowerCase();
@@ -6785,8 +6803,10 @@ function cookRecipeRows(q, mark){
       const dish = itemName(id), a = cookMatName(pair[0]), b = cookMatName(pair[1]);
       if (q && (dish + a + b + id).toLowerCase().indexOf(q) < 0) return;
       const ok = mark && cookMatCount(pair[0]) > 0 && cookMatCount(pair[1]) > 0;
-      rows.push('<tr' + (ok ? ' class="cook-ready"' : '') + '><td>' + esc(dish) +
-        '<span class="raw-detail"> #' + id + '</span></td><td>' + esc(a) + ' + ' + esc(b) +
+      rows.push('<tr' + (ok ? ' class="cook-ready"' : '') + '><td class="cook-dish">' + cookIco(id) +
+        esc(dish) + '<span class="raw-detail"> #' + id + '</span></td><td class="cook-mats">' +
+        cookIco(pair[0]) + '<span class="cook-mat">' + esc(a) + '</span><span class="cook-plus">+</span>' +
+        cookIco(pair[1]) + '<span class="cook-mat">' + esc(b) + '</span>' +
         (ok ? ' <b class="cook-tag">可制作</b>' : '') + '</td></tr>');
     });
     if (rows.length) out.push('<tr class="cook-grp"><td colspan="2">' + COOK_GROUP_NAME[g] +
