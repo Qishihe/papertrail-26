@@ -1500,13 +1500,36 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
   .tab:active,.dropzone.hot{transform:none!important}
   .cmdk,.cmdk-box,.card,details.card>summary{transition:none!important}
 }
+
+/* ================= v3.74 仓库筛选收紧 + 道具 +5 =================
+   只减视觉占比、加一个快捷操作；不动配色字阶、不动存档结构。 */
+.house-filter{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:-2px 0 10px}
+.house-filter .tabs{display:flex;flex-wrap:wrap;gap:5px;margin:0}
+.house-filter .tabs+.tabs{padding-left:10px;border-left:1px solid var(--line2)}
+.house-tabs .tab{height:26px;padding:0 9px;border-radius:13px;background:#f6f8f7;border-color:transparent;
+  transition:transform var(--t-fast) var(--ease-press),background var(--t-fast) var(--ease-snap),
+             color var(--t-fast) var(--ease-snap),border-color var(--t-fast) var(--ease-snap)}
+.house-tabs .tab:hover{background:#fff;border-color:var(--greenB);color:var(--green)}
+.house-tabs .tab.on{background:var(--green);border-color:var(--green);color:#fff}
+.house-tabs .tab:active{transform:scale(.95)}
+#houseCard #itemSearch{width:170px;height:30px;margin-left:auto;font-size:12.5px}
+.irow .plus5{flex:none;padding:0 7px;color:var(--green);border-color:var(--greenB);background:#f4f9f5}
+.irow .plus5:hover{background:#e6f3ea;border-color:var(--green)}
+@media (max-width:760px){
+  #houseCard .card-h{gap:6px}
+  #houseCard #itemSearch{width:118px}
+  .irow .iid{width:44px}
+  .irow input.icnt{width:58px}
+  .irow .plus5{padding:0 6px;min-width:0}
+}
+@media (prefers-reduced-motion:reduce){.house-tabs .tab:active{transform:none!important}}
 </style>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.73</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.74</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -4261,6 +4284,7 @@ function warehouseInnerHtml(){
         '<span class="iname" title="' + esc(nm) + '">' + jpTag + esc(nm) + '</span>' +
         '<span class="iid">#' + row.item_id + '</span>' +
         '<input type="number" class="icnt" data-i="' + i + '" value="' + row.count + '" min="1" max="' + ITEM_MAX + '">' +
+        '<button class="btn sm plus5" data-plus5="' + i + '" title="数量 +5（到道具上限为止）">+5</button>' +
         '<button class="btn sm del" data-del="' + i + '" title="把这种道具从仓库移除">删</button>' +
       '</div>';
     }).join('');
@@ -4275,12 +4299,14 @@ function warehouseInnerHtml(){
   ).join('');
   return '<div class="card-h"><h2>仓库</h2>' +
       '<input type="text" id="itemSearch" placeholder="搜索名称或 id" value="' + esc(ITEM_Q) + '" ' +
-        'style="width:170px;height:30px;margin-left:auto;font-size:12.5px">' +
+        'style="height:30px;margin-left:auto;font-size:12.5px">' +
       '<button class="btn sm" id="itemExpand">展开</button>' +
       '<button class="btn sm" id="itemCollapse">收起</button>' +
     '</div>' +
-    '<div class="tabs" id="houseRegionTabs" style="margin:-2px 0 6px">' + regionTabs + '</div>' +
-    '<div class="tabs" id="houseCatTabs" style="margin:0 0 10px">' + houseCatsHtml() + '</div>' +
+    '<div class="house-filter">' +
+      '<div class="tabs house-tabs" id="houseRegionTabs">' + regionTabs + '</div>' +
+      '<div class="tabs house-tabs" id="houseCatTabs">' + houseCatsHtml() + '</div>' +
+    '</div>' +
     '<div class="tblscroll house-list">' + (groupsHtml || '<p class="unit">仓库是空的</p>') + '</div>';
 }
 /* 只重画仓库卡片，页面滚动位置原封不动；不在仓库页时无需做任何事 */
@@ -10974,6 +11000,22 @@ document.addEventListener('click', e => {
     toast('已删掉第 ' + (i + 1) + ' 条');
   }
 
+  /* 道具：+5 快捷加数量。按游戏上限封顶，唯一道具仍锁 1 */
+  const p5 = e.target.closest('[data-plus5]');
+  if (p5) {
+    const i = +p5.dataset.plus5, row = S.house && S.house[i];
+    if (!row) return;
+    const cap = itemCap(row.item_id);
+    const cur = Math.max(1, Math.min(cap, Math.round(Number(row.count) || 1)));
+    const nv = Math.min(cap, cur + 5);
+    if (nv === cur) { toast('已经是上限 ' + cap + ' 个'); return; }
+    row.count = nv;
+    dirty.add('house'); updateMeter();
+    const irow = p5.closest('.irow'), inp = irow && irow.querySelector('.icnt');
+    if (inp) inp.value = nv;
+    toast('+' + (nv - cur) + ' → ' + nv);
+    return;
+  }
   /* 道具：删除 / 切分类 / 添加 */
   const di = e.target.closest('[data-del]');
   if (di) {
