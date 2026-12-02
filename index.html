@@ -1390,7 +1390,7 @@ table.m-table td:has(.tm-thumb) .tm-thumb{flex:0 0 40px;width:40px;height:40px}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.64</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.65</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3584,7 +3584,9 @@ function furCraftBrief(craft){
   const c = craft || {}, fid = Number(c.furnitureId) || 0;
   if (!fid) return '<div class="craft-brief"><b>此刻没有在做家具</b>：<code>furniture.craft</code> 为空，' +
     '青蛙在家也只是轮换动作。下面选一件家具再改时间，就会补齐图纸/工具/工序。</div>';
-  const mats = furMaterialsOf(fid), def = mats.def;
+  const yard = fid < 0 ? yardInfoOfId(fid) : null;
+  const mats = yard ? { def: { n: yard.name }, list: [] } : furMaterialsOf(fid);
+  const def = mats.def;
   const now = Math.floor(Date.now() / 1000);
   const steps = Array.isArray(c.steps) ? c.steps : [];
   const total = steps.reduce((n, s) => n + (Number(s.seconds) || 0), 0);
@@ -3602,15 +3604,28 @@ function furCraftBrief(craft){
   }
   const cur = idx >= 0 ? steps[idx] : null;
   const have = new Map((S.house || []).map(r => [Number(r.item_id), Number(r.count) || 0]));
-  const chips = mats.list.map(m => {
+  /* 物什没有普通家具的配方行：直接从存档 steps 还原材料与工具（游戏开工时就是这么记的）。 */
+  const chipList = yard
+    ? steps.reduce((arr, s) => {
+        const id = Number(s.item), hit = arr.find(x => x.id === id);
+        if (hit) hit.n++; else arr.push({ id: id, n: 1, kind: 0 });
+        return arr;
+      }, [])
+    : mats.list;
+  const chips = chipList.map(m => {
     const ok = (have.get(Number(m.id)) || 0) >= m.n;
     return '<span class="chip' + (ok ? ' ok' : '') + '">' + esc(itemName(m.id)) + ' ×' + m.n +
       (m.special ? '<i>风格</i>' : '') + '</span>';
   }).join('');
-  const tools = furToolsOf(fid).map(k => CRAFT.toolName[k]).join(' + ') || '—';
+  const toolKinds = yard
+    ? steps.reduce((arr, s) => { const k = Number(s.kind) || 0; if (k && arr.indexOf(k) < 0) arr.push(k); return arr; }, [])
+    : furToolsOf(fid);
+  const tools = toolKinds.map(k => CRAFT.toolName[k]).join(' + ') || '—';
   const line = [];
   line.push('<div class="cb-top"><b>' + esc(def ? def.n : ('#' + fid)) + '</b>' +
-    '<span class="cb-id">#' + fid + ' · ' + esc(furTypeName(def ? def.t : 0)) + ' · ' + esc(furDrawingNote(fid)) + '</span></div>');
+    '<span class="cb-id">#' + fid + ' · ' + esc(yard ? YARD_KINDS[yard.kind].name : furTypeName(def ? def.t : 0)) +
+      ' · ' + esc(yard ? ('图纸 ' + yard.dw + (itemName(yard.dw) !== ('未知 id ' + yard.dw) ? '（' + itemName(yard.dw) + '）' : '')) : furDrawingNote(fid)) +
+      '</span></div>');
   line.push('<div class="cb-mats">' + chips + '<span class="cb-tools">工具：' + esc(tools) + '</span></div>');
   line.push('<div class="cbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>');
   const st = [];
@@ -3870,10 +3885,11 @@ function frogNowHtml(){
     add('在家 · ' + act, next > now ? '再过 ' + phraseDur(next - now) + ' 换下一个动作' : '下一个动作时刻没记（nextHomeMotionAt 为 0 或已过期）');
   }
   if (craft.furnitureId) {
-    const def = (DATA.furniture || []).find(x => Number(x.id) === Number(craft.furnitureId));
+    const yard = Number(craft.furnitureId) < 0 ? yardInfoOfId(craft.furnitureId) : null;
+    const def = yard ? { n: yard.name } : (DATA.furniture || []).find(x => Number(x.id) === Number(craft.furnitureId));
     const fin = Number(craft.finishAt) || 0, paused = Number(craft.pausedAt) > 0;
     const rest = fin ? Math.max(0, fin - (paused ? Number(craft.pausedAt) : now)) : 0;
-    add('做家具 · ' + (def ? def.n : ('#' + craft.furnitureId)),
+    add((yard ? '做物什 · ' : '做家具 · ') + (def ? def.n : ('#' + craft.furnitureId)),
       (paused ? '已暂停于 ' + clockAt(Number(craft.pausedAt)) : (fin ? '预计 ' + clockAt(fin) + ' 完工（还有 ' + phraseDur(rest) + '）' : '完工时间没记')), 'hot');
   }
   if (job.result) {
@@ -6206,6 +6222,21 @@ function paneTouch(){
       '解锁了也不会播——换不换存档都一样。' +
       '<b>解锁 ≠ 启用</b>：游戏只播「当前」这一款，其余解锁的要在游戏设置里切换。' +
       '当前：<b>' + (curName ? esc(curName.n) : (cur === 0 ? '关闭（0）' : ('#' + cur))) + '</b></p>' +
+    '<details class="card" data-tc="点击特效|怎么获得"><summary><h2>怎么获得特效</h2>' +
+      '<span class="hint">游戏内只有两条路 · 点开展开</span></summary><div class="fold-body">' +
+      '<p class="unit" style="margin:10px 0 6px"><b>一、旅友拜访归来</b>（主要途径）。每次拜访结算判定一次，一次最多给一款，' +
+        '概率 = <b>10% × 拜访时长倍率</b>，中了就从你还没有的全部特效里随机抽一款。' +
+        '不分旅友身份，也不会抽到已经有的。</p>' +
+      '<p class="unit" style="margin:0 0 6px">时长倍率（<code>offline-visits.js longStayMult</code>）：</p>' +
+      '<p class="unit" style="margin:0 0 8px">8 小时 ×0.67 = 6.7%　·　12 小时 ×0.75 = 7.5%　·　' +
+        '<b>24 小时 ×1.00 = 10%</b>　·　48 小时 ×1.50 = 15%　·　72 小时 ×2.00 = 20%（封顶）。</p>' +
+      '<p class="unit" style="margin:0 0 6px"><b>二、春秋游走满第 4 圈</b>（必给）。环形路一期最多 4 圈，' +
+        '每过一次起点发一次圈奖：第 1 圈稀有特产 + 种子箱、第 2 圈茶、第 3 圈开发者、第 4 圈一款还没有的特效。' +
+        '一期只触发一次；没集齐时走完，给的是普通零食。</p>' +
+      '<p class="unit" style="margin:8px 0 0">两个渠道都只给「还没有的」，第一款解锁时游戏会自动设为当前。' +
+        '1–7 原版七款在离线版里也走这两条（商店 / 活动入口已砍掉）。' +
+        '编辑器里的「全部解锁」只是改存档，不等于游戏内的获取记录。</p>' +
+      '</div></details>' +
     '<div class="card"><div class="card-h"><h2>全部特效</h2>' +
       '<button class="btn sm" data-touchbulk="all">全部解锁</button>' +
       ((t.list || []).some(x => Number(x) >= 8 && Number(x) <= 28)
@@ -6540,6 +6571,20 @@ function yardOwned(kind){
 function yardProductName(kind, id){
   const t = yardPool(kind).find(x => Number(x.id) === Number(id));
   return t ? t.n : ('#' + id);
+}
+/* 源码 maybeStartCraft 写 furnitureDef.id = -product：庭院物什的 furnitureId 是成品编号的负数。
+   旧档 / 别的工具生成的档常没有 courtyard 字段，单看这个负数会被当成普通家具查表，
+   显示成「部位 0 / 图纸未知 / 工具 —」。这里按编号反查属于哪一类物什，只用于展示。 */
+function yardInfoOfId(fid){
+  const id = -Number(fid);
+  if (!(id > 0)) return null;
+  for (const kind of YARD_KIND_ORDER) {
+    /* 不倒翁底座在 DATA.tumbler.list（yardPool('tumbler') 取 DATA.yard.tumbler 是空的） */
+    const pool = kind === 'tumbler' ? ((DATA.tumbler || {}).list || []) : yardPool(kind);
+    const def = pool.find(x => Number(x.id) === id);
+    if (def) return { kind: kind, id: id, name: def.n || ('#' + id), dw: YARD_KINDS[kind].dw };
+  }
+  return null;
 }
 /* 还没拥有的普通款（源码挑候选时同样只做没有的） */
 function yardUnowned(kind){
