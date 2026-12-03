@@ -498,6 +498,58 @@ td:first-child{color:var(--ink3);width:56px;font-variant-numeric:tabular-nums}
   padding:var(--sp-2) var(--sp-3);font:12px/1.55 ui-monospace,Consolas,monospace;color:var(--ink);background:#fbfcfa}
 .pd-err{margin-top:var(--sp-2);color:var(--red);font-size:var(--fs-xs)}
 
+/* v3.85 原生 select 门面：统一成页面内的胶囊 / 卡片列表，不再弹系统黑白列表 */
+.sel-native{display:none!important}
+.selbtn{
+  display:inline-flex;align-items:center;gap:8px;min-height:34px;max-width:100%;
+  padding:6px 9px 6px 11px;border:1px solid var(--line);border-radius:var(--r-md);
+  background:#fbfcfa;color:var(--ink);font:inherit;font-size:var(--fs-sm);
+  text-align:left;cursor:pointer;transition:border-color .12s,background .12s
+}
+.selbtn:hover{border-color:var(--greenB);background:#fff}
+.selbtn:disabled{opacity:.5;cursor:default}
+.selbtn-wide{width:100%}
+.selbtn .sel-v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.selbtn .sel-ar{flex:none;color:var(--ink3);font-size:10px;line-height:1}
+
+.sseg{display:inline-flex;gap:2px;padding:2px;background:var(--line2);border-radius:8px;max-width:100%}
+.sseg-wide{display:flex;width:100%}
+.sseg-b{
+  flex:1;min-width:0;padding:5px 10px;border:0;border-radius:6px;background:transparent;
+  color:var(--ink2);font:inherit;font-size:var(--fs-xs);cursor:pointer;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;transition:background .12s,color .12s
+}
+.sseg-b:hover{color:var(--ink)}
+.sseg-b.on{background:#fff;color:var(--green2);font-weight:650;box-shadow:0 1px 2px rgba(40,60,45,.08)}
+
+#selSheet{position:fixed;inset:0;z-index:135;background:rgba(30,40,34,.34);display:none;
+  align-items:flex-end;justify-content:center}
+#selSheet.on{display:flex}
+.ss-box{width:min(560px,100%);max-height:76vh;background:var(--panel);
+  border-radius:var(--r-lg) var(--r-lg) 0 0;box-shadow:0 -14px 46px rgba(20,30,24,.26);
+  display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px)}
+.ss-grip{width:36px;height:4px;border-radius:2px;background:#dde3dc;margin:8px auto 0;flex:none}
+.ss-h{display:flex;align-items:center;gap:8px;padding:10px 16px 10px;border-bottom:1px solid var(--line);flex:none}
+.ss-h b{font-size:var(--fs-md);font-weight:650}
+.ss-x{margin-left:auto;width:28px;height:28px;border:0;background:transparent;color:var(--ink3);
+  font-size:17px;line-height:1;cursor:pointer;border-radius:8px}
+.ss-x:hover{background:var(--line2);color:var(--ink)}
+.ss-body{overflow:auto;overscroll-behavior:contain;padding:6px 8px 12px;-webkit-overflow-scrolling:touch}
+.ss-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 10px;border:0;border-radius:8px;
+  background:transparent;font:inherit;font-size:var(--fs-sm);color:var(--ink2);text-align:left;cursor:pointer}
+.ss-row:hover{background:var(--greenL)}
+.ss-row.on{background:var(--greenL);color:var(--green2);font-weight:650}
+.ss-row[disabled]{opacity:.45;cursor:default}
+.ss-row .ss-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-row .ss-c{flex:none;color:var(--green2);font-size:12px;width:14px;text-align:center}
+.ss-row .ico.ss-ico{width:26px;height:26px;margin:0;flex:none}
+.ss-empty{padding:18px 10px;color:var(--ink3);font-size:var(--fs-xs);text-align:center}
+@media (min-width:700px){
+  #selSheet{align-items:center}
+  .ss-box{border-radius:var(--r-lg);max-height:80vh;width:min(520px,92vw)}
+  .ss-grip{display:none}   /* v3.85d 桌面居中弹窗不需要拖拽把手 */
+}
+
 /* 空状态 */
 /* height:100% + 居中，内容一高就从顶部溢出且滚不回去；用 min-height 让容器能长高 */
 .empty{min-height:100%;height:auto;display:flex;align-items:center;justify-content:center;
@@ -1648,7 +1700,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.84</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.85</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -1706,6 +1758,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 </div>
 <div id="toast"></div>
 <div id="picker"></div>
+<div id="selSheet"></div>
 <div id="mergeDlg"></div>
 <div id="partDlg"></div>
 <input type="file" id="fileInput" accept=".json,application/json" hidden>
@@ -3477,6 +3530,192 @@ function pkUnlock(){
 
 /* 选择器的「选中值是文本」时用 cfg.texts 传 id → 任意值（如蛙友名字）的映射。
    openPicker 回传时会在 sel 后面附一个 text() 函数，onOk(sel, text) 里用 text(id) 翻译。 */
+/* ==================== v3.85 原生 select 门面 ====================
+   每个 select 仍留在 DOM（值、change、getElementById 全照旧），只在后面插一个门面：
+   2–4 个短选项 → 行内分段胶囊；其余 → 按钮 + 底部抽屉。选中后写回 value 并 dispatch change。 */
+let SEL_SEQ = 0;
+const SEL_REF = new Map();
+
+function selCurText(sel){
+  const o = sel.options[sel.selectedIndex];
+  return o ? o.textContent.trim() : '';
+}
+function selHasWide(sel){
+  if (sel.classList.contains('wide')) return true;
+  if (/100%/.test(sel.style.width || '')) return true;
+  const p = sel.parentElement;
+  return !!(p && (p.tagName === 'TD' || p.tagName === 'TH'));
+}
+/* 弹层标题：优先表格左列的 th / 行内 label 的文字，其次 label[for] */
+function selTitleOf(sel){
+  const td = sel.closest('td');
+  if (td && td.previousElementSibling && td.previousElementSibling.tagName === 'TH')
+    /* th 里常带字段名，如「本期终点 (museum)」，标题只要中文那部分 */
+    return td.previousElementSibling.textContent.trim().replace(/\s*[（(][^）)]*[）)]\s*$/, '');
+  const row = sel.closest('.row');
+  if (row){
+    for (const ch of row.children) if (ch.tagName === 'LABEL') return ch.textContent.trim();
+  }
+  const lab = sel.closest('label');
+  if (lab){
+    let t = '';
+    lab.childNodes.forEach(n => { if (n.nodeType === 3) t += n.textContent; });
+    t = t.trim().replace(/[:：]$/, '');
+    if (t) return t;
+  }
+  const tr = sel.closest('tr');
+  if (tr){ const th = tr.querySelector('th'); if (th) return th.textContent.trim(); }
+  if (sel.id){
+    const l = document.querySelector('label[for="' + sel.id + '"]');
+    if (l) return l.textContent.trim();
+  }
+  return '选择一个';
+}
+
+/* ---- 底部抽屉 ---- */
+let SS_CB = null, SS_CUR = null;
+function openSel(cfg){
+  const el = document.getElementById('selSheet');
+  if (!el) return;
+  SS_CB = cfg.onOk || null; SS_CUR = cfg.cur == null ? '' : String(cfg.cur);
+  const items = cfg.items || [];
+  el.innerHTML = '<div class="ss-box" role="dialog" aria-modal="true">' +
+    '<div class="ss-grip" aria-hidden="true"></div>' +
+    '<div class="ss-h"><b>' + esc(cfg.title || '选择一个') + '</b>' +
+      '<button type="button" class="ss-x" data-ssx="1" aria-label="关闭">\u00d7</button></div>' +
+    '<div class="ss-body">' + (items.length ? items.map(it => {
+      const on = String(it.v) === SS_CUR;
+      return '<button type="button" class="ss-row' + (on ? ' on' : '') + '"' + (it.dis ? ' disabled' : '') +
+        ' data-ssv="' + esc(it.v) + '">' +
+        (it.ico ? '<img class="ico ss-ico" src="' + it.ico + '" alt="" draggable="false">' : '') +
+        '<span class="ss-t">' + esc(it.t) + '</span>' +
+        '<span class="ss-c">' + (on ? '\u2713' : '') + '</span></button>';
+    }).join('') : '<p class="ss-empty">没有可选项</p>') + '</div></div>';
+  el.classList.add('on');
+  pkLock();
+  const cur = el.querySelector('.ss-row.on');
+  if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center' });
+}
+function closeSel(){
+  const el = document.getElementById('selSheet');
+  if (!el) return;
+  el.classList.remove('on'); el.innerHTML = ''; SS_CB = null; pkUnlock();
+}
+document.getElementById('selSheet').addEventListener('click', e => {
+  if (e.target.closest('[data-ssx]')) { closeSel(); return; }
+  if (e.target.id === 'selSheet') { closeSel(); return; }
+  const row = e.target.closest('[data-ssv]');
+  if (!row || row.disabled) return;
+  const v = row.dataset.ssv, cb = SS_CB;
+  closeSel();
+  if (cb) cb(v);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){
+    const el = document.getElementById('selSheet');
+    if (el && el.classList.contains('on')){ closeSel(); e.stopPropagation(); }
+  }
+}, true);
+
+/* ---- 门面同步 / 包装 ---- */
+function selSync(btn, sel){
+  const v = btn.querySelector('.sel-v');
+  if (v) v.textContent = selCurText(sel) || '（空）';
+  btn.disabled = !!sel.disabled;
+}
+function ssegSync(box, sel){
+  const v = String(sel.value);
+  box.querySelectorAll('.sseg-b').forEach(b => b.classList.toggle('on', b.dataset.sgv === v));
+}
+function selWrap(sel){
+  if (!sel || sel.dataset.selw || sel.multiple || sel.closest('#picker')) return;
+  const opts = Array.prototype.slice.call(sel.options);
+  if (!opts.length) return;
+  sel.dataset.selw = '1';
+  const short = opts.length >= 2 && opts.length <= 4 &&
+    opts.every(o => o.textContent.trim().length <= 6);
+  const k = ++SEL_SEQ; SEL_REF.set(k, sel);
+  let node;
+  if (short){
+    node = document.createElement('div');
+    node.className = 'sseg' + (selHasWide(sel) ? ' sseg-wide' : '');
+    node.dataset.ssegk = k;
+    node.setAttribute('role', 'group');
+    node.innerHTML = opts.map(o => '<button type="button" class="sseg-b' + (o.selected ? ' on' : '') +
+      '" data-sgv="' + esc(o.value) + '">' + esc(o.textContent.trim()) + '</button>').join('');
+  } else {
+    node = document.createElement('button');
+    node.type = 'button';
+    node.className = 'selbtn' + (selHasWide(sel) ? ' selbtn-wide' : '');
+    node.dataset.selk = k;
+    node.title = selTitleOf(sel);
+    node.innerHTML = '<span class="sel-v"></span><span class="sel-ar">\u25be</span>';
+  }
+  sel.parentNode.insertBefore(node, sel.nextSibling);
+  sel.classList.add('sel-native');
+  sel.setAttribute('aria-hidden', 'true');
+  sel.setAttribute('tabindex', '-1');
+  if (short) ssegSync(node, sel); else selSync(node, sel);
+  sel.addEventListener('change', () => {
+    if (!node.isConnected) return;
+    if (short) ssegSync(node, sel); else selSync(node, sel);
+  });
+}
+
+/* 点门面：捕获阶段接管，避免和所在行/卡的点击逻辑打架 */
+pane.addEventListener('click', e => {
+  const sb = e.target.closest('.sseg-b');
+  if (sb){
+    const box = sb.closest('.sseg'), sel = SEL_REF.get(Number(box.dataset.ssegk));
+    if (!sel) return;
+    e.preventDefault(); e.stopPropagation();
+    if (sel.value !== sb.dataset.sgv){
+      sel.value = sb.dataset.sgv;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    ssegSync(box, sel);
+    return;
+  }
+  const bt = e.target.closest('.selbtn');
+  if (bt){
+    const sel = SEL_REF.get(Number(bt.dataset.selk));
+    if (!sel || sel.disabled) return;
+    e.preventDefault(); e.stopPropagation();
+    openSel({
+      title: selTitleOf(sel),
+      cur: sel.value,
+      items: Array.prototype.slice.call(sel.options).map(o => ({ v: o.value, t: o.textContent.trim(), dis: o.disabled })),
+      onOk: v => {
+        if (!sel.isConnected) return;
+        if (v !== sel.value){
+          sel.value = v;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (bt.isConnected) selSync(bt, sel);
+      }
+    });
+  }
+}, true);
+
+/* 每次重渲染都会换掉 DOM，用 MutationObserver 兜住新冒出来的 select */
+/* v3.85b DOM 监听兜底：老浏览器 / Node 冒烟桩里可能没有这两个 API */
+const SEL_RAF = (typeof requestAnimationFrame === 'function') ? requestAnimationFrame : (f => setTimeout(f, 16));
+const SEL_MO = (typeof MutationObserver === 'function') ? new MutationObserver(list => {
+  let hit = false;
+  for (const m of list){
+    for (const n of m.addedNodes){
+      if (n.nodeType !== 1) continue;
+      if (n.tagName === 'SELECT' || (n.querySelector && n.querySelector('select'))){ hit = true; break; }
+    }
+    if (hit) break;
+  }
+  if (hit) SEL_RAF(() => document.querySelectorAll('select').forEach(selWrap));
+}) : null;
+function selScanAll(){ document.querySelectorAll('select').forEach(selWrap); }
+if (SEL_MO && document.body) SEL_MO.observe(document.body, { childList: true, subtree: true });
+selScanAll();
+window.addEventListener('load', selScanAll);
+
 function openPicker(cfg){
   PK = {
     title: cfg.title || '选一个',
