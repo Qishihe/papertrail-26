@@ -537,6 +537,16 @@ footer .m{margin-left:auto;font-variant-numeric:tabular-nums}
 #toast.warn{background:#96681f}
 
 /* 数字输入的分组包装 */
+/* v3.83 田地图：品种缩略图、幸运花款式 / 野草花材行、品种与图号不一致的提示 */
+.clv-ico{width:20px;height:20px;border-radius:4px;object-fit:contain;flex:none}
+.clv-sub{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--ink3)}
+.clv-sub>span{flex:none;white-space:nowrap}
+.clv-sub>select{flex:1;min-width:0;font-size:12px}
+.clv-warn{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:8px 10px;
+  border-radius:8px;background:#fdf6e8;border:0.5px solid #e6d3aa;color:#7a5c1f;font-size:12px;line-height:1.5}
+.clv-warn>span{flex:1 1 160px;min-width:0}
+.clv-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+
 .field{display:flex;flex-direction:column;gap:var(--sp-1)}
 .field .hintline{font-size:var(--fs-xs);color:var(--ink3)}
 .kv{display:flex;gap:var(--sp-6);flex-wrap:wrap;color:var(--ink2);font-size:var(--fs-xs)}
@@ -1626,7 +1636,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.82</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.83</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -5268,28 +5278,88 @@ function plantName(seed){
 }
 
 /* ==================== 页：田地 ==================== */
+/* v3.83 田地品种图号：客户端画这一格只认 sprite，element 只决定收什么。
+   幸运花 = FlowerData 1201-1215（15 款），野草 = 2×10^6 + 花材号（1001-1005），
+   普通三叶草 sprite 1 / 2 是两张不同绿，四叶草固定 clover_166。
+   两者不一致就会出现「设了幸运花还画成三叶草」。 */
+const CLOVER_FLOWER_IDS = [1201, 1202, 1203, 1204, 1205, 1206, 1207, 1208, 1209,
+                           1210, 1211, 1212, 1213, 1214, 1215];
+const CLOVER_GRASS_DECOR = [1001, 1002, 1003, 1004, 1005];
+
+function cloverSpriteOk(c){
+  const el = Number(c && c.element) || 0, sp = Number(c && c.sprite);
+  if (el === 0) return sp === 1 || sp === 2;
+  if (el === 1) return true;                                  // 四叶草图固定，sprite 不参与
+  if (el === 2) return CLOVER_FLOWER_IDS.indexOf(sp) >= 0;
+  if (el === 3) return CLOVER_GRASS_DECOR.indexOf(sp - 2000000) >= 0;
+  return false;
+}
+/* 换成某品种时的默认图号：能沿用就沿用（例如在 15 款幸运花之间调），否则取第一项 */
+function cloverSpriteDefault(el, keep){
+  const sp = Number(keep) || 0;
+  if (el === 1) return 2;
+  if (el === 2) return CLOVER_FLOWER_IDS.indexOf(sp) >= 0 ? sp : CLOVER_FLOWER_IDS[0];
+  if (el === 3) return CLOVER_GRASS_DECOR.indexOf(sp - 2000000) >= 0 ? sp : 2000000 + CLOVER_GRASS_DECOR[0];
+  return (sp === 1 || sp === 2) ? sp : 1;
+}
+function cloverSpriteRandom(el){
+  if (el === 1) return 2;
+  if (el === 2) return CLOVER_FLOWER_IDS[Math.floor(Math.random() * CLOVER_FLOWER_IDS.length)];
+  if (el === 3) return 2000000 + CLOVER_GRASS_DECOR[Math.floor(Math.random() * CLOVER_GRASS_DECOR.length)];
+  return Math.random() < 0.5 ? 1 : 2;
+}
+/* 格子右上角的品种缩略图（普通三叶草没有单株素材，返回空串不占位） */
+function cloverThumb(c){
+  const el = Number(c && c.element) || 0, sp = Number(c && c.sprite) || 0;
+  if (el === 1) return ico('it', 1000, 'clv-ico');
+  if (el === 2) return ico('it', CLOVER_FLOWER_IDS.indexOf(sp) >= 0 ? sp : CLOVER_FLOWER_IDS[0], 'clv-ico');
+  if (el === 3) return ico('flower', sp - 2000000, 'clv-ico');
+  return '';
+}
+/* 幸运花的款式 / 野草的花材，只有这两类才有二级选项 */
+function cloverStyleSel(c, i){
+  const el = Number(c && c.element) || 0, sp = Number(c && c.sprite) || 0;
+  if (el === 2) {
+    return '<div class="clv-sub"><span>款式</span><select class="clv-var" data-i="' + i + '">' +
+      CLOVER_FLOWER_IDS.map((v, k) => '<option value="' + v + '"' + (sp === v ? ' selected' : '') +
+        '>第 ' + (k + 1) + ' 款</option>').join('') + '</select></div>';
+  }
+  if (el === 3) {
+    return '<div class="clv-sub"><span>花材</span><select class="clv-var" data-i="' + i + '">' +
+      CLOVER_GRASS_DECOR.map(d => {
+        const o = (DATA.decoration || []).find(x => Number(x.id) === d);
+        return '<option value="' + (2000000 + d) + '"' + (sp === 2000000 + d ? ' selected' : '') +
+          '>' + esc(o ? o.n : ('花材 ' + d)) + '</option>';
+      }).join('') + '</select></div>';
+  }
+  return '';
+}
+
 function paneField(){
   const cl = S.clovers || [];
   const cf = S.cloverField || {};
   const g = S.garden || {};
   const elMap = DATA.cloverElement || {};
   const now = nowSec();
+  const badClover = cl.filter(c => !cloverSpriteOk(c)).length;
   const cells = cl.map((c, i) => {
     const growing = c.last_harvest > 0;
     const left = growing ? (c.last_harvest + (c.rebirth_span || 180)) - now : 0;
     const ready = !growing || left <= 0;
+    const bad = !cloverSpriteOk(c);
     const el = elMap[String(c.element)] || ('类型 ' + c.element);
-    return '<div style="border:0.5px solid var(--line);border-radius:10px;padding:10px 12px;' +
+    return '<div style="border:0.5px solid ' + (bad ? '#e3c894' : 'var(--line)') + ';border-radius:10px;padding:10px 12px;' +
         'background:' + (ready ? 'var(--greenL)' : '#fff') + '">' +
-      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
         '<b style="font-size:13px">#' + (c.clover_id ?? i + 1) + '</b>' +
-        '<span style="font-size:11px;color:var(--ink3)">' + esc(el) + '</span></div>' +
+        '<span style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink3)">' +
+          cloverThumb(c) + esc(el) + '</span></div>' +
       '<div style="font-size:12px;color:var(--ink2);margin:4px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
-        (ready ? '可以收了' : '生长中 · 剩 ' + fmtLeft(left)) + '</div>' +
+        (bad ? '图号与本品种不符' : (ready ? '可以收了' : '生长中 · 剩 ' + fmtLeft(left))) + '</div>' +
       '<select class="clv-el" data-i="' + i + '" style="width:100%;font-size:12px">' +
         [0, 1, 2, 3].map(v => '<option value="' + v + '"' + (Number(c.element) === v ? ' selected' : '') +
           '>' + esc(elMap[String(v)] || v) + '</option>').join('') +
-      '</select></div>';
+      '</select>' + cloverStyleSel(c, i) + '</div>';
   }).join('');
 
   const plants = (g.plants || []).map((p, i) => {
@@ -5312,13 +5382,29 @@ function paneField(){
       (g.plants || []).length + ' 株</span></div>' +
     '<p class="page-desc">三叶草收割后按 <code>rebirth_span</code> 重新长；把格子的收割时间清掉就是「已经长好」。' +
       '植物只要 <code>stage</code> 到 3 就是开花，可以直接收。</p>' +
+    '<p class="page-desc">改品种时图号会跟着改，格子直接变成已长好的那一款，回游戏就能收。</p>' +
 
     '<div class="card">' +
       '<div class="card-h"><h2>三叶草田</h2>' +
         '<button class="btn sm" data-act="ripen-clover">全部催熟</button>' +
-        '<span class="hint">改品种会立刻换外观，催熟后回游戏就能收</span></div>' +
+        '<span class="hint">选中即长好 · 回游戏可收</span></div>' +
+      (badClover
+        ? '<div class="clv-warn"><span><b>' + badClover + ' 格</b>的品种和图号对不上，游戏里会照图号画成别的样子。</span>' +
+          '<button class="btn sm" data-act="fix-clover">按品种修正图号</button></div>'
+        : '') +
+      '<div class="clv-tools">' +
+        '<button class="btn sm" data-act="all-clover" data-el="2">全部改成幸运花</button>' +
+        '<button class="btn sm" data-act="all-clover" data-el="0">恢复普通三叶草</button>' +
+      '</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">' +
         cells + '</div>' +
+      '<p class="unit" style="margin:10px 0 0;line-height:1.7">' +
+        '游戏画这格只看图号 <code>sprite</code>（普通 1 / 2、幸运花 1201–1215、野草 2×10⁶+花材号），' +
+        '<code>element</code> 只决定收进什么。所以改品种会连图号一起改，并直接置为已长好 —— ' +
+        '品种是<b>长好那一刻</b>才抽的，还在长的格子会被重抽回三叶草。<br>' +
+        '15 款幸运花在游戏里花型不同，编辑器里共用一张道具图，按「第 N 款」区分。' +
+        '收掉之后这格会重新抽品种，想一直是幸运花，收完再回来改一次。' +
+      '</p>' +
     '</div>' +
 
     '<div class="card">' +
@@ -8995,10 +9081,25 @@ function handleExtra(t){
     return true;
   }
   if (t.classList && t.classList.contains('clv-el')) {
-    const i = +t.dataset.i;
-    S.clovers[i].element = +t.value;
-    if (+t.value === 1) S.clovers[i].sprite = 2;
-    dirty.add('clovers'); updateMeter(); return true;
+    const i = +t.dataset.i, c = S.clovers && S.clovers[i];
+    if (!c) return true;
+    const el = +t.value;
+    c.element = el;
+    c.sprite = cloverSpriteDefault(el, Number(c.sprite));
+    // v3.83 品种是「长好那一刻」抽的（CloverService.tick），生长中会被重抽覆盖，所以直接置为已长好
+    c.last_harvest = 0;
+    c.grownAt = nowSec() - 1;
+    dirty.add('clovers'); updateMeter();
+    toast('#' + (c.clover_id ?? i + 1) + ' → ' + ((DATA.cloverElement || {})[el] || el) + '，回游戏就能收');
+    render(); return true;
+  }
+  if (t.classList && t.classList.contains('clv-var')) {
+    const i = +t.dataset.i, c = S.clovers && S.clovers[i];
+    if (!c) return true;
+    c.sprite = +t.value;
+    c.last_harvest = 0;
+    c.grownAt = nowSec() - 1;
+    dirty.add('clovers'); render(); return true;
   }
   if (t.id === 'f_charges') {
     let v = Math.round(+t.value); if (!isFinite(v)) v = 1;
@@ -10494,6 +10595,24 @@ function doAction(name, btn){
     S.cloverField = S.cloverField || { version: 6, fields: {} };
     S.cloverField.charges = v;
     dirty.add('cloverField'); toast('浇水剩余次数 → ' + v + ' / 3'); render(); return;
+  }
+  if (name === 'fix-clover') {
+    let n = 0;
+    (S.clovers || []).forEach(c => {
+      if (!cloverSpriteOk(c)) { c.sprite = cloverSpriteDefault(Number(c.element), Number(c.sprite)); n++; }
+    });
+    dirty.add('clovers'); toast('已按品种修正 ' + n + ' 格图号'); render(); return;
+  }
+  if (name === 'all-clover') {
+    const el = +btn.dataset.el;
+    let n = 0;
+    (S.clovers || []).forEach(c => {
+      c.element = el; c.sprite = cloverSpriteRandom(el);
+      c.last_harvest = 0; c.grownAt = nowSec() - 1; n++;
+    });
+    dirty.add('clovers');
+    toast(n + ' 格已改成' + ((DATA.cloverElement || {})[el] || el) + '，回游戏就能收');
+    render(); return;
   }
   if (name === 'ripen-clover') {
     const now = nowSec();
