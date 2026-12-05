@@ -462,9 +462,9 @@ td:first-child{color:var(--ink3);width:56px;font-variant-numeric:tabular-nums}
 .pk-f{display:flex;gap:var(--sp-2);justify-content:flex-end;padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--line);flex:none}
 
 /* 合并存档 / 部分导出合并 弹窗 */
-#mergeDlg,#partDlg{position:fixed;inset:0;background:rgba(30,40,34,.34);display:none;align-items:center;
+#mergeDlg,#partDlg,#diffDlg{position:fixed;inset:0;background:rgba(30,40,34,.34);display:none;align-items:center;
   justify-content:center;z-index:130;padding:var(--sp-6)}
-#mergeDlg.on,#partDlg.on{display:flex}
+#mergeDlg.on,#partDlg.on,#diffDlg.on{display:flex}
 .mg-box{width:min(560px,95vw);max-height:88vh;background:var(--panel);border-radius:var(--r-lg);
   box-shadow:0 24px 70px rgba(20,30,24,.3);display:flex;flex-direction:column;overflow:hidden}
 #partDlg .mg-box{width:min(760px,95vw)}
@@ -482,6 +482,23 @@ td:first-child{color:var(--ink3);width:56px;font-variant-numeric:tabular-nums}
   color:var(--ink2);font-size:var(--fs-xs);line-height:1.7}
 .mg-note b{color:var(--green2)}
 .mg-f{display:flex;gap:var(--sp-2);justify-content:flex-end;padding:var(--sp-4) var(--sp-5);border-top:1px solid var(--line);flex:none}
+/* 改动清单 / 导出前 diff（v3.98） */
+#diffDlg .mg-box{width:min(620px,95vw)}
+.df-row{padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
+.df-row:last-child{border-bottom:0}
+.df-nm{font-weight:600;color:var(--ink2);font-size:var(--fs-sm);display:flex;align-items:baseline;gap:var(--sp-2)}
+.df-cnt{font-weight:400;color:var(--ink3);font-size:var(--fs-xs)}
+.df-detail{padding:2px 0 2px 2px;font-size:var(--fs-xs);color:var(--ink3);line-height:1.8}
+.df-line{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+.df-line b{color:var(--ink2);font-variant-numeric:tabular-nums}
+.df-old{color:var(--ink3);text-decoration:line-through}
+.df-new{color:var(--green2);font-weight:600}
+.df-arrow{color:var(--ink3);margin:0 2px}
+.df-dim{color:var(--ink3);opacity:.85}
+.df-more{color:var(--ink3);font-size:var(--fs-xs);margin-top:2px}
+.df-empty{padding:var(--sp-5) 0;text-align:center;color:var(--ink3)}
+#meter{cursor:pointer}
+#meter:hover{color:var(--green)}
 /* 部分导出 / 部分合并 专用 */
 .pd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--sp-2)}
 .pd-item{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2);border:1px solid var(--line);
@@ -1785,7 +1802,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.97</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.98</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -1799,6 +1816,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
       <div class="more-menu" id="moreMenu" role="menu">
         <button class="btn" id="btnPartExport" role="menuitem" disabled title="按页签拆分存档，单独导出某一部分或勾选多个部分">部分导出</button>
         <button class="btn" id="btnPartMerge" role="menuitem" disabled title="读取「部分导出」的片段，只合并勾选的部分">部分合并</button>
+        <button class="btn" id="btnDiff" role="menuitem" disabled title="查看这次打开了哪些字段、改成了什么">改动清单</button>
         <button class="btn" id="btnExportV4" role="menuitem" disabled title="导出成离线版 4.0 格式（saveVersion:1 扁平结构），APK 4.0 可读取">导出 4.0 格式</button>
         <button class="btn" id="btnRaw" role="menuitem" title="默认只显示中文说明；打开后可看到字段名、Unix 秒、原始编号，方便核对存档">显示原始值（字段名 / 编号 / Unix 秒）</button>
       </div>
@@ -1848,6 +1866,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 <div id="selSheet"></div>
 <div id="mergeDlg"></div>
 <div id="partDlg"></div>
+<div id="diffDlg"></div>
 <input type="file" id="fileInput" accept=".json,application/json" hidden>
 <input type="file" id="mergeInput" accept=".json,application/json" hidden>
 <input type="file" id="partInput" accept=".json,application/json" hidden>
@@ -1994,6 +2013,137 @@ function updateUndoUI(){
   if (u) u.disabled = !UNDO_STACK.length;
   if (r) r.disabled = !REDO_STACK.length;
 }
+/* v3.98 改动追踪 + 导出前 diff：对照载入基线算清单，导出前弹确认 */
+const FIELD_LABELS = {
+  role:'货币 / 身份', createTime:'注册时间', officialCreateTime:'官服注册时间',
+  stats:'出行统计 / 年报', trip:'旅行记录', motion:'青蛙状态', visitor:'访客记录',
+  restUntil:'休息状态', house:'仓库道具', furniture:'家具 / 不倒翁',
+  handcraft:'手工台', kitchen:'厨房', garden:'田地 / 肥力', yard:'庭院物什',
+  clovers:'三叶草田地', cloverField:'田地布局', fortune:'求签', decoration:'花瓶 / 装饰',
+  party:'友情绘本 / 聚会', wishs:'祈愿物', wishingPool:'许愿池',
+  notes:'见闻', pictures:'相册 / 明信片', animPicture:'动态照片', moments:'美好瞬间',
+  touch:'点击特效', collections:'图鉴', specialtys:'特产', ency:'百科',
+  encytravel:'旅行百科', storyBook:'故事 / 旅伴', metFriends:'旅友', provVisit:'省花图鉴',
+  tasks:'任务 / 签到', calendar:'签到日历', museumDay:'博物馆 / 月度活动', museumStamps:'博物馆盖章',
+  capsule:'时间胶囊', partyCake:'生日蛋糕', springCard:'春季贺卡', greetCard:'问候贺卡',
+  cooking:'烹饪', lottery:'周末选礼', mails:'邮箱', mailSeq:'发信游标',
+  claimedMailIds:'已领取邮件', receivedCards:'节日趣闻贺卡', receivedCardNew:'新贺卡标记',
+  customFrog:'外省蛙', selfLetter:'待寄的信', japanRadioTrack:'日版电台',
+  officialMerge:'官服合并标记', lastSaveTimeMs:'最后保存时间'
+};
+const LEAF_LABELS = {
+  clover:'三叶草', ticket:'船票', name:'昵称', today_step:'今日步数',
+  achieves:'称号', coins:'金币', money:'货币', level:'等级', has:'已拥有',
+  unlock:'已解锁', count:'数量', firstDepartureAt:'首次出门时间', trips:'出行次数'
+};
+function prettyKey(k){
+  if (LEAF_LABELS[k]) return LEAF_LABELS[k];
+  return String(k).replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
+}
+function valText(v){
+  if (v === undefined) return '（无）';
+  if (v === null) return '空';
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  if (typeof v === 'string') return v.length > 30 ? ('“' + v.slice(0, 30) + '…”') : ('“' + v + '”');
+  try { return JSON.stringify(v).slice(0, 30); } catch (e) { return '（复杂数据）'; }
+}
+function _dkey(x){
+  if (x === null || x === undefined) return '#' + String(x);
+  if (typeof x === 'object') {
+    if (x.id !== undefined) return '#' + x.id;
+    if (x.item_id !== undefined) return '#' + x.item_id;
+    try { return '#j' + JSON.stringify(x); } catch (e) { return '#j?'; }
+  }
+  return '#v' + x;
+}
+function arrayDelta(o, n){
+  o = Array.isArray(o) ? o : []; n = Array.isArray(n) ? n : [];
+  const os = new Set(o.map(_dkey)), ns = new Set(n.map(_dkey));
+  let add = 0, del = 0;
+  ns.forEach(k => { if (!os.has(k)) add++; });
+  os.forEach(k => { if (!ns.has(k)) del++; });
+  return { add: add, del: del };
+}
+function collectDiff(base, cur, path, out){
+  const bObj = base && typeof base === 'object' && !Array.isArray(base);
+  const cObj = cur  && typeof cur  === 'object' && !Array.isArray(cur);
+  if (bObj && cObj) {
+    const ks = {}; Object.keys(base).forEach(k => { ks[k] = 1; }); Object.keys(cur).forEach(k => { ks[k] = 1; });
+    Object.keys(ks).forEach(k => collectDiff(base[k], cur[k], path ? path + '.' + k : k, out));
+    return;
+  }
+  if (JSON.stringify(base) !== JSON.stringify(cur)) out.push({ path: path, old: base, new: cur });
+}
+function buildChangeList(){
+  if (!_baseSnap || !S) return [];
+  let base; try { base = JSON.parse(_baseSnap); } catch (e) { return []; }
+  const leaves = [];
+  collectDiff(base, S, '', leaves);
+  const groups = {}, order = [];
+  leaves.forEach(L => {
+    const top = String(L.path || '').split('.')[0] || '(其他)';
+    if (!groups[top]) { groups[top] = { key: top, label: FIELD_LABELS[top] || prettyKey(top), leaves: [] }; order.push(top); }
+    groups[top].leaves.push(L);
+  });
+  return order.map(k => groups[k]);
+}
+function _leafLine(L){
+  const seg = String(L.path || '').split('.');
+  const leafKey = seg[seg.length - 1];
+  const name = seg.length > 1 ? prettyKey(leafKey) : '';
+  const nm = name ? esc(name) + '：' : '';
+  if (Array.isArray(L.old) || Array.isArray(L.new)) {
+    const o = Array.isArray(L.old) ? L.old : [];
+    const n = Array.isArray(L.new) ? L.new : [];
+    const d = arrayDelta(o, n);
+    const extra = (d.add || d.del) ? ('（+' + d.add + (d.del ? ' −' + d.del : '') + '）') : '（内容有变）';
+    return '<div class="df-line">' + nm + '<b>' + o.length + ' → ' + n.length + ' 条</b><span class="df-dim">' + extra + '</span></div>';
+  }
+  return '<div class="df-line">' + nm + '<span class="df-old">' + esc(valText(L.old)) + '</span>' +
+    '<span class="df-arrow">→</span><span class="df-new">' + esc(valText(L.new)) + '</span></div>';
+}
+function _groupHtml(g){
+  const shown = g.leaves.slice(0, 8);
+  const more = g.leaves.length > shown.length ? '<div class="df-more">… 还有 ' + (g.leaves.length - shown.length) + ' 处</div>' : '';
+  return '<div class="df-row"><div class="df-nm">' + esc(g.label) +
+    '<span class="df-cnt">' + g.leaves.length + ' 处</span></div>' +
+    '<div class="df-detail">' + shown.map(_leafLine).join('') + more + '</div></div>';
+}
+let DIFF_KIND = null;   // null=只看清单；'v14'/'v40'=导出前确认
+function openDiffDlg(kind, changes){
+  DIFF_KIND = kind || null;
+  const box = document.getElementById('diffDlg');
+  const body = changes.length
+    ? changes.map(_groupHtml).join('')
+    : '<div class="df-empty">这份存档还没有改动。</div>';
+  box.innerHTML =
+    '<div class="mg-box">' +
+      '<div class="mg-h"><h3>' + (DIFF_KIND ? '导出前 · 改动清单' : '改动清单') + '</h3>' +
+        '<div class="sub">' + (changes.length ? ('共 ' + changes.length + ' 类改动，对照刚打开这份存档时的状态。') : '') + '</div></div>' +
+      '<div class="mg-body">' + body + '</div>' +
+      '<div class="mg-f">' +
+        (DIFF_KIND
+          ? '<button class="btn sm" id="dfCancel">取消</button><button class="btn primary sm" id="dfOk">确认导出</button>'
+          : '<button class="btn sm" id="dfCancel">关闭</button>') +
+      '</div>' +
+    '</div>';
+  box.classList.add('on');
+  document.getElementById('dfCancel').onclick = closeDiffDlg;
+  const ok = document.getElementById('dfOk');
+  if (ok) ok.onclick = function(){ const k = DIFF_KIND; closeDiffDlg(); doExportProceed(k); };
+}
+function closeDiffDlg(){
+  const b = document.getElementById('diffDlg'); b.classList.remove('on'); b.innerHTML = ''; DIFF_KIND = null;
+}
+(function(){
+  const dd = document.getElementById('diffDlg');
+  if (dd) dd.addEventListener('click', e => { if (e.target === dd) closeDiffDlg(); });
+  const bd = document.getElementById('btnDiff');
+  if (bd) bd.onclick = () => { if (S) openDiffDlg(null, buildChangeList()); };
+  const mt = document.getElementById('meter');
+  if (mt) { mt.title = '查看本次改动清单'; mt.addEventListener('click', () => { if (S) openDiffDlg(null, buildChangeList()); }); }
+})();
+
 
 /* ==================== 本地草稿（localStorage，仅存本机） ====================
    改动即时存一份，切页/刷新/重开网址都能恢复；导出成功后自动清除。 */
@@ -2983,6 +3133,7 @@ function openText(text, name, size){
   $('#btnMerge').disabled = false;
   $('#btnPartExport').disabled = false;
   $('#btnPartMerge').disabled = false;
+  $('#btnDiff').disabled = false;
   $('#fileinfo').innerHTML =
     '<b title="' + esc(name) + '">' + esc(name) + '</b>' +
     '<span>·</span><span>' + (FSIZE / 1024).toFixed(1) + ' KB</span>' +
@@ -12518,6 +12669,12 @@ function doExport(kind){
   }
   const fixed = autoFixBeforeExport();
   if (fixed.length) toast('导出前已自动补齐：' + fixed.join('、'));
+  // v3.98 导出前 diff：有改动先弹清单确认，确认后再走正式导出
+  const changes = buildChangeList();
+  if (changes.length) { openDiffDlg(kind, changes); return; }
+  doExportProceed(kind);
+}
+function doExportProceed(kind){
   const v = validate();
   if (v.errs.length) {
     if (S.role && v.errs.every(e => e.indexOf('时间记录') >= 0)) {
@@ -12526,7 +12683,7 @@ function doExport(kind){
                   '游戏读这种档会直接失败（E7）。要自动补齐时间记录后继续导出吗？')) {
         fixAchievesTime();
         toast('已补齐称号时间记录（永久有效）');
-        doExport(kind);
+        doExportProceed(kind);
         return;
       }
     }
@@ -12678,7 +12835,7 @@ document.addEventListener('keydown', e => {
 if (!restoreDraft()) renderEmpty();
 else {
   const d = draftInfo();
-  ['btnSave','btnExportV4','btnRevert','btnMerge','btnPartExport','btnPartMerge'].forEach(id => {
+  ['btnSave','btnExportV4','btnRevert','btnMerge','btnPartExport','btnPartMerge','btnDiff'].forEach(id => {
     const el = $('#' + id); if (el) el.disabled = false;
   });
   $('#fileinfo').innerHTML =
