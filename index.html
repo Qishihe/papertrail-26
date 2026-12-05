@@ -1426,6 +1426,26 @@ details.card>.fold-body>table.kvf.m-table td.tm-double .tm-cell+.tm-cell{margin-
 .ac-btns .btn{white-space:nowrap;flex:0 0 auto;padding:0 10px}   /* v3.86b 手机端不挤压换行 */
 .ac-key{width:100%;max-width:126px;padding:3px 6px;border:1px solid var(--line);
   border-radius:var(--r-sm);font-size:11.5px;background:#fff}
+/* v3.89 周末选礼 */
+.lt-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px 14px}
+.lt-cell{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;min-height:78px;
+  padding:8px 4px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--panel);
+  cursor:pointer;color:var(--ink);font:inherit;text-align:center}
+.lt-cell:hover{border-color:var(--greenB);background:var(--greenL)}
+.lt-cell.on{border-color:var(--greenB);background:var(--greenL);box-shadow:0 0 0 1px var(--greenB) inset}
+.lt-cell .lt-n{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lt-cell .lt-id{font-size:10px;color:var(--ink3)}
+.lt-cell.on .lt-n{color:var(--green)}
+.lt-ans{width:100%;max-width:104px;padding:3px 6px;border:1px solid var(--line);
+  border-radius:var(--r-sm);font-size:11.5px;background:#fff}
+.lt-kv{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 14px;font-size:12px;color:var(--ink2)}
+.lt-kv b{color:var(--ink);font-weight:600}
+.lt-btns{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px}
+@media (max-width:699px){
+  .lt-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px}
+  .lt-cell{min-height:72px}
+  .lt-btns .btn{flex:1 1 auto}
+}
 @media (max-width:699px){
   .ac-cal{grid-template-columns:repeat(4,1fr);gap:6px;padding:10px}
   .ac-btns{flex-direction:row}
@@ -2937,6 +2957,8 @@ const PAGES = [
   { k: 'wishpool',   ic: '◎', t: '许愿池' },
   { k: 'time',       ic: '◷', t: '时间记录' },
   { k: 'museum',     ic: '★', t: '月度活动' },
+  /* v3.89 周末选礼答案面板 */
+  { k: 'lottery',    ic: '✧', t: '周末选礼' },
   { k: 'mail',       ic: '✉', t: '邮箱 / 通知' },
   { k: 'cards',      ic: '❀', t: '节日趣闻' },
   { k: 'repair',     ic: '✚', t: '存档体检' },
@@ -2949,7 +2971,7 @@ const PAGES = [
 const NAV_GROUPS = [
   { k:'home',    ic:'⌂',  t:'小屋与庭院', items:['money','sync','items','additems','furniture','tumbler','field','yard','vase','desk','wish','wishpool'] },
   { k:'craft',   ic:'✎',  t:'手作与纪念', items:['stamp','drawing','achieve','touch'] },
-  { k:'timegrp', ic:'◷',  t:'时间记录',   items:['time'] },
+  { k:'timegrp', ic:'◷',  t:'时间记录',   items:['time','lottery'] },
   { k:'collect', ic:'▦',  t:'图鉴与收藏', items:['collection','flowerbook','specialty','encyplant','encyflower','encytravel','note'] },
   { k:'travel',  ic:'✈',  t:'旅行与回忆', items:['album','animpic','moment','story','friend'] },
   { k:'daily',   ic:'☼',  t:'日常与事务', items:['repair','daily','codex','task','museum','mail','cards','custom'] },
@@ -3259,7 +3281,7 @@ function render(keepScroll){
                 note: paneNote, drawing: paneDrawing, stamp: paneStamp,
                 friend: paneFriend, animpic: paneAnimpic, touch: paneTouch,
                 moment: paneMoment, wish: paneWish, wishpool: paneWishPool,
-                time: paneTime, museum: paneMuseum, custom: paneCustom,
+                time: paneTime, museum: paneMuseum, custom: paneCustom, lottery: paneLottery,
                 repair: paneRepair })[PAGE];
   pane.innerHTML = (fn || paneMoney)();
   decorateTables();
@@ -8278,6 +8300,122 @@ function mNumRow(label, key, val, tip){
   return '<tr><th>' + esc(label) + (tip ? ' <span class="unit raw-detail" style="font-weight:400">(' + esc(tip) + ')</span>' : '') + '</th>' +
     '<td><input type="number" class="md-num" data-k="' + key + '" value="' + (Number(val) || 0) + '" min="0" step="1"></td></tr>';
 }
+/* v3.89 周末帮选礼物：查看 / 修改本期答案 */
+/* 花卉 id（202xxx）在 DATA.items 里没有，走游戏的 decorationForItem 映射 → DATA.decoration 取名；
+   特产 3000/4000 段走 ITEM_MAP。图标优先 it: 命名空间，取不到给首字占位。 */
+function ltDecoOf(id){
+  id = Number(id);
+  const fixed = {202101:100,202102:101,202103:1001,202104:1002,202105:1003,202106:1004,202107:1005,
+    202108:102,202109:103,202110:104,202111:105,202112:106};
+  if (fixed[id]) return fixed[id];
+  if (id >= 202211 && id <= 202263) return 10000 + (id - 202200);
+  return 0;
+}
+function ltName(id){
+  id = Number(id);
+  const it = ITEM_MAP.get(id);
+  if (it) return it.n;
+  const dc = ltDecoOf(id);
+  if (dc){ const d = (DATA.decoration || []).find(x => x.id === dc); if (d) return d.n; }
+  return '#' + id;
+}
+function ltIco(id){
+  const src = icoSrc('it', id);
+  if (src) return '<img class="ico" src="' + src + '" alt="" draggable="false">';
+  const n = ltName(id);
+  return '<span class="ico mat-ph">' + esc(n.slice(0, 1)) + '</span>';
+}
+function ltCur(){ return (S.lottery && S.lottery.current) || null; }
+/* 点格子：在 answers 里切换；始终维持 5 个（超出踢最早的，不足用候选补齐） */
+function ltToggle(id){
+  const cur = ltCur(); if (!cur || !Array.isArray(cur.candidates)) return;
+  id = Number(id);
+  let ans = (cur.answers || []).map(Number);
+  const i = ans.indexOf(id);
+  if (i >= 0) ans.splice(i, 1);
+  else { ans.push(id); if (ans.length > 5) ans.shift(); }
+  while (ans.length < 5){
+    const add = cur.candidates.map(Number).find(x => ans.indexOf(x) < 0);
+    if (add === undefined) break;
+    ans.push(add);
+  }
+  cur.answers = ans;
+  dirty.add('lottery'); updateMeter(); render();
+  toast('已更新本期答案：' + ans.map(ltName).join('、'));
+}
+/* v3.89 重新出一期：照 offline-lottery.js 的规则本地生成 */
+function ltMakeRound(now){
+  const COMMON = []; for (let c = 4000; c <= 4020; c++) COMMON.push(c);
+  for (let c = 4101; c <= 4104; c++) COMMON.push(c);
+  const LOCAL = []; for (let l = 3000; l <= 3040; l++) LOCAL.push(l);
+  const FLOWERS = [202101,202102,202108,202109,202110,202111,202112,202211,202212,202213,202221,202222,202223,
+    202231,202232,202233,202241,202242,202243,202244,202251,202252,202253,202254,202261,202262,202263];
+  const cats = [{k:'common',items:COMMON},{k:'local',items:LOCAL},{k:'flowers',items:FLOWERS}];
+  const draw = function(a, n){ const x = a.slice(), out = [];
+    while (out.length < n && x.length) out.push(x.splice(Math.floor(Math.random()*x.length), 1)[0]); return out; };
+  const cat = cats[Math.floor(Math.random()*cats.length)];
+  const host = cat.k === 'flowers' ? 4 : 1 + Math.floor(Math.random()*3);
+  const d = new Date(now * 1000);
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay()+6)%7).getTime()/1000;
+  const week = Math.round((monday - new Date(2020,0,6).getTime()/1000) / (7*86400));
+  const candidates = draw(cat.items, 15);
+  return { week: week, phase: week*4 + host, host: host, category: cat.k,
+    candidates: candidates, answers: draw(candidates, 5), opened: false, selected: null };
+}
+
+function paneLottery(){
+  const cur = ltCur(), pend = (S.lottery && S.lottery.pending) || [];
+  const head = '<div class="page-h"><h1>周末选礼</h1><span class="sub">帮小伙伴挑礼物 · 本期答案</span></div>' +
+    '<p class="page-desc">游戏里从 <b>15 个候选</b> 里挑 5 个，命中数决定奖励。答案在出题时就随机定好、' +
+    '写死在存档里（<code>lottery.current.answers</code>），和日期无关。这里可以直接<b>查看 / 修改</b>。</p>';
+  if (!cur) {
+    return '<div class="wrap">' + head +
+      '<div class="card"><div class="empty">当前没有进行中的一期（周末才会出题）。' +
+      '可点「重新出一期」手动生成。</div>' +
+      '<div class="lt-btns"><button class="btn primary" data-act="lt-gen">重新出一期</button></div></div></div>';
+  }
+  const hostName = ({1:'困困',2:'胖胖',3:'跳跳',4:'嘟嘟'})[cur.host] || ('主持人 ' + cur.host);
+  const catName = ({common:'普通食材',local:'地方特产',flowers:'可插瓶花卉'})[cur.category] || cur.category;
+  const ans = (cur.answers || []).map(Number);
+  const selected = cur.selected ? ('已作答（' + cur.selected.length + ' 个）') : '未作答';
+  const kv = '<div class="lt-kv"><span>期号 <b>' + esc(cur.week) + '</b></span>' +
+    '<span>类别 <b>' + esc(catName) + '</b></span>' +
+    '<span>主持人 <b>' + esc(hostName) + '</b></span>' +
+    '<span>状态 <b>' + selected + '</b></span>' +
+    '<span>答案 <b>' + ans.length + '/5</b></span></div>';
+  const grid = '<div class="lt-grid">' + (cur.candidates || []).map(function(id){
+    const on = ans.indexOf(Number(id)) >= 0;
+    return '<button class="lt-cell' + (on ? ' on' : '') + '" data-act="lt-toggle" data-id="' + id +
+      '" title="' + esc(ltName(id) + '　#' + id + (on ? '（是答案，点取消）' : '（点设为答案）')) + '">' +
+      ltIco(id) + '<span class="lt-n">' + esc(ltName(id)) + '</span>' +
+      '<span class="lt-id">' + (on ? '★ ' : '') + '#' + id + '</span></button>';
+  }).join('') + '</div>';
+  const ansRows = '<div class="card"><h3>本期答案（直接改编号）</h3>' +
+    '<div style="padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px">' +
+    ans.map(function(id, i){
+      return '<label style="display:flex;align-items:center;gap:6px;font-size:12px">' + (i + 1) +
+        '<input class="lt-ans" data-i="' + i + '" value="' + id + '"></label>';
+    }).join('') + '</div>' +
+    '<div class="lt-btns">' +
+      '<button class="btn primary" data-act="lt-apply">答案 → 已选（一键满分）</button>' +
+      '<button class="btn" data-act="lt-clear">清除已选（回游戏自己选）</button>' +
+      '<button class="btn" data-act="lt-gen">重新出一期</button>' +
+    '</div></div>';
+  const tips = '<div class="card"><h3>怎么拿满分</h3><p class="page-desc" style="margin:0">' +
+    '游戏结算只看 <code>selected ∩ answers</code>。把答案写好后：' +
+    '<b>①</b> 还没作答 → 点「清除已选」保持未作答，进游戏照上面 5 个选；' +
+    '<b>②</b> 已作答或想直接开奖 → 点「答案 → 已选」，导入后周一自动 5/5。' +
+    '额外小礼物概率：3 中 30%、4 中 45%、5 中 60%。</p></div>';
+  const pendHtml = pend.length ? '<div class="card"><h3>待领结果</h3><div class="lt-kv">' +
+    pend.map(function(r, i){
+      return '<span>第 ' + (i + 1) + ' 份：命中 <b>' + (r.hits !== undefined ? r.hits : '?') +
+        '</b> / 5 · 奖励 ' + ((r.reward || []).length) + ' 格</span>';
+    }).join('') + '</div></div>' : '';
+  return '<div class="wrap">' + head + kv +
+    '<div class="card"><h3>15 个候选（★ = 答案，点格子切换）</h3>' + grid + '</div>' +
+    ansRows + tips + pendHtml + '</div>';
+}
+
 function paneMuseum(){
   const m = S.museumDay;
   const stamps = (S.museumStamps && typeof S.museumStamps === 'object') ? S.museumStamps : {};
@@ -9749,6 +9887,18 @@ function handleNoteParty(t){
 
 pane.addEventListener('change', e => {
   const t = e.target;
+  if (t && t.classList && t.classList.contains('lt-ans')) {
+    const cur = ltCur(); if (!cur) return;
+    const i = +t.dataset.i, id = Number(t.value);
+    const cand = (cur.candidates || []).map(Number);
+    if (!cand.length || cand.indexOf(id) < 0) { toast('编号必须是 15 个候选之一', 'warn'); render(); return; }
+    cur.answers = cur.answers.map(Number);
+    if (cur.answers.indexOf(id) >= 0 && cur.answers.indexOf(id) !== i) {
+      toast('这个编号已经是答案了', 'warn'); render(); return;
+    }
+    cur.answers[i] = id;
+    dirty.add('lottery'); updateMeter(); render(); return;
+  }
   if (t && t.classList && t.classList.contains('wplimit')) {
     const arr = (S.wishingPool && S.wishingPool.items) || [], i = +t.dataset.i;
     if (arr[i]) { arr[i].limit = +t.value ? 1 : 0; dirty.add('wishingPool'); updateMeter(); }
@@ -11154,6 +11304,27 @@ function doAction(name, btn){
     if (!confirm('删除这张照片？存档里没有回收站。')) return;
     S.pictures.splice(i, 1);
     dirty.add('pictures'); closePhotoEdit(); render(); return;
+  }
+  /* v3.89 周末选礼 */
+  if (name === 'lt-toggle') { ltToggle(Number(btn && btn.dataset ? btn.dataset.id : 0)); return; }
+  if (name === 'lt-apply') {
+    const cur = ltCur(); if (!cur) return;
+    cur.selected = (cur.answers || []).map(Number);
+    cur.opened = true;
+    dirty.add('lottery'); updateMeter(); render();
+    toast('已把答案写进「已选」，导入后周一开奖即满分'); return;
+  }
+  if (name === 'lt-clear') {
+    const cur = ltCur(); if (!cur) return;
+    cur.selected = null; cur.opened = false;
+    dirty.add('lottery'); updateMeter(); render();
+    toast('已清除作答，进游戏自己选即可'); return;
+  }
+  if (name === 'lt-gen') {
+    S.lottery = S.lottery || {};
+    S.lottery.current = ltMakeRound(Math.floor(Date.now()/1000));
+    dirty.add('lottery'); updateMeter(); render();
+    toast('已重新出一期（新答案随机）'); return;
   }
   /* v3.86 月度活动：开一期 / 删掉某活动 */
   if (name === 'ac-open') {
