@@ -5145,7 +5145,13 @@ function shapesIndexOf(id){
 }
 function randomTumbler(owned){
   const D = (DATA.tumbler || {}).design || {};
-  const shapes = D.shapes || [], faces = D.faces || [], adorns = D.adorns || [];
+  /* v3.88 只用游戏原生能画的底座：前 12 组（big=0，36 个 id）。后 10 组新本体
+     依赖游戏运行时注入 TumblerData / bdw_21..30 资源，部分版本注入失败会整只不画，
+     随机生成挑到就「看不到」。新款仍可在选底座里手动挑，只是随机不碰。 */
+  const allShapes = D.shapes || [];
+  const nativeShapes = allShapes.filter(s => !(s.big > 0));
+  const shapes = nativeShapes.length ? nativeShapes : allShapes;
+  const faces = D.faces || [], adorns = D.adorns || [];
   if (!shapes.length || !faces.length) return null;
   const r = n => Math.floor(Math.random() * n);
   const have = {};
