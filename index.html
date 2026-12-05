@@ -497,6 +497,15 @@ td:first-child{color:var(--ink3);width:56px;font-variant-numeric:tabular-nums}
 .df-dim{color:var(--ink3);opacity:.85}
 .df-more{color:var(--ink3);font-size:var(--fs-xs);margin-top:2px}
 .df-empty{padding:var(--sp-5) 0;text-align:center;color:var(--ink3)}
+/* v3.99 导出前风险提示 */
+.df-risk{margin:0 0 var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md);
+  background:var(--greenL);border:1px solid var(--greenB);font-size:var(--fs-xs);line-height:1.7}
+.df-risk.hi{background:#fdf1ee;border-color:#e3bdb4}
+.df-risk-h{font-weight:600;color:var(--ink2)}
+.df-risk.hi .df-risk-h{color:#ab5138}
+.df-risk-l{margin:var(--sp-1) 0 0;padding-left:1.1em;color:var(--ink2)}
+.df-risk-l li{margin:1px 0}
+.df-risk-l .more{color:var(--ink3);list-style:none;margin-left:-1.1em}
 #meter{cursor:pointer}
 #meter:hover{color:var(--green)}
 /* 部分导出 / 部分合并 专用 */
@@ -1015,7 +1024,7 @@ main,#pane,nav{min-width:0}
 }
 body{font-size:14px;line-height:1.55}
 #pane{padding:22px 32px 72px;--pane-x:32px;--pane-y:22px}
-.wrap{max-width:1080px}
+.wrap{max-width:1040px;margin-inline:auto}
 
 /* 标题层级 */
 .page-h{margin:0 0 10px}
@@ -1796,13 +1805,121 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 }
 .tm-legend-inline b{color:var(--green)}
 .tm-legend-inline code{font-size:.95em}
+
+/* ==================== v3.99 深色外观 ====================
+   只重定义颜色变量 + 少量硬编码浅色底；尺寸、间距、布局一律不动。 */
+html[data-theme="dark"]{
+  --bg:#141916; --panel:#1a201c; --line:#2d372f; --line2:#242c26;
+  --ink:#e5ebe6; --ink2:#aebbb3; --ink3:#85938b;
+  --green:#6dbb8e; --green2:#83cba3; --greenL:#1e2d26; --greenB:#3a5b49;
+  --amber:#d7a35a; --red:#e08573; --blue:#7fa8c4;
+  --shadow:0 1px 2px rgba(0,0,0,.45);
+  --shadow-1:0 1px 2px rgba(0,0,0,.45);
+  --shadow-2:0 6px 20px rgba(0,0,0,.55);
+  --shadow-3:0 24px 60px rgba(0,0,0,.65);
+  --ring:0 0 0 3px rgba(109,187,142,.30);
+  --card2:#1e2521; --field:#202724; --code:#232b26;
+  color-scheme:dark;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#3a453c;background-clip:content-box}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover{background:#4a574c;background-clip:content-box}
+
+html[data-theme="dark"] .btn,
+html[data-theme="dark"] .chip,
+html[data-theme="dark"] .tab,
+html[data-theme="dark"] .cell,
+html[data-theme="dark"] .vrow,
+html[data-theme="dark"] .tb-thumb,
+html[data-theme="dark"] .pkbtn,
+html[data-theme="dark"] .selbtn,
+html[data-theme="dark"] .clv-pick,
+html[data-theme="dark"] .recipe-box,
+html[data-theme="dark"] .mail-card,
+html[data-theme="dark"] .mpre,
+html[data-theme="dark"] .album-search,
+html[data-theme="dark"] .album-cat,
+html[data-theme="dark"] .album-g .pcard,
+html[data-theme="dark"] .nav-search,
+html[data-theme="dark"] .pb-find,
+html[data-theme="dark"] .cdx-search,
+html[data-theme="dark"] .cdx-card,
+html[data-theme="dark"] .cmdk-x,
+html[data-theme="dark"] .ac-key,
+html[data-theme="dark"] .lt-ans{background:var(--panel)}
+html[data-theme="dark"] .btn:hover,
+html[data-theme="dark"] .chip:hover,
+html[data-theme="dark"] .cell:hover,
+html[data-theme="dark"] .vrow:hover,
+html[data-theme="dark"] .selbtn:hover,
+html[data-theme="dark"] .clv-pick:hover,
+html[data-theme="dark"] .nav-search:hover,
+html[data-theme="dark"] .tab:hover,
+html[data-theme="dark"] .house-tabs .tab:hover{background:var(--line2)}
+html[data-theme="dark"] input[type=text],
+html[data-theme="dark"] input[type=number],
+html[data-theme="dark"] input[type=date],
+html[data-theme="dark"] input[type=datetime-local],
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] .pd-ta,
+html[data-theme="dark"] .pe-row select,
+html[data-theme="dark"] .pe-row input{background:var(--field);color:var(--ink)}
+html[data-theme="dark"] input:focus{background:var(--panel)}
+html[data-theme="dark"] code{background:var(--code);color:var(--ink2)}
+html[data-theme="dark"] mark{background:#4a3d19;color:#f3e9c8}
+html[data-theme="dark"] kbd{background:var(--line2);border-color:var(--line)}
+html[data-theme="dark"] .sx-ev{background:var(--card2)}
+html[data-theme="dark"] .sseg-b.on,
+html[data-theme="dark"] .cmdk-foot .seg button.on{background:var(--line2)}
+html[data-theme="dark"] .dropzone{background:var(--card2);border-color:var(--line)}
+html[data-theme="dark"] .df-risk.hi{background:#33211d;border-color:#5e3a31}
+html[data-theme="dark"] .df-risk.hi .df-risk-h{color:#e0a191}
+/* 周末选礼弹窗：原本是暖黄底，深色下压成低饱和深棕，按钮仍留暖黄作强调 */
+html[data-theme="dark"] .lt-pop{background:#25200f;border-color:#54471f}
+html[data-theme="dark"] .lt-pop-h{color:#d8bb76}
+html[data-theme="dark"] .lt-pop-x{background:#302a17;border-color:#54471f;color:#d8bb76}
+html[data-theme="dark"] .lt-frame{background:#1f1c10;border-color:#4a3f1c}
+html[data-theme="dark"] .lt-frog{background:#322c18;border-color:#54471f}
+html[data-theme="dark"] .lt-cell{background:#332d19;border-color:#4f4523}
+html[data-theme="dark"] .lt-cell:hover{background:#3c3520;border-color:#6b5c2c}
+html[data-theme="dark"] .lt-cell.on{background:#24313b;border-color:#4a6a86;box-shadow:0 0 0 1px #4a6a86 inset}
+html[data-theme="dark"] .lt-pop-foot .btn{background:#f1e3be;color:#57420f;border-color:#8a7434}
+/* 搜索定位的脉冲在深色背景上要更亮一点 */
+@keyframes findpulseDark{
+  0%,100%{box-shadow:0 0 0 0 rgba(109,187,142,0)}
+  22%{box-shadow:0 0 0 3px rgba(109,187,142,.5)}
+  60%{box-shadow:0 0 0 2px rgba(109,187,142,.26)}
+}
+html[data-theme="dark"] .find-hit{animation:findpulseDark 1.6s ease}
+/* v3.99c 深色补漏：顶栏毛玻璃、点亮态深绿文字、几处浅警示底 */
+html[data-theme="dark"] header{background:rgba(26,32,28,.90)}
+html[data-theme="dark"] .fileinfo .tag.warn,
+html[data-theme="dark"] .mthumb.ac-amber,
+html[data-theme="dark"] .sx-badge.md{background:#3a2f16;color:var(--amber)}
+html[data-theme="dark"] .cell.cur,
+html[data-theme="dark"] .vrow.cur{background:#332a14;border-color:#8a6b22}
+html[data-theme="dark"] .irow .del:hover,
+html[data-theme="dark"] .task-row .btn.sdel:hover{background:#3a231d;border-color:#6b3f33}
+html[data-theme="dark"] .cell.on,
+html[data-theme="dark"] .vrow.on{color:var(--green2)}
+html[data-theme="dark"] .cell.on .cn,
+html[data-theme="dark"] .vrow.on .cn{color:#a9ddc2}
+
 </style>
+<script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
+(function(){try{
+  var t=localStorage.getItem('travelfrog_editor_theme_v1');
+  if(t!=='dark'&&t!=='light'){
+    t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  }
+  document.documentElement.setAttribute('data-theme',t);
+}catch(e){}})();</script>
 </head>
 <body>
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.98</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.99</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -1819,6 +1936,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
         <button class="btn" id="btnDiff" role="menuitem" disabled title="查看这次打开了哪些字段、改成了什么">改动清单</button>
         <button class="btn" id="btnExportV4" role="menuitem" disabled title="导出成离线版 4.0 格式（saveVersion:1 扁平结构），APK 4.0 可读取">导出 4.0 格式</button>
         <button class="btn" id="btnRaw" role="menuitem" title="默认只显示中文说明；打开后可看到字段名、Unix 秒、原始编号，方便核对存档">显示原始值（字段名 / 编号 / Unix 秒）</button>
+        <button class="btn" id="btnTheme" role="menuitem" title="默认跟随系统；点一下可手动切换深色 / 浅色">深色外观：跟随系统</button>
       </div>
     </div>
     <button class="btn primary" id="btnSave" disabled title="导出成单机版 v14 可导入存档（官服/明文格式，含日版道具）">导出v14</button>
@@ -2109,13 +2227,29 @@ function _groupHtml(g){
     '<span class="df-cnt">' + g.leaves.length + ' 处</span></div>' +
     '<div class="df-detail">' + shown.map(_leafLine).join('') + more + '</div></div>';
 }
+/* v3.99 导出前把「存档体检」的高危 / 中危项并进同一张弹窗，
+   一眼看清「改了什么」和「有没有风险」，不用再切到体检页。 */
+function _riskHtml(){
+  let items = [];
+  try { items = sxScan().filter(x => x.sev === 'high' || x.sev === 'mid'); } catch(e){ return ''; }
+  if (!items.length) return '<div class="df-risk ok">存档体检：没有发现高危问题，可以放心导出。</div>';
+  const hi = items.filter(x => x.sev === 'high').length;
+  return '<div class="df-risk' + (hi ? ' hi' : '') + '">' +
+    '<div class="df-risk-h">导出前提醒：存档体检有 ' + items.length + ' 项' +
+      (hi ? '（其中 ' + hi + ' 项高危）' : '') + '</div>' +
+    '<ul class="df-risk-l">' +
+    items.slice(0, 5).map(x => '<li>' + esc(x.t) + '</li>').join('') +
+    (items.length > 5 ? '<li class="more">… 还有 ' + (items.length - 5) +
+      ' 项，可在「存档体检」页查看</li>' : '') +
+    '</ul></div>';
+}
 let DIFF_KIND = null;   // null=只看清单；'v14'/'v40'=导出前确认
 function openDiffDlg(kind, changes){
   DIFF_KIND = kind || null;
   const box = document.getElementById('diffDlg');
-  const body = changes.length
+  const body = (DIFF_KIND ? _riskHtml() : '') + (changes.length
     ? changes.map(_groupHtml).join('')
-    : '<div class="df-empty">这份存档还没有改动。</div>';
+    : '<div class="df-empty">这份存档还没有改动。</div>');
   box.innerHTML =
     '<div class="mg-box">' +
       '<div class="mg-h"><h3>' + (DIFF_KIND ? '导出前 · 改动清单' : '改动清单') + '</h3>' +
@@ -3076,7 +3210,42 @@ function openPartImportDlg(text){
   };
   document.addEventListener('click', e => { if (!mm.contains(e.target) && e.target !== mb) shut(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
-  mm.addEventListener('click', e => { if (e.target.closest('.btn') && !e.target.disabled) shut(); });
+  mm.addEventListener('click', e => {
+    // 点外观开关不收起菜单，方便来回比较
+    if (e.target.closest('.btn') && !e.target.disabled && !e.target.closest('#btnTheme')) shut();
+  });
+})();
+/* v3.99 深色外观：默认跟随系统，「更多 → 深色外观」可手动锁定 */
+const THEME_KEY = 'travelfrog_editor_theme_v1';
+let THEME_PREF = (function(){
+  try { const v = localStorage.getItem(THEME_KEY); return (v === 'dark' || v === 'light') ? v : 'auto'; }
+  catch(e){ return 'auto'; }
+})();
+function themeIsDark(){
+  if (THEME_PREF === 'dark') return true;
+  if (THEME_PREF === 'light') return false;
+  try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch(e){ return false; }
+}
+function applyTheme(){
+  const dark = themeIsDark();
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const b = document.getElementById('btnTheme');
+  if (b) b.textContent = '深色外观：' + (THEME_PREF === 'auto' ? '跟随系统' : (dark ? '开' : '关'));
+}
+function toggleTheme(){
+  THEME_PREF = themeIsDark() ? 'light' : 'dark';
+  try { localStorage.setItem(THEME_KEY, THEME_PREF); } catch(e){}
+  applyTheme();
+  if (typeof toast === 'function') toast('外观已切换为' + (THEME_PREF === 'dark' ? '深色' : '浅色'));
+}
+(function(){
+  const b = document.getElementById('btnTheme');
+  if (b) b.onclick = toggleTheme;
+  applyTheme();
+  try {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', () => { if (THEME_PREF === 'auto') applyTheme(); });
+  } catch(e){}
 })();
 $('#btnPartExport').onclick = () => { if (S) openPartExportDlg(); };
 $('#btnPartMerge').onclick = () => { if (S) openPartImportDlg(''); };
@@ -3140,7 +3309,7 @@ function openText(text, name, size){
     '<span class="tag' + (ENCRYPTED ? '' : ' warn') + '">' + (ENCRYPTED ? '加密档' : '明文档') + '</span>' +
     (SRC_FMT === 'v4' ? '<span class="tag warn">4.0 档·已转可编辑</span>' : '<span class="tag">v14/官服系</span>');
   PAGE = 'money';
-  OPEN_GROUP = GROUP_OF[PAGE] || 'home';   // 新存档：展开当前页所在分组
+  navEnsureOpen(GROUP_OF[PAGE] || 'home');   // 新存档：确保当前页所在分组是展开的
   render(true);   // 新存档：回顶部
   const warn = [];
   if (!ENCRYPTED) warn.push('明文');
@@ -3247,7 +3416,26 @@ const NAV_GROUPS = [
 ];
 const PAGES_BY_K = {}; PAGES.forEach(p => { PAGES_BY_K[p.k] = p; });
 const GROUP_OF = {};   NAV_GROUPS.forEach(g => g.items.forEach(k => { GROUP_OF[k] = g.k; }));
-let OPEN_GROUP = GROUP_OF[PAGE] || 'home';   // 当前展开的分组，'' 表示全部收起
+/* v3.99 导航折叠状态记在本机：从「一次只开一组」改成「可同时摊开多组」，
+   刷新 / 重开网址后保持你上次摊开的组合；新用户默认只展开当前页所在分组。 */
+const NAVOPEN_KEY = 'travelfrog_editor_navopen_v1';
+let OPEN_GROUPS = (function(){
+  try {
+    const raw = localStorage.getItem(NAVOPEN_KEY);
+    if (raw != null) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return new Set(arr.filter(x => typeof x === 'string' && x));
+    }
+  } catch(e){}
+  return new Set([GROUP_OF[PAGE] || 'home']);
+})();
+function navOpenSave(){
+  try { localStorage.setItem(NAVOPEN_KEY, JSON.stringify(Array.from(OPEN_GROUPS))); } catch(e){}
+}
+function navEnsureOpen(k){
+  if (!k) return;
+  if (!OPEN_GROUPS.has(k)) { OPEN_GROUPS.add(k); navOpenSave(); }
+}
 /* 时间记录的每个分类做成独立页面：这里只登记页 key / 图标 / 对应的详情卡片标题。
    不进 PAGES/NAV_GROUPS.items —— 它们不是普通二级页，而是「时间记录」组下的分类入口。 */
 /* 时间记录统一用单色几何符号（和左侧导航 / 全局搜索一致），不再用彩色 emoji。
@@ -3406,8 +3594,8 @@ function timeNavHtml(gKey){
 /* 点左侧时间分类：切到时间页，展开对应详情卡片并高亮 */
 function focusTimeGroup(name){
   const v = TIME_VIEWS.find(x => x.n === name);
-  if (v) { PAGE = v.k; OPEN_GROUP = GROUP_OF[v.k] || 'timegrp'; render(true); return; }
-  PAGE = 'time'; OPEN_GROUP = 'timegrp'; render(true);
+  if (v) { PAGE = v.k; navEnsureOpen(GROUP_OF[v.k] || 'timegrp'); render(true); return; }
+  PAGE = 'time'; navEnsureOpen('timegrp'); render(true);
 }
 
 function renderNav(){
@@ -3415,7 +3603,7 @@ function renderNav(){
   if (!S) { host.innerHTML = ''; return; }
   const keepX = nav.scrollLeft;   // 手机上导航是横滑条，重渲染不能把用户滑回起点
   host.innerHTML = NAV_GROUPS.map(g => {
-    const open = (OPEN_GROUP === g.k);
+    const open = OPEN_GROUPS.has(g.k);
     const cur = navGroupHasCur(g);
     const head = '<button class="nav-gh' + (cur ? ' cur' : '') + (open ? ' open' : '') +
       '" data-g="' + g.k + '" title="' + (open ? '收起' : '展开') + '：' + g.t + '">' +
@@ -3461,17 +3649,18 @@ nav.addEventListener('click', e => {
   if (th) {   // 时间记录：点一级分类跳到该分类的独立页面
     const k = th.dataset.p || 'time';
     PAGE = k;
-    if (GROUP_OF[PAGE] && OPEN_GROUP !== GROUP_OF[PAGE]) OPEN_GROUP = GROUP_OF[PAGE];
+    navEnsureOpen(GROUP_OF[PAGE]);
     render(true); return;
   }
   const h = e.target.closest('.nav-gh');
   if (h) {   // 点分组头：展开 / 收起
-    OPEN_GROUP = (OPEN_GROUP === h.dataset.g) ? '' : h.dataset.g;
-    renderNav(); return;
+    const gk = h.dataset.g;
+    if (OPEN_GROUPS.has(gk)) OPEN_GROUPS.delete(gk); else OPEN_GROUPS.add(gk);
+    navOpenSave(); renderNav(); return;
   }
   const b = e.target.closest('.nav-item'); if (!b) return;
   PAGE = b.dataset.p;
-  if (GROUP_OF[PAGE] && OPEN_GROUP !== GROUP_OF[PAGE]) OPEN_GROUP = GROUP_OF[PAGE];
+  navEnsureOpen(GROUP_OF[PAGE]);
   render(true);   // 换页签才回顶部
 });
 
@@ -4149,7 +4338,9 @@ function paneCollection(){
   const jp = japanOnly('japanCollections', DATA.collections);
   const jpBody = groupByPlace(jp).map(g =>
     '<div class="fgroup"><div class="fgroup-h"><h3>日本 · ' + esc(g.t) + '</h3>' +
-      '<span class="hint">' + g.l.filter(x => have.has(x.id)).length + ' / ' + g.l.length + '</span></div>' +
+      '<span class="hint">' + g.l.filter(x => have.has(x.id)).length + ' / ' + g.l.length + '</span>' +
+      '<button class="btn sm" data-bulk="colplace" data-mode="all" ' +
+        'data-scope="' + g.l.map(x => x.id).join(',') + '">本区全亮</button></div>' +
       '<div class="grid">' + g.l.map(x => cellHtml('col', x.id, x.n || ('#' + x.id),
         '日本 · ' + x.p, have.has(x.id), null, 'col')).join('') + '</div></div>'
   ).join('');
@@ -4231,7 +4422,9 @@ function paneSpecialty(){
   const jp = japanOnly('japanSpecialtys', DATA.specialtys);
   const jpBody = groupByPlace(jp).map(g =>
     '<div class="fgroup"><div class="fgroup-h"><h3>日本 · ' + esc(g.t) + '</h3>' +
-      '<span class="hint">' + g.l.filter(x => have.has(x.id)).length + ' / ' + g.l.length + '</span></div>' +
+      '<span class="hint">' + g.l.filter(x => have.has(x.id)).length + ' / ' + g.l.length + '</span>' +
+      '<button class="btn sm" data-bulk="spplace" data-mode="all" ' +
+        'data-scope="' + g.l.map(x => x.id).join(',') + '">本区全亮</button></div>' +
       '<div class="grid">' + g.l.map(x => cellHtml('sp', x.id, '#' + x.id,
         '日本 · ' + x.p, have.has(x.id), null, 'it')).join('') + '</div></div>'
   ).join('');
@@ -11366,7 +11559,7 @@ function doAction(name, btn){
   }
   if (name === 'sx-go') {
     PAGE = btn.dataset.page || 'repair';
-    if (GROUP_OF[PAGE]) OPEN_GROUP = GROUP_OF[PAGE];
+    navEnsureOpen(GROUP_OF[PAGE]);
     render(true); return;
   }
   if (name === 'sx-log-clear') { SX_LOG = []; render(); toast('已清空修复记录'); return; }
@@ -11456,7 +11649,7 @@ function doAction(name, btn){
   }
   if (name === 'time-back') {
     PAGE = 'time';
-    if (GROUP_OF[PAGE] && OPEN_GROUP !== GROUP_OF[PAGE]) OPEN_GROUP = GROUP_OF[PAGE];
+    navEnsureOpen(GROUP_OF[PAGE]);
     render(true); return;
   }
   if (name === 'reg-import') {
@@ -11959,6 +12152,28 @@ function apReportHtml(){
 /* 批量 */
 function doBulk(kind, mode, scope){
   if (!S) return;
+  if (kind === 'colplace' || kind === 'spplace') {
+    // 只动这个地区那几件，别把整张表冲掉
+    const ids = String(scope || '').split(',').map(Number).filter(x => x > 0);
+    if (!ids.length) return;
+    const key = kind === 'colplace' ? 'collections' : 'specialtys';
+    const cur = new Set((S[key] || []).map(Number));
+    ids.forEach(id => { if (mode === 'none') cur.delete(id); else cur.add(id); });
+    S[key] = [...cur].sort((a, b) => a - b);
+    dirty.add(key);
+    document.querySelectorAll(kind === 'colplace' ? '#colJp .cell' : '#spJp .cell')
+      .forEach(c => c.classList.toggle('on', cur.has(+c.dataset.id)));
+    if (kind === 'colplace') {
+      const cc = $('#colCnt'); if (cc) cc.textContent = cur.size + ' / ' + FULL.nColl;
+      const jc = $('#jpColCnt');
+      if (jc) jc.textContent = (DATA.japanCollections || []).filter(x => cur.has(x.id)).length +
+        ' / ' + (DATA.japanCollections || []).length + ' 已点亮';
+    } else {
+      const sc = $('#spCnt'); if (sc) sc.textContent = cur.size + ' / ' + FULL.nSpec;
+    }
+    updateMeter(); renderNav();
+    return;
+  }
   if (kind === 'pv') {
     const all = (DATA.provFlowers || []).map(x => x.p);
     let cur = new Set(provinceAcquire().map(String));
@@ -12209,7 +12424,7 @@ function bindFurniture(){
 }
 document.addEventListener('click', e => {
   const h = e.target.closest('.fgroup-h');
-  if (h) h.closest('.fgroup').classList.toggle('closed');
+  if (h && !e.target.closest('[data-bulk]')) h.closest('.fgroup').classList.toggle('closed');
   if (e.target.id === 'stFill') fillStories();
   const del = e.target.closest('.sdel');
   if (del) {
@@ -13562,8 +13777,8 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
     closePalette();
     try{
       PAGE = e.page;
-      if (typeof GROUP_OF !== "undefined" && GROUP_OF[PAGE] && typeof OPEN_GROUP !== "undefined"){
-        OPEN_GROUP = GROUP_OF[PAGE];
+      if (typeof GROUP_OF !== "undefined" && GROUP_OF[PAGE] && typeof navEnsureOpen === "function"){
+        navEnsureOpen(GROUP_OF[PAGE]);
       }
       render(true);
     }catch(err){ return; }
@@ -13639,6 +13854,7 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
     F.idx = i;
     var el = F.els[i];
     if (!el) return;
+    void el.offsetWidth;   // v3.99：连点同一个结果也能重播脉冲
     el.classList.add("find-hit");
     if (doScroll !== false && el.scrollIntoView){
       try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch(e){ el.scrollIntoView(); }
@@ -13727,13 +13943,35 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
   }
 
   // 供全局搜索定位用：把关键词填进页内查找并高亮
+  /* v3.99 从全局搜索跳过来：滚到那一条并脉冲高亮。
+     以前直接进「页内查找」模式，会把不匹配的格子全藏起来，看着像数据没了；
+     这里只定位、不过滤——整页照旧，命中的那一格闪一下。 */
+  function locateOnPage(q){
+    var p = paneEl(); if (!p) return 0;
+    var key = norm(q); if (!key) return 0;
+    var all;
+    try { all = Array.prototype.slice.call(p.querySelectorAll(FIND_SEL)); } catch(e){ return 0; }
+    var best = null, bestLen = 1e9, cnt = 0;
+    all.forEach(function(el){
+      var tx = (el.textContent || "").toLowerCase();
+      if (tx.indexOf(key) < 0) return;
+      cnt++;
+      if (el.offsetParent === null) return;   // 没展开的折叠卡先不算
+      if (tx.length < bestLen){ bestLen = tx.length; best = el; }
+    });
+    if (!best) return cnt;
+    var d = best;
+    while (d && d !== p){ if (d.tagName === "DETAILS" && !d.open) d.open = true; d = d.parentElement; }
+    best.classList.remove("find-hit");
+    void best.offsetWidth;
+    best.classList.add("find-hit");
+    try { best.scrollIntoView({ block: "center", behavior: "smooth" }); } catch(e){ try{ best.scrollIntoView(); }catch(e2){} }
+    return cnt;
+  }
   window.__findSet = function(q){
-    var inp = document.getElementById("findInput");
-    if (!inp){ setTimeout(function(){ if (window.__findSet) window.__findSet(q); }, 70); return; }
-    inp.value = q || "";
-    var n = applyFind(q);
+    if (!paneEl()){ setTimeout(function(){ if (window.__findSet) window.__findSet(q); }, 70); return; }
+    var n = locateOnPage(q);
     if (!n && typeof toast === "function") toast("本页没有显示「" + q + "」，可能未收录或未解锁", "warn");
-    try{ inp.focus(); }catch(e){}
   };
 
   /* ---------- 事件绑定 ---------- */
