@@ -1649,6 +1649,15 @@ table.m-table td:has(.tm-thumb.pc-photo) .tm-thumb.pc-photo{
   .sx-sum .btn{width:100%;margin-left:0}
   .sx-acts .btn{flex:1 1 auto}
 }
+/* v4.04 390px 窄屏精修：配方表 / 不倒翁缩略图的内容撑宽 */
+@media (max-width:720px){
+  /* m-table 的 tr{width:100%!important} 和这里的左右 margin 叠加会多出 10px */
+  .recipe-box table.recipe-table tr:has(> td:nth-child(4)){width:auto!important}
+  .recipe-box table.recipe-table td:nth-child(2){overflow-wrap:anywhere}
+  /* 卡片内预览按容器缩放，避免固定 px 比卡片宽；内层图标已有 overflow:hidden */
+  .tb-thumb .tb-preview{width:100%!important;height:auto!important;aspect-ratio:1;flex:0 0 auto!important}
+}
+
 </style>
 <style>
 /* ===== v3.62 不倒翁贴片行（只在手机上生效） =====
@@ -1945,7 +1954,7 @@ header>.brand{flex:none;white-space:nowrap}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.03</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.04</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
