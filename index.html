@@ -5319,14 +5319,16 @@ pane.addEventListener('click', e => {
     if (!isFinite(n) || n < 1) return;
     if (n > 200) { toast('一次最多 200 个', 'warn'); return; }
     let made = 0;
+    const before = list.length; /* v3.87 记录生成前数量，用来定位新生成的第一只 */
     /* 把已有的一起传进去判重：一次生成多个也不会撞出同样的组合 */
     for (let j = 0; j < n; j++) {
       const e0 = randomTumbler(list);
       if (e0) { list.push(e0); made++; }
     }
-    if (!t.show_index && made) t.show_index = 1;
+    /* v3.87 生成后自动把展示序号指向新生成的第一只，游戏庭院才会摆新那只 */
+    if (made) t.show_index = before + 1;
     dirty.add('furniture'); updateMeter(); render();
-    toast('已随机生成 ' + made + ' 个不倒翁'); return;
+    toast('已随机生成 ' + made + ' 个不倒翁，展示序号已指向新生成的第 1 只'); return;
   }
   const tj = e.target.closest('[data-tbjump]');
   if (tj) {
