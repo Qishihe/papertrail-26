@@ -1905,6 +1905,22 @@ html[data-theme="dark"] .vrow.on{color:var(--green2)}
 html[data-theme="dark"] .cell.on .cn,
 html[data-theme="dark"] .vrow.on .cn{color:#a9ddc2}
 
+/* v3.100 顶栏横排修复
+   品牌固定不缩不换行；中等宽度压紧按钮保持单行，极窄处才换行兜底。
+   注意 720px 以下的手机端规则保持原样，不在这里覆盖。 */
+header>.brand{flex:none;white-space:nowrap}
+@media (min-width:721px) and (max-width:1100px){
+  header{padding:0 12px;gap:10px}
+  .hdr-actions{gap:6px;flex-wrap:wrap}
+  .hdr-actions .btn kbd{display:none}
+  header .btn{height:32px;padding:0 8px;font-size:12px}
+}
+@media (min-width:721px) and (max-width:759px){
+  header{height:auto;min-height:58px;flex-wrap:wrap;row-gap:8px;padding-block:8px}
+  .fileinfo{flex:1 1 140px;min-width:140px}
+  .hdr-actions{margin-left:auto}
+}
+
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
 (function(){try{
@@ -1919,7 +1935,7 @@ html[data-theme="dark"] .vrow.on .cn{color:#a9ddc2}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.99</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.100</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
