@@ -1781,7 +1781,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.92</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.93</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -8420,30 +8420,31 @@ function ltMakeRound(now){
   function ltAvatar(host){
     return LT_AVATARS[Number(host)] || LT_AVATARS[1];
   }
+/* v3.93 周末选礼文案用户化 */
 function paneLottery(){
   const cur = ltCur(), pend = (S.lottery && S.lottery.pending) || [];
-  const head = '<div class="page-h"><h1>周末选礼</h1><span class="sub">帮小伙伴挑礼物 · 本期答案</span></div>' +
-    '<p class="page-desc">游戏里从 <b>15 个候选</b> 里挑 5 个，命中数决定奖励。答案在出题时就随机定好、' +
-    '写死在存档里（<code>lottery.current.answers</code>），和日期无关。这里可以直接<b>查看 / 修改</b>。</p>';
+  const head = '<div class="page-h"><h1>周末选礼</h1><span class="sub">帮小伙伴挑礼物 · 查看本期答案</span></div>' +
+    '<p class="page-desc">游戏会给出 <b>15 样候选</b>，请你挑 5 样，挑中的数量决定奖励。' +
+    '本期答案出题时就定好了，和日期无关，已经写在这份存档里。这里可以直接<b>查看和修改</b>，改完导出就能生效。</p>';
   if (!cur) {
     return '<div class="wrap">' + head +
-      '<div class="card"><div class="empty">当前没有进行中的一期（周末才会出题）。' +
-      '可点「重新出一期」手动生成。</div>' +
+      '<div class="card"><div class="empty">这一期还没有出题（游戏只在周末出题）。' +
+      '需要的话，点「重新出一期」就能手动生成一局。</div>' +
       '<div class="lt-btns"><button class="btn primary" data-act="lt-gen">重新出一期</button></div></div></div>';
   }
   const hostName = ({1:'困困',2:'胖胖',3:'跳跳',4:'嘟嘟'})[cur.host] || ('主持人 ' + cur.host);
   const catName = ({common:'普通食材',local:'地方特产',flowers:'可插瓶花卉'})[cur.category] || cur.category;
   const ans = (cur.answers || []).map(Number);
-  const selected = cur.selected ? ('已作答（' + cur.selected.length + ' 个）') : '未作答';
-  const kv = '<div class="lt-kv"><span>期号 <b>' + esc(cur.week) + '</b></span>' +
-    '<span>类别 <b>' + esc(catName) + '</b></span>' +
-    '<span>主持人 <b>' + esc(hostName) + '</b></span>' +
-    '<span>状态 <b>' + selected + '</b></span>' +
+  const selected = cur.selected ? ('已挑 ' + cur.selected.length + ' 样') : '还没挑';
+  const kv = '<div class="lt-kv"><span>本期 <b>第 ' + esc(cur.week) + ' 期</b></span>' +
+    '<span>礼物类别 <b>' + esc(catName) + '</b></span>' +
+    '<span>来找你帮忙的 <b>' + esc(hostName) + '</b></span>' +
+    '<span>作答情况 <b>' + selected + '</b></span>' +
     '<span>答案 <b>' + ans.length + '/5</b></span></div>';
   const grid = '<div class="lt-grid">' + (cur.candidates || []).map(function(id){
     const on = ans.indexOf(Number(id)) >= 0;
     return '<button class="lt-cell' + (on ? ' on' : '') + '" data-act="lt-toggle" data-id="' + id +
-      '" title="' + esc(ltName(id) + '　#' + id + (on ? '（是答案，点取消）' : '（点设为答案）')) + '">' +
+      '" title="' + esc(ltName(id) + (on ? '（是答案，点一下取消）' : '（点一下设为答案）')) + '">' +
       ltIco(id) + '<span class="lt-n">' + esc(ltName(id)) + '</span>' +
       '<span class="lt-id">' + (on ? '★ ' : '') + '#' + id + '</span></button>';
   }).join('') + '</div>';
@@ -8455,28 +8456,28 @@ function paneLottery(){
     4:'愁眉苦脸的嘟嘟，还在纠结选什么送出去比较合适'})[cur.host] || '小伙伴还在纠结送什么比较合适';
   const pop = '<div class="lt-pop"><div class="lt-pop-h">周末的小插曲<span class="lt-pop-x">×</span></div>' +
     '<div class="lt-bubble">' + frog + '<span class="txt">' + esc(bubbles) + '</span></div>' +
-    '<div class="lt-frame"><div class="lt-frame-h">选出 5 款物品，帮 ' + esc(hostName) + ' 解决这个困扰</div>' +
-    '<div class="lt-frame-sub">再次点击可取消选中 · 蓝色角标 = 本期答案</div>' + grid + '</div>' +
+    '<div class="lt-frame"><div class="lt-frame-h">帮' + esc(hostName) + '挑 5 样礼物</div>' +
+    '<div class="lt-frame-sub">点一下选中，再点一下取消；蓝色角标的是本期答案</div>' + grid + '</div>' +
     '<div class="lt-pop-foot"><button class="btn primary" data-act="lt-apply">完成帮忙</button></div></div>';
-  const ansRows = '<div class="card"><h3>本期答案（直接改编号）</h3>' +
+  const ansRows = '<div class="card"><h3>本期答案（点数字就能改）</h3>' +
     '<div style="padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px">' +
     ans.map(function(id, i){
       return '<label style="display:flex;align-items:center;gap:6px;font-size:12px">' + (i + 1) +
         '<input class="lt-ans" data-i="' + i + '" value="' + id + '"></label>';
     }).join('') + '</div>' +
     '<div class="lt-btns">' +
-      '<button class="btn" data-act="lt-clear">清除已选（回游戏自己选）</button>' +
+      '<button class="btn" data-act="lt-clear">撤销帮忙（进游戏自己挑）</button>' +
       '<button class="btn" data-act="lt-gen">重新出一期</button>' +
     '</div></div>';
-  const tips = '<div class="card"><h3>怎么拿满分</h3><p class="page-desc" style="margin:0">' +
-    '游戏结算只看 <code>selected ∩ answers</code>。把答案写好后：' +
-    '<b>①</b> 还没作答 → 点「清除已选」保持未作答，进游戏照上面 5 个选；' +
-    '<b>②</b> 已作答或想直接开奖 → 点「答案 → 已选」，导入后周一自动 5/5。' +
-    '额外小礼物概率：3 中 30%、4 中 45%、5 中 60%。</p></div>';
+  const tips = '<div class="card"><h3>想拿满分，这样做</h3><p class="page-desc" style="margin:0">' +
+    '游戏按你选的 5 样和答案重合的数量算分。改好答案后：' +
+    '<b>①</b> 想进游戏自己挑 → 点「撤销帮忙」，保持未作答，照着上面 5 样选；' +
+    '<b>②</b> 想直接开奖 → 点「完成帮忙」，导入后周一自动 5/5。' +
+    '额外小礼物概率：选对 3 样 30%、4 样 45%、5 样 60%。</p></div>';
   const pendHtml = pend.length ? '<div class="card"><h3>待领结果</h3><div class="lt-kv">' +
     pend.map(function(r, i){
-      return '<span>第 ' + (i + 1) + ' 份：命中 <b>' + (r.hits !== undefined ? r.hits : '?') +
-        '</b> / 5 · 奖励 ' + ((r.reward || []).length) + ' 格</span>';
+      return '<span>第 ' + (i + 1) + ' 份：选对 <b>' + (r.hits !== undefined ? r.hits : '?') +
+        '</b> / 5 样 · 奖励 ' + ((r.reward || []).length) + ' 份</span>';
     }).join('') + '</div></div>' : '';
   return '<div class="wrap">' + head + kv + pop +
     ansRows + tips + pendHtml + '</div>';
