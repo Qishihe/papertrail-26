@@ -1785,7 +1785,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.95</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.96</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3325,6 +3325,7 @@ function render(keepScroll){
                 repair: paneRepair })[PAGE];
   pane.innerHTML = (fn || paneMoney)();
   decorateTables();
+  if (PAGE === 'tumbler') { try { hydrateTumblerPreviews(); } catch (e) {} }
   if (window.mountPageBar) { try { window.mountPageBar(); } catch (e) {} }
   pane.scrollTop = top;   // 关键：赋值后恢复，原地刷新不再把人踹回顶部
   if (keepScroll) pane.scrollLeft = 0;  // 换页签回到最左，别沿用上一页的横向滚动
@@ -5216,13 +5217,13 @@ function tumblerBaseOptions(preferId){
   }
   return Object.keys(byG).map(g => byG[g]);
 }
-function randomTumbler(owned){
+function randomTumbler(owned, haveSet){
   const D = (DATA.tumbler || {}).design || {};
   const shapes = D.shapes || [], faces = D.faces || [], adorns = D.adorns || [];
   if (!shapes.length || !faces.length) return null;
   const r = n => Math.floor(Math.random() * n);
-  const have = {};
-  (owned || []).forEach(t => { have[tumblerKeyOf(t)] = true; });
+  const have = haveSet || {};
+  if (!haveSet) (owned || []).forEach(t => { have[tumblerKeyOf(t)] = true; });
   /* 游戏原样：外形随机；脸随机；装饰 0..adorns.length（多出来的一格 = 不戴装饰）；
      壳 / 爱心 / 侧饰各 0/1；本体在等价编号里挑一个。 */
   const design = (shapeIdx, faceIdx, adornIdx, shell, hearts, side, idPick) => {
@@ -5241,7 +5242,8 @@ function randomTumbler(owned){
   for (let tries = 0; tries < 200; tries++) {
     const d = design(pickShape(), r(faces.length), r(adorns.length + 1),
                      r(2), r(2), r(2), r(3));
-    if (!have[tumblerKeyOf(d)]) return d;
+    const k = tumblerKeyOf(d);
+    if (!have[k]) { have[k] = true; return d; }
   }
   const start = r(combos);
   for (let k = 0; k < combos; k++) {
@@ -5253,7 +5255,8 @@ function randomTumbler(owned){
     const adorn = x % (adorns.length + 1); x = Math.floor(x / (adorns.length + 1));
     const face = x % faces.length, shape = Math.floor(x / faces.length);
     const d = design(shape, face, adorn, shell, hearts, side, r(3));
-    if (!have[tumblerKeyOf(d)]) return d;
+    const k = tumblerKeyOf(d);
+    if (!have[k]) { have[k] = true; return d; }
   }
   return null;
 }
@@ -5328,6 +5331,41 @@ function tumblerCard(e, i){
       '</div>' +
     '</div></div>';
 }
+/* v3.96 批量渲染：一次只生成前 20 张编辑卡；缩略图先占位，滚到附近再填图。
+   这样一次加 200 只时不会把 5MB 的 base64 图片塞进 innerHTML。 */
+const TB_CARD_STEP = 20;
+let tbCardLimit = TB_CARD_STEP;
+function tumblerPreviewSlot(i, e, size){
+  const px = size || 104;
+  return '<div class="tb-preview tb-lazy" data-tbprev="' + i + '" style="position:relative;width:' + px +
+    'px;height:' + px + 'px;flex:0 0 ' + px + 'px;border:1px solid var(--line);' +
+    'border-radius:8px;overflow:hidden;background:#fafafa"></div>';
+}
+function hydrateTumblerPreviews(){
+  if (!S || PAGE !== 'tumbler') return;
+  const nodes = Array.prototype.slice.call(pane.querySelectorAll('[data-tbprev]'));
+  if (!nodes.length) return;
+  const list = tumblerState().tumbler_list;
+  const vh = window.innerHeight || 800;
+  /* 先批量读位置，再批量写 DOM，避免边读边写造成布局抖动 */
+  const ready = nodes.filter(function(n){
+    const r = n.getBoundingClientRect();
+    return r.bottom > -300 && r.top < vh + 600;
+  });
+  ready.forEach(function(n){
+    const i = Number(n.dataset.tbprev), e = list[i];
+    if (!e || n.dataset.tbDone) return;
+    n.dataset.tbDone = '1';
+    n.outerHTML = tumblerPreview(e, 104);
+  });
+}
+let tbHydrateRaf = 0;
+function scheduleTbHydrate(){
+  if (tbHydrateRaf) return;
+  tbHydrateRaf = requestAnimationFrame(function(){ tbHydrateRaf = 0; hydrateTumblerPreviews(); });
+}
+pane.addEventListener('scroll', function(){ if (PAGE === 'tumbler') scheduleTbHydrate(); }, { passive: true });
+
 function paneTumbler(){
   const t = tumblerState(), list = t.tumbler_list;
   const show = Number(t.show_index) || 0, rep = Number(t.replace_index) || 0;
@@ -5335,14 +5373,18 @@ function paneTumbler(){
     ? '<div class="tb-grid">' + list.map((e, i) => {
         const base = tumblerBase(e.id);
         return '<div class="tb-thumb' + (show === i + 1 ? ' on' : '') + '" data-tbjump="' + i +
-          '" title="点一下定位到下面的编辑卡">' + tumblerPreview(e, 104) +
+          '" title="点一下定位到下面的编辑卡">' + tumblerPreviewSlot(i, e, 104) +
           '<div class="tb-cap"><b>#' + (i + 1) + '</b> ' + esc(base ? base.n : ('未知 #' + e.id)) + '</div>' +
           '<div class="tb-cap">' + (e.layers || []).length + ' 贴片' +
           (show === i + 1 ? ' · 展示中' : '') + '</div></div>';
       }).join('') + '</div>'
     : '';
-  const cards = list.length ? list.map(tumblerCard).join('')
+  const cards = list.length ? list.slice(0, tbCardLimit).map(tumblerCard).join('')
     : '<div class="card"><p class="unit">这个存档还没有不倒翁，点上面的「＋ 加一个不倒翁」或「🎲 随机生成」新建。</p></div>';
+  const more = list.length > tbCardLimit
+    ? '<div class="card" style="text-align:center"><button class="btn sm" id="tbMore">显示后面 ' +
+      Math.min(TB_CARD_STEP, list.length - tbCardLimit) + ' 个编辑卡（共 ' + list.length + '）</button></div>'
+    : '';
   return '<div class="wrap">' +
     '<div class="page-h"><h1>不倒翁</h1><span class="sub">' + list.length + ' 个 · 展示第 ' + show + ' 个</span></div>' +
     '<p class="page-desc">在这里管理你的不倒翁收藏。每个不倒翁由 1 个底座和若干贴片组成，' +
@@ -5365,7 +5407,7 @@ function paneTumbler(){
       (thumbs ? '<div class="card-h" style="margin-top:12px"><h2>缩略图</h2>' +
         '<span class="hint">按游戏图层合成，眼睛 / 装饰都看得见；点图定位到编辑卡</span></div>' + thumbs : '') +
     '</div>' +
-    cards +
+    cards + more +
   '</div>';
 }
 
@@ -5393,9 +5435,11 @@ pane.addEventListener('click', e => {
     if (n > 200) { toast('一次最多 200 个', 'warn'); return; }
     let made = 0;
     const before = list.length; /* v3.87 记录生成前数量，用来定位新生成的第一只 */
-    /* 把已有的一起传进去判重：一次生成多个也不会撞出同样的组合 */
+    /* v3.96 判重表只建一次：一次生成 200 个也不再反复扫已有列表 */
+    const have = {};
+    list.forEach(function(x){ have[tumblerKeyOf(x)] = true; });
     for (let j = 0; j < n; j++) {
-      const e0 = randomTumbler(list);
+      const e0 = randomTumbler(list, have);
       if (e0) { list.push(e0); made++; }
     }
     /* v3.87 生成后自动把展示序号指向新生成的第一只，游戏庭院才会摆新那只 */
@@ -5403,9 +5447,16 @@ pane.addEventListener('click', e => {
     dirty.add('furniture'); updateMeter(); render();
     toast('已随机生成 ' + made + ' 个不倒翁，展示序号已指向新生成的第 1 只'); return;
   }
+  if (e.target.id === 'tbMore') {
+    tbCardLimit = Math.min(list.length, tbCardLimit + TB_CARD_STEP);
+    render();
+    return;
+  }
   const tj = e.target.closest('[data-tbjump]');
   if (tj) {
-    const card = document.querySelector('[data-tbcard="' + tj.dataset.tbjump + '"]');
+    const idx = Number(tj.dataset.tbjump);
+    if (idx >= tbCardLimit) { tbCardLimit = Math.min(list.length, idx + 1); render(); }
+    const card = document.querySelector('[data-tbcard="' + idx + '"]');
     if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
