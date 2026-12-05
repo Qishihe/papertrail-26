@@ -402,6 +402,37 @@ td:first-child{color:var(--ink3);width:56px;font-variant-numeric:tabular-nums}
 .addbulk{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-3)}
 .addbulk .btn{min-width:90px}
 .addbulk .unit{margin-left:2px}
+/* ===== v4.07 配方工具图标 / 料理效果列 / 故事紧凑 / 添加道具列表 ===== */
+.rp-tools .recipe-mat{margin-right:4px}
+.rp-tools .recipe-mat:last-child{margin-right:0}
+.cb-tools .recipe-mat{margin-right:4px}
+table.m-table td.cook-fx{font-size:var(--fs-xs);color:var(--ink3);line-height:1.45;min-width:132px}
+.fx-key{display:none}
+@media(max-width:640px){.fx-key{display:inline;color:var(--ink3)}}
+.st-name{display:flex;align-items:center;gap:var(--sp-2)}
+.st-name .st-t{font-weight:600;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-who .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.st-gift{display:flex;align-items:center;gap:var(--sp-2)}
+.st-gift .pkbtn{flex:1;min-width:0;width:auto!important}
+.st-gift .btn{flex:none}
+.ptabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.ptab{padding:5px 14px;border-radius:var(--r-full);border:1px solid var(--line);background:#fff;
+  color:var(--ink2);font-size:var(--fs-sm);font-weight:600;line-height:1.35;cursor:pointer;
+  transition:background .12s,border-color .12s,color .12s}
+.ptab:hover{border-color:var(--greenB);color:var(--green);background:var(--greenL)}
+.ptab.on{background:var(--greenL);border-color:var(--green);color:var(--green)}
+@media(max-width:640px){
+  .ptabs{gap:5px;margin-bottom:12px}
+  .ptab{padding:5px 11px;font-size:var(--fs-xs)}
+}
+.addlist{max-height:min(58vh,600px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px}
+.addrow .cs{flex:none;font-size:var(--fs-xs);color:var(--ink3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.addrow .cs.on{color:var(--green)}
+.addrow .btn{flex:none;min-width:44px;padding:0 8px}
+@media(max-width:520px){
+  .addrow .cs{max-width:92px;overflow:hidden;text-overflow:ellipsis}
+  .st-gift .pkbtn .pn{font-size:12px}
+}
 /* v4.03 列表多选批量删除 */
 .selbulk{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;padding:var(--sp-2) 0;border-bottom:1px solid var(--line2)}
 .selbulk .seln{font-size:var(--fs-xs);color:var(--ink3)}
@@ -1974,7 +2005,7 @@ header>.brand{flex:none;white-space:nowrap}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.06</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.08</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3415,6 +3446,8 @@ $('#mergeInput').onchange = e => {
 };
 
 /* ==================== 导航 ==================== */
+/* v4.07 配方工具图 / 料理效果 / 相册·见闻合并 / 故事紧凑 / 添加道具列表 */
+/* v4.08 手工台（纪念品 + 手工台各子页）、家具（含家具工坊）合并成单页 + 胶囊分页 */
 const PAGES = [
   { k: 'money',      ic: '◈', t: '货币 / 身份' },
   { k: 'sync',       ic: '◷', t: '时间同步 / 年报' },
@@ -3426,7 +3459,7 @@ const PAGES = [
   { k: 'encytravel', ic: '✈', t: '旅行百科' },
   { k: 'note',       ic: '✎', t: '见闻' },
   { k: 'drawing',    ic: '✍', t: '友情绘本' },
-  { k: 'stamp',      ic: '✒', t: '纪念品' },
+  { k: 'stamp',      ic: '✒', t: '手工台' },
   { k: 'items',      ic: '❑', t: '仓库' },
   { k: 'additems',   ic: '＋', t: '添加道具' },
   { k: 'furniture',  ic: '⌂', t: '家具' },
@@ -3434,7 +3467,7 @@ const PAGES = [
   { k: 'field',      ic: '❀', t: '田地' },
   { k: 'yard',       ic: '❁', t: '庭院' },
   { k: 'vase',       ic: '✿', t: '花瓶' },
-  { k: 'story',      ic: '☰', t: '故事 / 旅伴' },
+  { k: 'story',      ic: '☰', t: '故事' },
   { k: 'friend',     ic: '☺', t: '旅友' },
   { k: 'touch',      ic: '✧', t: '点击特效' },
   { k: 'moment',     ic: '✿', t: '美好瞬间' },
@@ -3509,8 +3542,10 @@ const TIME_VIEWS = [
   { k:'time-yard',   n:'庭院物什',           ic:TIME_IC.fur,    card:'庭院物什 · 制作时间', g:'home', a:['庭院物什'] },
   { k:'time-kitchen',n:'厨房',               ic:TIME_IC.kitchen,card:'厨房 · 做菜时间', g:'craft' },
   { k:'time-land',   n:'土地',         ic:TIME_IC.land,   card:'土地|土地 · 到账', a:['土地','土地 · 到账'], g:'home' },
-  { k:'time-pic',    n:'回忆 · 照片',         ic:TIME_IC.pic,    card:'回忆 · 前 100 条', g:'collect' },
-  { k:'time-note',   n:'回忆 · 见闻',         ic:TIME_IC.note,   card:'回忆 · 前 100 条', g:'collect' },
+  /* v4.07 回忆照片 / 回忆见闻 本来就是同一张卡（照片表 + 见闻表），合并成一条；
+     名字回到游戏里的叫法：照片在「相册」、见闻在「小仓库 → 笔记 → 旅行笔记」。 */
+  { k:'time-pic',    n:'相册 · 见闻',         ic:TIME_IC.pic,    card:'相册 · 见闻', g:'collect',
+    a:['回忆 · 照片','回忆 · 见闻','回忆 · 前 100 条'] },
   { k:'time-write',  n:'书桌 · 写笔记',       ic:TIME_IC.write,  card:'书桌 · 写笔记', g:'craft' },
   { k:'time-clock',  n:'内部时钟（禁改）',     ic:TIME_IC.clock,  card:'其它内部时钟', g:'sys' }
 ];
@@ -3519,6 +3554,34 @@ const TIME_VIEW_BY_K = {}; TIME_VIEWS.forEach(v => {
   GROUP_OF[v.k] = v.g || 'sys';
   PAGES_BY_K[v.k] = { k:v.k, ic:v.ic, t:v.n };
 });
+
+/* ===== v4.08 页面合并：一个页面里用胶囊切分页 =====
+   宿主页（stamp / furniture）仍然是导航里的那个 key，PAGE 不变；
+   PTAB[宿主] 记住当前停在哪一页，点子页胶囊只换内容。
+   被合并的子页不再单独出现在左侧导航里，但仍可从「时间记录」总览点进来。 */
+const PAGE_TABS = {
+  stamp: {
+    t: '手工台', ic: '✒', sub: '印章就是我们刻好的纪念品 · 祈愿物也在这一台',
+    tabs: [
+      { k: 'stamp',       t: '纪念品',   d: '刻好的印章全在这里，可批量刻' },
+      { k: 'time-making', t: '正在做',   d: '手工台此刻在做的活' },
+      { k: 'time-wish',   t: '祈愿物',   d: '做好的祈愿物与盖章时间' },
+      { k: 'time-stamp',  t: '刻制记录', d: '每枚印章的刻制时刻' }
+    ]
+  },
+  furniture: {
+    t: '家具', ic: '⌂', sub: '家具收藏 · 家具工坊（做家具的那张台子）',
+    tabs: [
+      { k: 'furniture', t: '家具',     d: '拥有哪些家具、配方速查' },
+      { k: 'time-fur',  t: '家具工坊', d: '工坊正在做的这件、做到第几道' }
+    ]
+  }
+};
+const PTAB = {}; Object.keys(PAGE_TABS).forEach(h => { PTAB[h] = PAGE_TABS[h].tabs[0].k; });
+const TAB_HOST = {}; Object.keys(PAGE_TABS).forEach(h =>
+  PAGE_TABS[h].tabs.forEach(t => { TAB_HOST[t.k] = h; }));
+/* 被合并进宿主页的时间分类：导航里不再单列一条 */
+const TAB_EATEN_TIME = new Set(['time-making', 'time-wish', 'time-stamp', 'time-fur']);
 
 /* 全集 = 中国参考数据 ∪ 日本参考数据（两边 id 有重叠，用 Set 去重）
    实测：特产 66∪47 = 95，图鉴 64∪28 = 92，与补全后的存档条数一致。 */
@@ -3630,7 +3693,11 @@ function timeNavHtml(gKey){
     if (!groups.some(g => g.n === it.g)) groups.push({ n: it.g, c: 0 });
     groups.find(g => g.n === it.g).c++;
   });
-  const rows = groups.filter(g => !gKey || grpOf(g.n) === gKey);
+  const rows = groups.filter(g => {
+    const v = TIME_VIEWS.filter(x => x.n === g.n || (x.a || []).indexOf(g.n) >= 0)[0];
+    if (v && TAB_EATEN_TIME.has(v.k)) return false;   // v4.08 已并进宿主页的胶囊
+    return !gKey || grpOf(g.n) === gKey;
+  });
   if (!rows.length) return '';
   const sep = gKey ? '' : '<div class="nav-tmsep">时间记录 · 一级分类</div>';
   return sep + rows.map(g =>
@@ -3777,24 +3844,12 @@ function render(keepScroll){
   updateMeter();
   if (!S) { renderEmpty(); return; }
   const top = keepScroll ? 0 : pane.scrollTop;
-  const timeView = TIME_VIEW_BY_K[PAGE];
-  const fn = timeView ? function(){ return paneTimeView(timeView); } : ({ money: paneMoney, sync: paneSync, specialty: paneSpecialty,
-                items: paneItems, additems: paneAddItems, collection: paneCollection, flowerbook: paneFlowerBook,
-                furniture: paneFurniture, tumbler: paneTumbler, story: paneStory,
-                achieve: paneAchieve, raw: paneRaw,
-                field: paneField, yard: paneYard, vase: paneVase, ency: paneEncy,
-                encyplant: function(){ return paneEncy('plant'); },
-                encyflower: function(){ return paneEncy('flower'); },
-                encytravel: function(){ return paneEncy('travel'); },
-                daily: paneDaily, codex: paneCodex,
-                task: paneTask, album: paneAlbum, desk: paneDesk,
-                mail: paneMail, cards: paneCards,
-                note: paneNote, drawing: paneDrawing, stamp: paneStamp,
-                friend: paneFriend, animpic: paneAnimpic, touch: paneTouch,
-                moment: paneMoment, wish: paneWish, wishpool: paneWishPool,
-                time: paneTime, museum: paneMuseum, custom: paneCustom, lottery: paneLottery,
-                repair: paneRepair })[PAGE];
-  pane.innerHTML = (fn || paneMoney)();
+  /* v4.08 宿主页（手工台 / 家具）自己带胶囊，其余页照旧 */
+  if (PAGE_TABS[PAGE]) pane.innerHTML = paneTabsHtml(PAGE);
+  else {
+    const fn = paneFnFor(PAGE);
+    pane.innerHTML = (fn || paneMoney)();
+  }
   lazyDecodeImages();
   decorateTables();
   if (PAGE === 'tumbler') { try { hydrateTumblerPreviews(); } catch (e) {} }
@@ -4598,6 +4653,15 @@ function furToolsOf(fid){
   furMaterialsOf(fid).list.forEach(m => { if (m.kind && kinds.indexOf(m.kind) < 0) kinds.push(m.kind); });
   return kinds.sort();
 }
+/* v4.07 配方里的工具也用游戏图：1 锯 / 2 刷 / 3 敲 / 4 织 / 5 裁
+   → 简易工具 10201–10205（it:10201…，图标取自 first.eab 图集）。 */
+const TOOL_ITEM = { 1: 10201, 2: 10202, 3: 10203, 4: 10204, 5: 10205 };
+function toolChip(k){
+  k = Number(k) || 0;
+  if (!k) return '';
+  const nm = CRAFT.toolName[k] || ('工具 ' + k);
+  return '<span class="recipe-mat">' + craftIco('it', TOOL_ITEM[k] || 0) + esc(nm) + '</span>';
+}
 
 /* v3.69 制作配方配图：通用取图，key 用 ICONS 的命名空间 it / fur / yard / bdw / bdwl */
 function craftIco(key, id){
@@ -4628,8 +4692,8 @@ function furRecipeRows(q){
     if (q && (label + mats.map(x => x.replace(/<[^>]*>/g, '')).join(' ') +
         kinds.map(k => CRAFT.toolName[k]).join(' ')).toLowerCase().indexOf(q) < 0) return '';
     return '<tr><td class="cook-dish">' + craftIco('fur', furRepId(t)) + esc(label) + '</td>' +
-      '<td class="rp-cell">' + mats.join('') + '</td><td>' +
-      esc(kinds.sort().map(k => CRAFT.toolName[k]).join(' + ') || '—') + '</td><td>' + steps + '</td></tr>';
+      '<td class="rp-cell">' + mats.join('') + '</td><td class="rp-cell rp-tools">' +
+      (kinds.sort().map(toolChip).join('') || '—') + '</td><td>' + steps + '</td></tr>';
   }).filter(Boolean);
   return rows.join('') || '<tr><td colspan="4" class="unit">没有匹配的部位</td></tr>';
 }
@@ -4637,7 +4701,7 @@ function furRecipeRows(q){
 function furRecipeHtml(q, sub){
   const cls = sub ? 'recipe-box' : 'card', tc = sub ? '' : ' data-tc="家具|制作配方"';
   return '<details class="' + cls + '"' + tc + '><summary><h2>家具制作配方</h2>' +
-    '<span class="fold-cnt">28 个部位</span><span class="hint">成品代表图 · 材料 · 工具 · 工序</span></summary>' +
+    '<span class="fold-cnt">28 个部位</span><span class="hint">成品 · 材料 · 工具（带图）· 工序</span></summary>' +
     '<div class="fold-body"><div class="cook-box">' +
     '<p class="unit">按离线版 14.3 的配方整理。每件普通材料算一道工序，' +
     '90–150 分钟 × 工具倍率（简易 1 / 实用 0.7 / 精制 0.7）；风格款再加 1 件风格材料，不占工序。</p>' +
@@ -4850,13 +4914,13 @@ function furCraftBrief(craft){
   const toolKinds = yard
     ? steps.reduce((arr, s) => { const k = Number(s.kind) || 0; if (k && arr.indexOf(k) < 0) arr.push(k); return arr; }, [])
     : furToolsOf(fid);
-  const tools = toolKinds.map(k => CRAFT.toolName[k]).join(' + ') || '—';
+  const tools = toolKinds.map(toolChip).join('') || '—';
   const line = [];
   line.push('<div class="cb-top"><b>' + esc(def ? def.n : ('#' + fid)) + '</b>' +
     '<span class="cb-id">#' + fid + ' · ' + esc(yard ? YARD_KINDS[yard.kind].name : furTypeName(def ? def.t : 0)) +
       ' · ' + esc(yard ? ('图纸 ' + yard.dw + (itemName(yard.dw) !== ('未知 id ' + yard.dw) ? '（' + itemName(yard.dw) + '）' : '')) : furDrawingNote(fid)) +
       '</span></div>');
-  line.push('<div class="cb-mats">' + chips + '<span class="cb-tools">工具：' + esc(tools) + '</span></div>');
+  line.push('<div class="cb-mats">' + chips + '<span class="cb-tools">工具：' + tools + '</span></div>');
   line.push('<div class="cbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>');
   const st = [];
   st.push('进度 ' + Math.round(pct) + '%（' + phraseDur(total - left) + ' / ' + phraseDur(total) + '）');
@@ -5171,18 +5235,36 @@ function addTabsHtml(){
   ).join('');
 }
 function addPoolHtml(){
-  const have = new Map((S.house || []).map(r => [r.item_id, r.count]));
+  const have = new Map((S.house || []).map(r => [r.item_id, Number(r.count) || 0]));
   const pool = poolForRegion();
-  return pool.map(x => {
-    const n = have.get(x.id);
-    const fx = /^fx-(\d+)$/.exec(String(x.id));   // 点击特效是字符串 id，图在 touch:N
-    const ic = fx ? ico('touch', Number(fx[1])) : ico('it', x.id);
-    const sub = fx ? (n ? ('已有 ×' + n) : '点击特效')
-                   : (n ? ('已有 ×' + n) : ('#' + x.id));
-    return '<button class="cell hasico' + (n ? ' on' : '') + '" data-additem="' + x.id + '" title="' +
-      esc(x.n + '　' + x.l + (fx ? '（第 ' + fx[1] + ' 款）' : ('　#' + x.id))) + '">' + ic +
-      '<span class="cn">' + esc(x.n) + '</span>' +
-      '<span class="cs">' + sub + '</span></button>';
+  if (!pool.length) return '<p class="unit">这个分类下没有道具</p>';
+  /* v4.07 改成和「仓库」一致的列表：一行一种，图标 / 名字 / 已有数量 / +1 +10。
+     原来 104px 的格子一屏只能放十来种，列表一行能看全名字，也顺手看到已有几个。 */
+  const cats = [], groups = {};
+  pool.forEach(x => {
+    const c = x.l || '其他';
+    if (!groups[c]) { groups[c] = []; cats.push(c); }
+    groups[c].push(x);
+  });
+  return cats.map(c => {
+    const rows = groups[c].map(x => {
+      const n = have.get(x.id) || 0;
+      const fx = /^fx-(\d+)$/.exec(String(x.id));   // 点击特效是字符串 id，图在 touch:N
+      const ic = fx ? ico('touch', Number(fx[1])) : ico('it', x.id);
+      const cap = isCapped(x.id) ? (' · 上限 ' + itemCap(x.id)) : '';
+      return '<div class="irow addrow" data-addrow="' + esc(String(x.id)) + '">' + ic +
+        '<span class="iname" title="' + esc(x.n + '　' + x.l +
+          (fx ? '（第 ' + fx[1] + ' 款）' : ('　#' + x.id))) + '">' + esc(x.n) +
+          '<span class="raw-detail"> #' + esc(String(x.id)) + '</span></span>' +
+        '<span class="cs' + (n ? ' on' : '') + '">' + (n ? ('已有 ×' + n) : '没有') + cap + '</span>' +
+        '<button class="btn sm plus1" data-additem="' + x.id + '" title="加 1 个">+1</button>' +
+        '<button class="btn sm" data-additemn="' + x.id + '" title="加 10 个">+10</button>' +
+        '</div>';
+    }).join('');
+    return '<div class="fgroup" data-g="' + esc(c) + '">' +
+      '<div class="fgroup-h"><span class="arrow">▼</span><span>' + esc(c) + '</span>' +
+      '<span class="num">' + groups[c].length + ' 种</span></div>' +
+      '<div class="irows">' + rows + '</div></div>';
   }).join('');
 }
 function addBulkHtml(){
@@ -5200,14 +5282,15 @@ function addBoxHtml(){
   return '<div id="addBox">' +
       '<div class="tabs" id="regionTabs" style="margin-bottom:6px">' + regionTabsHtml() + '</div>' +
       '<div class="tabs" id="addTabs">' + addTabsHtml() + '</div>' +
-      '<div class="igrid" id="addGrid">' + addPoolHtml() + '</div>' +
+      '<div class="addlist" id="addGrid">' + addPoolHtml() + '</div>' +
     '</div>';
 }
 /* 添加道具已经独立成页，不依赖仓库卡片的展开/收起 */
 function paneAddItems(){
   return '<div class="wrap page-add">' +
     '<div class="page-h"><h1>添加道具</h1><span class="sub">' + poolForRegion().length + ' 种可选</span></div>' +
-    '<p class="page-desc">先用<b>中国 / 日本</b>胶囊切国家，再点分类胶囊筛选：点格子 <b>+1</b>，没有的就新建一行。' +
+    '<p class="page-desc">先用<b>中国 / 日本</b>胶囊切国家，再点分类胶囊筛选：列表里每行一种，' +
+      '点 <b>+1</b> 或 <b>+10</b> 加数量，没有的就新建一行。' +
       '中国 ' + (DATA.items.length - JP_ITEM_IDS.size) + ' 种、日本 ' + JP_ITEM_IDS.size +
       ' 种。上方「全部+1 / 全部+10」按<b>当前国家·分类</b>批量加，已有的累加。改数量或删道具去左侧「仓库」页。</p>' +
     '<div class="card">' + addBulkHtml() + addBoxHtml() + '</div>' +
@@ -6103,21 +6186,23 @@ function paneStory(){
   const missing = [];
   for (let i = 1; i <= total; i++) if (!have.has(i)) missing.push(i);
 
+  /* v4.07 3 列：故事（编号 + 名字）/ 蛙友署名 / 礼物 + 删。
+     删按钮跟礼物同一格，手机上不再单独占一行。 */
   const rows = list.map((x, i) => {
     const m = storyMeta(x.id);
     return '<tr data-i="' + i + '">' +
-      '<td style="width:104px"><button class="btn sm" data-sid="' + i + '" title="点一下换故事">' +
-        '#' + Number(x.id) + ' ▾</button></td>' +
-      '<td style="width:150px">' + esc(m ? m.n : ('故事 #' + Number(x.id))) + '</td>' +
-      '<td style="width:150px"><button class="btn sm" data-sname="' + i + '" title="点一下从蛙友名单里选">' +
+      '<td class="st-name"><button class="btn sm" data-sid="' + i + '" title="点一下换故事">' +
+        '#' + Number(x.id) + ' ▾</button>' +
+        '<span class="st-t">' + esc(m ? m.n : ('故事 #' + Number(x.id))) + '</span></td>' +
+      '<td class="st-who"><button class="btn sm" data-sname="' + i + '" title="点一下从蛙友名单里选">' +
         esc(x.name || '（空）') + ' ▾</button></td>' +
-      '<td><button class="pkbtn" data-gift="' + i + '" style="width:230px">' + slotInner('it', x.gift ?? -1, '没带') + '</button></td>' +
-      '<td style="width:56px"><button class="btn sm sdel" title="删掉这条">删</button></td>' +
+      '<td class="st-gift"><button class="pkbtn" data-gift="' + i + '">' + slotInner('it', x.gift ?? -1, '没带') + '</button>' +
+        '<button class="btn sm sdel" title="删掉这条">删</button></td>' +
     '</tr>';
   }).join('');
 
   return '<div class="wrap">' +
-    '<div class="page-h"><h1>故事 / 旅伴</h1><span class="sub">' + list.length + ' / ' + total + ' 条</span></div>' +
+    '<div class="page-h"><h1>故事</h1><span class="sub">' + list.length + ' / ' + total + ' 条</span></div>' +
     '<p class="page-desc">每条是一位来过家里的蛙友留下的故事。<b>故事</b>和<b>署名</b>都是点按钮从名单里选，' +
       '不用手填编号；<b>礼物</b>点格子从分类里选（选「没带」即 -1）。同一个故事只能留一条（游戏的规则）。</p>' +
 
@@ -6139,7 +6224,7 @@ function paneStory(){
       '<div class="card-h"><h2>故事列表</h2>' +
         '<span class="hint">列表较长，表头固定在上面，表格内部滚动</span></div>' +
       (list.length
-        ? '<div class="tblscroll"><table><thead><tr><th>编号</th><th>故事名</th><th>蛙友署名</th><th>礼物</th><th></th></tr></thead>' +
+        ? '<div class="tblscroll"><table><thead><tr><th>故事</th><th>蛙友署名</th><th>礼物</th></tr></thead>' +
           '<tbody id="stBody">' + rows + '</tbody></table></div>'
         : '<p class="unit">还没有故事记录，点上面「＋ 加一条故事」</p>') +
     '</div>' +
@@ -8174,15 +8259,23 @@ function cookRecipeRows(q, mark){
     Object.keys(COOK_RECIPES[g]).forEach(id => {
       const pair = COOK_RECIPES[g][id];
       const dish = itemName(id), a = cookMatName(pair[0]), b = cookMatName(pair[1]);
-      if (q && (dish + a + b + id).toLowerCase().indexOf(q) < 0) return;
+      /* v4.07 效果文案直接取道具配置的 fx（游戏里写的就是「概率获得节气稀有照 / 一吃便心情大好」） */
+      const mit = ITEM_MAP.get(Number(id)) || {};
+      const fx = String(mit.fx || ''), note = String(mit.how || '');
+      if (q && (dish + a + b + id + fx).toLowerCase().indexOf(q) < 0) return;
       const ok = mark && cookMatCount(pair[0]) > 0 && cookMatCount(pair[1]) > 0;
       rows.push('<tr' + (ok ? ' class="cook-ready"' : '') + '><td class="cook-dish">' + cookIco(id) +
         esc(dish) + '<span class="raw-detail"> #' + id + '</span></td><td class="cook-mats">' +
         cookIco(pair[0]) + '<span class="cook-mat">' + esc(a) + '</span><span class="cook-plus">+</span>' +
         cookIco(pair[1]) + '<span class="cook-mat">' + esc(b) + '</span>' +
-        (ok ? ' <b class="cook-tag">可制作</b>' : '') + '</td></tr>');
+        (ok ? ' <b class="cook-tag">可制作</b>' : '') + '</td>' +
+        '<td class="cook-fx"' + (mit.d ? ' title="' + esc(String(mit.d)) + '"' : '') + '>' +
+        '<span class="fx-key">效果 · </span>' +
+        (fx ? (esc(fx) + (note ? '<span class="raw-detail"> · ' + esc(note) + '</span>' : ''))
+            : '<span class="unit">配置里没写效果</span>') +
+        '</td></tr>');
     });
-    if (rows.length) out.push('<tr class="cook-grp"><td colspan="2">' + COOK_GROUP_NAME[g] +
+    if (rows.length) out.push('<tr class="cook-grp"><td colspan="3">' + COOK_GROUP_NAME[g] +
       ' · ' + rows.length + ' 道</td></tr>' + rows.join(''));
   });
   return out.join('');
@@ -8190,9 +8283,10 @@ function cookRecipeRows(q, mark){
 /* 厨房卡片 / 百科全书页共用的配方卡 */
 function cookRecipeHtml(q, mark){
   return '<div class="cook-box"><p class="unit">两件材料放进灶台就会按这张表判定成品；' +
-    '地方便当与珍馐的两件全对概率 100%。材料名来自游戏配置，<b>可制作</b> = 当前仓库两样都各有至少 1 件。</p>' +
-    '<table class="kvf m-table"><tr><th>成品</th><th>两件材料</th></tr>' +
-    (cookRecipeRows(q, mark) || '<tr><td colspan="2" class="unit">没有匹配的配方</td></tr>') +
+    '地方便当与珍馐的两件全对概率 100%。材料名来自游戏配置，<b>可制作</b> = 当前仓库两样都各有至少 1 件。' +
+    '最后一列是这道菜在游戏里的<b>效果</b>（比如带回某类照片、心情变化），取自道具配置原文。</p>' +
+    '<table class="kvf m-table"><tr><th>成品</th><th>两件材料</th><th>吃下去的效果</th></tr>' +
+    (cookRecipeRows(q, mark) || '<tr><td colspan="3" class="unit">没有匹配的配方</td></tr>') +
     '</table></div>';
 }
 /* 默认成品菜：优先当前 job.result / notice.item，其次商店食品 0（有效 Item id）。 */
@@ -8409,9 +8503,9 @@ function timeEntryList(){
   tlAdd('土地', '堆肥循环起点', 'batchClock', 'garden-time', 'batchClock', garden.batchClock, 'major');
   tlAdd('土地', '发酵批次完成', 'endAt', 'garden-batch', 'endAt', batch.endAt, 'major');
   (S.pictures || []).slice(0, 100).forEach((p, i) =>
-    tlAdd('回忆 · 照片', '#' + (i + 1) + ' · ' + (p.pic_id || ''), 'time', 'pic-time', i, p.time, 'safe'));
+    tlAdd('相册 · 见闻', '照片 #' + (i + 1) + ' · ' + (p.pic_id || ''), 'time', 'pic-time', i, p.time, 'safe'));
   (S.notes || []).slice(0, 100).forEach((n, i) =>
-    tlAdd('回忆 · 见闻', '#' + (i + 1) + ' · ' + (n.id ?? ''), 'timestamp', 'note-time', i, n.timestamp, 'safe'));
+    tlAdd('相册 · 见闻', '见闻 #' + (i + 1) + ' · ' + (n.id ?? ''), 'timestamp', 'note-time', i, n.timestamp, 'safe'));
   [['上次存包', 'bagPackTime', S.bagPackTime], ['上次存档', 'lastSaveTime', S.lastSaveTime],
    ['上次存档（毫秒）', 'lastSaveTimeMs', S.lastSaveTimeMs], ['休息到', 'trip.restUntil', trip.restUntil],
    ['下次在家动作', 'nextHomeMotionAt', S.nextHomeMotionAt],
@@ -8637,7 +8731,7 @@ function paneTime(){
       '</div></details>' +
 
 
-    '<details class="card" data-tc="回忆 · 照片|回忆 · 见闻"><summary><h2>回忆 · 前 100 条</h2>' +
+    '<details class="card" data-tc="相册 · 见闻|回忆 · 照片|回忆 · 见闻"><summary><h2>相册 · 见闻</h2>' +
       '<span class="fold-cnt">' + ((S.pictures || []).length + (S.notes || []).length) + ' 条</span>' +
       '<span class="hint">完整编辑仍在「相册」「见闻」页</span></summary><div class="fold-body">' +
       '<table class="kvf m-table rcard"><tr><th>照片</th><th>拍摄时间</th></tr>' + picRows + '</table>' +
@@ -8676,6 +8770,57 @@ function paneTime(){
 
 
 
+/* 页 key → 渲染函数（时间分类走 paneTimeView）。抽出来是为了让「胶囊分页」也能按 key 渲染。 */
+const PAGE_FNS = {
+  money: paneMoney, sync: paneSync, specialty: paneSpecialty,
+  items: paneItems, additems: paneAddItems, collection: paneCollection, flowerbook: paneFlowerBook,
+  furniture: paneFurniture, tumbler: paneTumbler, story: paneStory,
+  achieve: paneAchieve, raw: paneRaw,
+  field: paneField, yard: paneYard, vase: paneVase, ency: paneEncy,
+  encyplant: function(){ return paneEncy('plant'); },
+  encyflower: function(){ return paneEncy('flower'); },
+  encytravel: function(){ return paneEncy('travel'); },
+  daily: paneDaily, codex: paneCodex,
+  task: paneTask, album: paneAlbum, desk: paneDesk,
+  mail: paneMail, cards: paneCards,
+  note: paneNote, drawing: paneDrawing, stamp: paneStamp,
+  friend: paneFriend, animpic: paneAnimpic, touch: paneTouch,
+  moment: paneMoment, wish: paneWish, wishpool: paneWishPool,
+  time: paneTime, museum: paneMuseum, custom: paneCustom, lottery: paneLottery,
+  repair: paneRepair
+};
+function paneFnFor(k){
+  const tv = TIME_VIEW_BY_K[k];
+  if (tv) return function(){ return paneTimeView(tv); };
+  return PAGE_FNS[k] || null;
+}
+/* 去掉子页自己的 <div class="wrap"> / 标题行 / 「返回时间记录总览」按钮，
+   让内容直接接在宿主页的标题与胶囊下面。 */
+function stripPaneShell(html){
+  let x = String(html || '');
+  x = x.replace(/^\s*<div class="wrap">/, '');
+  x = x.replace(/<\/div>\s*$/, '');
+  x = x.replace(/^\s*<div class="page-h">[\s\S]*?<\/div>\s*/, '');
+  x = x.replace(/<div class="row" style="margin:0 0 14px"><div class="ctl"><button class="btn sm" data-act="time-back">[\s\S]*?<\/button><\/div><\/div>/, '');
+  return x;
+}
+function ptabsHtml(host, cur){
+  return '<div class="ptabs">' + PAGE_TABS[host].tabs.map(t =>
+    '<button class="ptab' + (t.k === cur ? ' on' : '') + '" data-ptab="' + t.k + '"' +
+      ' title="' + esc(t.d || t.t) + '">' + esc(t.t) + '</button>').join('') + '</div>';
+}
+/* 宿主页 = 统一标题 + 胶囊 + 当前子页内容 */
+function paneTabsHtml(host){
+  const def = PAGE_TABS[host];
+  const cur = def.tabs.some(t => t.k === PTAB[host]) ? PTAB[host] : def.tabs[0].k;
+  const tab = def.tabs.filter(t => t.k === cur)[0];
+  const fn = paneFnFor(cur);
+  const body = stripPaneShell(fn ? fn() : '');
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>' + def.ic + ' ' + esc(def.t) + '</h1>' +
+      '<span class="sub">' + esc(tab.d || def.sub) + '</span></div>' +
+    ptabsHtml(host, cur) + body + '</div>';
+}
 /* 时间分类独立页：从 paneTime() 的完整 HTML 里取出对应详情卡片，包成单独一页。
    卡片的 data-act / data-kind 全部保留，写回逻辑与总览页一致；未命中则给空态提示。 */
 function paneTimeView(v){
@@ -11329,6 +11474,13 @@ function toggleCell(kind, id, btn){
   renderNav();
 }
 pane.addEventListener('click', e => {
+  /* v4.08 胶囊分页：只换宿主页里的内容，导航高亮不动 */
+  const ptab = e.target.closest('[data-ptab]');
+  if (ptab) {
+    const host = TAB_HOST[ptab.dataset.ptab];
+    if (host) { PTAB[host] = ptab.dataset.ptab; render(true); }
+    return;
+  }
   const act = e.target.closest('[data-act]');
   if (act) { doAction(act.dataset.act, act); return; }
   /* 相册：地区/分类切换、点构图添加（不触发通用 cell 开关） */
@@ -12641,13 +12793,15 @@ document.addEventListener('click', e => {
       t.classList.toggle('on', t.dataset.cat === ADD_CAT));
     const hint = $('#addBulkHint'); if (hint) hint.innerHTML = addBulkHintHtml();
     const g = $('#addGrid');
-    if (g) { g.innerHTML = addPoolHtml(); g.scrollTop = 0; }  // 换分类回到网格顶部
+    if (g) { g.innerHTML = addPoolHtml(); g.scrollTop = 0; }  // 换分类回到列表顶部
     return;
   }
   const ab = e.target.closest('[data-addbulk]');
   if (ab) { addBulkItems(+ab.dataset.addbulk); return; }
   const ai = e.target.closest('[data-additem]');
   if (ai) { addItem(+ai.dataset.additem, ai); return; }
+  const an = e.target.closest('[data-additemn]');
+  if (an) { addItemN(+an.dataset.additemn, 10, an); return; }
   const pvCell = e.target.closest('[data-pv]');
   if (pvCell) { toggleProvinceFlower(pvCell.dataset.pv, pvCell); return; }
 
@@ -12668,28 +12822,33 @@ document.addEventListener('click', e => {
   if (e.target.id === 'itemCollapse') document.querySelectorAll('#pane .fgroup').forEach(g => g.classList.add('closed'));
 });
 
-function addItem(id, cell){
+function addItem(id, cell){ addItemN(id, 1, cell); }
+/* v4.07 支持一次加 n 个（列表行上的 +1 / +10 共用这一条路径） */
+function addItemN(id, n, cell){
+  n = Math.max(1, Math.round(Number(n) || 1));
   const h = S.house || (S.house = []);
   let ex = h.find(r => r.item_id === id);
   const had = !!ex;
   const cap = itemCap(id);
-  if (ex) ex.count = Math.min(cap, (ex.count || 0) + 1);
-  else { ex = { item_id: id, count: 1 }; h.push(ex); }
+  const before = ex ? (Number(ex.count) || 0) : 0;
+  if (ex) ex.count = Math.min(cap, before + n);
+  else { ex = { item_id: id, count: Math.min(cap, n) }; h.push(ex); }
   const atCap = ex.count >= cap;
   dirty.add('house');
-  /* 局部更新：点中的格子变「已有 ×N」+ 仓库卡片重画。
+  /* 局部更新：点中的那一行变「已有 ×N」+ 仓库卡片重画。
      不整页重建，吸顶面板就不会在手机上闪一下，也不会把人带到下面的界面。 */
   if (cell) {
     cell.classList.add('on');
-    const cs = cell.querySelector('.cs');
-    if (cs) cs.textContent = '已有 ×' + ex.count;
-    /* 网格 DOM 没换，滚动位置天然保留 */
+    const row = cell.closest('.addrow') || cell;
+    const cs = row.querySelector('.cs');
+    if (cs) { cs.textContent = '已有 ×' + ex.count; cs.classList.add('on'); }
+    /* 列表 DOM 没换，滚动位置天然保留 */
   }
   refreshWarehouse();
   updateMeter(); renderNav();
   const nm = (ITEM_MAP.get(id) || {}).n || ('#' + id);
   if (atCap && isCapped(id)) toast('「' + nm + '」最多 ' + cap + ' 个，已到上限');
-  else toast(had ? ('「' + nm + '」+1') : ('已添加「' + nm + '」'));
+  else toast(had ? ('「' + nm + '」+' + n) : ('已添加「' + nm + '」'));
 }
 
 /* 批量：给当前分类下的每种道具 +n（已有累加、没有新建）。
