@@ -1404,6 +1404,32 @@ details.card>.fold-body>table.kvf.m-table td.tm-double .tm-cell+.tm-cell{margin-
 
 
 /* ===== v3.57 图文横排组件：图左文右，字段横排，不跨行（网页设计师收口） ===== */
+/* v3.86 月度活动年历 + 活动货币 */
+.ac-cal{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:12px 14px}
+.ac-cell{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;
+  padding:8px 4px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--panel)}
+.ac-cell.now{border-color:var(--greenB);background:var(--greenL);box-shadow:0 0 0 1px var(--greenB) inset}
+.ac-cell .ac-m{font-size:11px;color:var(--ink3)}
+.ac-cell .ac-i{font-size:20px;line-height:1.2}
+.ac-cell .ac-n{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ac-cell.ac-green .ac-i{color:var(--green)}
+.ac-cell.ac-amber .ac-i{color:var(--amber)}
+.ac-cell.ac-red .ac-i{color:var(--red)}
+.ac-cell.ac-blue .ac-i{color:var(--blue)}
+.mthumb.ac-green,.mthumb.ac-amber,.mthumb.ac-red,.mthumb.ac-blue{
+  display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600}
+.mthumb.ac-green{color:var(--green);background:var(--greenL)}
+.mthumb.ac-amber{color:var(--amber);background:#fbf1de}
+.mthumb.ac-red{color:var(--red);background:#fbeae6}
+.mthumb.ac-blue{color:var(--blue);background:#e8f0f6}
+.ac-btns{display:flex;flex-direction:column;gap:6px;flex:0 0 auto;align-self:center}
+.ac-btns .btn{white-space:nowrap;flex:0 0 auto;padding:0 10px}   /* v3.86b 手机端不挤压换行 */
+.ac-key{width:100%;max-width:126px;padding:3px 6px;border:1px solid var(--line);
+  border-radius:var(--r-sm);font-size:11.5px;background:#fff}
+@media (max-width:699px){
+  .ac-cal{grid-template-columns:repeat(4,1fr);gap:6px;padding:10px}
+  .ac-btns{flex-direction:row}
+}
 .mlist{display:flex;flex-direction:column;gap:8px}
 .mrow{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;
   border:1px solid var(--line2);border-radius:var(--r-md);background:var(--panel)}
@@ -1700,7 +1726,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.85</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.86</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2374,7 +2400,7 @@ const PARTS = [
       ['garden.batchClock','overwrite'],['garden.batch','overwrite'],['garden.ledger','overwrite'],
       ['clovers','overwrite'],['garden.plants','overwrite'],
       ['pictures','unionObj','id'],['notes','unionObj','id']] },
-  { k:'museum',    t:'博物馆',      paths:[['museumDay','overwrite'],['museumStamps','dict']] },
+  { k:'museum',    t:'月度活动',    paths:[['museumDay','overwrite'],['museumStamps','dict']] },
   { k:'mail',      t:'邮箱 / 通知', paths:[['mails','unionObj','id'],['claimedMailIds','unionNum'],['mailSeq','overwrite']] },
   { k:'greetcard', t:'节日趣闻',    paths:[['receivedCards','cardUnion'],['receivedCardNew','maxNum'],
       ['greetCard.receivedList','unionObj','uid']] },
@@ -2910,7 +2936,7 @@ const PAGES = [
   { k: 'wish',       ic: '✧', t: '祈愿物' },
   { k: 'wishpool',   ic: '◎', t: '许愿池' },
   { k: 'time',       ic: '◷', t: '时间记录' },
-  { k: 'museum',     ic: '★', t: '博物馆' },
+  { k: 'museum',     ic: '★', t: '月度活动' },
   { k: 'mail',       ic: '✉', t: '邮箱 / 通知' },
   { k: 'cards',      ic: '❀', t: '节日趣闻' },
   { k: 'repair',     ic: '✚', t: '存档体检' },
@@ -3044,7 +3070,7 @@ function navCount(k){
     const left = items.filter(x => Number(x && x.limit) > 0).length;
     return left + '/' + items.length + ' 格';
   }
-  if (k === 'museum') return S.museumDay ? '进行中' : '未开';
+  if (k === 'museum') { var n=0; ['museumDay','capsule','partyCake','springCard','greetCard','cooking'].forEach(function(x){ if(S[x]) n++; }); return n ? (n+' 项进行中') : '未开'; }
   if (k === 'mail') return (S.mails || []).length + ' 封';
   if (k === 'cards') return (S.receivedCards || []).length + ' 张';
   if (k === 'repair') {
@@ -8169,6 +8195,68 @@ function paneCards(){
    存档字段 draft.museumDay（本期进度）+ draft.museumStamps（各终点累计盖章次数，v14 新增）。
    终点 id：1-5 五馆；11-13 春游三位；21-23 秋游三位；9/14/24 是「待选」虚拟态
    （玩家在冒险记录页点一个真实终点后 s.museum 才定下），名字取 DATA.outingRoutes。 */
+/* v3.86 月度活动年历：照 14.5 offline-events.js 的 YEAR 表 + offline-cooking.js
+   field 是存档字段；coins 是该活动的货币/资源字段 [字段名, 中文名]。
+   春游 / 秋游 / 博物馆共用 museumDay，靠 museum 终点 id 区分。 */
+const ACT_YEAR = [
+  {m:1,  id:'partyCake',    n:'周年蛋糕', ico:'\u25d4', cls:'ac-red',   field:'partyCake',  coins:[['cream','奶油'],['sugar','翻糖'],['preCream','待领奶油'],['preSugar','待领翻糖']]},
+  {m:2,  id:'springCard',   n:'春节贺卡', ico:'\u2744', cls:'ac-red',   field:'springCard', coins:[['buyNum','福袋已买'],['sent','已寄贺卡']]},
+  {m:3,  id:'outing',       n:'春游',     ico:'\u273f', cls:'ac-green', field:'museumDay',  coins:[['compass','罗盘'],['inspire','鼓舞']]},
+  {m:4,  id:'capsule',      n:'扭蛋',     ico:'\u25c9', cls:'ac-blue',  field:'capsule',    coins:[['coin','扭蛋币'],['preCoin','待领币']]},
+  {m:5,  id:'museum',       n:'博物馆',   ico:'\u2605', cls:'ac-green', field:'museumDay',  coins:[['compass','罗盘'],['inspire','鼓舞']]},
+  {m:6,  id:'capsule',      n:'扭蛋',     ico:'\u25c9', cls:'ac-blue',  field:'capsule',    coins:[['coin','扭蛋币'],['preCoin','待领币']]},
+  {m:7,  id:'museum',       n:'博物馆',   ico:'\u2605', cls:'ac-green', field:'museumDay',  coins:[['compass','罗盘'],['inspire','鼓舞']]},
+  {m:8,  id:'autumnOuting', n:'秋游',     ico:'\u273f', cls:'ac-green', field:'museumDay',  coins:[['compass','罗盘'],['inspire','鼓舞']]},
+  {m:9,  id:'greetCard',    n:'中秋贺卡', ico:'\u2744', cls:'ac-amber', field:'greetCard',  coins:[['stock','贺卡存量'],['sent','已寄贺卡']]},
+  {m:10, id:'capsule',      n:'扭蛋',     ico:'\u25c9', cls:'ac-blue',  field:'capsule',    coins:[['coin','扭蛋币'],['preCoin','待领币']]},
+  {m:11, id:'museum',       n:'博物馆',   ico:'\u2605', cls:'ac-green', field:'museumDay',  coins:[['compass','罗盘'],['inspire','鼓舞']]},
+  {m:12, id:'partyCake',    n:'周年蛋糕', ico:'\u25d4', cls:'ac-red',   field:'partyCake',  coins:[['cream','奶油'],['sugar','翻糖'],['preCream','待领奶油'],['preSugar','待领翻糖']]},
+];
+/* 开一期：结构照 14.5 各活动 sync() 里的 fresh 字段，期号格式照 periodAt()。
+   春节 / 中秋按农历，编辑器里没有农历表，起始日给公历近似；游戏按自己的窗口判断，
+   只要 key 对上就能读到我们写的货币。 */
+function acOpenPeriod(id, nowSec){
+  var d = new Date(Number(nowSec)*1000), y = d.getFullYear(), m = d.getMonth()+1;
+  var st, en, p;
+  if (id === 'museum' || id === 'outing' || id === 'autumnOuting') {
+    var kind = id === 'museum' ? 'museum' : id === 'outing' ? 'spring' : 'autumn';
+    p = mdOpenPeriod(kind, nowSec);
+    if (p) toast('已开 ' + (id==='museum'?'博物馆':id==='outing'?'春游':'秋游') + '：' + p.label + '（key ' + p.key + '）');
+    return;
+  }
+  if (id === 'capsule') {
+    var mm = [4,6,10].indexOf(m) >= 0 ? m : 10;
+    st = Math.floor(new Date(y, mm-1, 15).getTime()/1000);
+    en = Math.floor(new Date(y, mm-1, 24).getTime()/1000);
+    S.capsule = { key:y+'-'+mm, start:st, end:en,
+      machine:[101,102,103,104,105,106,107,108,101,102,103,104,105,106,107,108],
+      rewards:[], coin:0, preCoin:0, tasks:[], issued:0, done:[] };
+    dirty.add('capsule');
+  } else if (id === 'partyCake') {
+    var d15 = new Date(y, 11, 15), mon = new Date(y, 11, 15 - (d15.getDay()+6)%7);
+    st = Math.floor(mon.getTime()/1000);
+    S.partyCake = { key:String(y), start:st, end:st+28*86400, state:0, part:1, layers:[],
+      cream:0, sugar:0, preCream:0, preSugar:0, week:-1, counts:{}, loginDay:'',
+      qaLayers:[], qa:null, shareGet:[0,0], testWeek:0, ended:false, leftoverSent:false };
+    dirty.add('partyCake');
+  } else if (id === 'springCard') {
+    st = Math.floor(new Date(y, 1, 1).getTime()/1000);
+    S.springCard = { key:String(y), start:st, end:st+16*86400, day:null,
+      card:{bg:0,bless:0,tags:[]}, items:{}, harvest:0, share:0, taskItem:[],
+      buyNum:0, sent:0, big:0, boxId:0, boxQueue:[], rewards:[], testDay:0 };
+    dirty.add('springCard');
+  } else if (id === 'greetCard') {
+    st = Math.floor(new Date(y, 8, 1).getTime()/1000);
+    S.greetCard = { key:String(y), start:st, end:st+21*86400, week:null,
+      login:0, share:0, taskItem:[], items:{}, card:{bg:0,bless:0,tags:[]},
+      stock:0, sendList:[], sent:0, pending:0, special:0, moonOrder:[], testWeek:0 };
+    dirty.add('greetCard');
+  }
+  var a = ACT_YEAR.filter(function(x){ return x.id === id; })[0];
+  toast('已开 ' + (a ? a.n : id) + '（key ' + esc(String((S[a.field]||{}).key || '')) + '）：改好货币导出即生效');
+  updateMeter(); render();
+}
+
 function routeName(id){
   const r = (DATA.outingRoutes || []).find(x => x.i === Number(id));
   return r ? r.n : ('终点 ' + id);
@@ -8193,10 +8281,53 @@ function paneMuseum(){
   const stamps = (S.museumStamps && typeof S.museumStamps === 'object') ? S.museumStamps : {};
   const have = new Set((S.collections || []).map(Number));
   const colMap = new Map((DATA.collections || []).map(c => [c.id, c]));
-  const head = '<div class="page-h"><h1>博物馆 / 大冒险</h1><span class="sub">' +
-    (m ? routeName(m.cur || m.museum || 0) : '未开期') + '</span></div>' +
-    '<p class="page-desc">游戏只在年历窗口内认这一期：<b>3 月春游 / 5·7·11 月博物馆 / 8 月秋游</b>，' +
-    '每期第三个星期一开始，共 9 天。期号（key）必须是 <code>年-月</code>，写成时间戳游戏不会开。</p>';
+  const nowM = new Date().getMonth() + 1;
+  const curAct = ACT_YEAR.filter(a => a.m === nowM)[0];
+  const head = '<div class="page-h"><h1>月度活动</h1><span class="sub">' +
+    (curAct ? curAct.n : '14.5 年历') + '</span></div>' +
+    '<p class="page-desc">14.5 里<b>每个月都有一个活动</b>。年历、货币、期号都能直接改，导出即生效。</p>';
+
+  /* v3.86 年历总览：12 个月格子，当前月高亮 */
+  const calCells = ACT_YEAR.map(a =>
+    '<div class="ac-cell ' + a.cls + (a.m === nowM ? ' now' : '') + '" title="' + esc(a.n + ' · ' + a.field) + '">' +
+      '<span class="ac-m">' + a.m + '月</span>' +
+      '<span class="ac-i">' + a.ico + '</span>' +
+      '<span class="ac-n">' + esc(a.n) + '</span>' +
+    '</div>').join('');
+
+  /* 活动货币：按活动去重（春游 / 秋游 / 博物馆共用 museumDay，各占一行） */
+  const seen = {}, actRows = [];
+  ACT_YEAR.forEach(a => {
+    if (seen[a.id]) return; seen[a.id] = 1;
+    const o = (S[a.field] && typeof S[a.field] === 'object') ? S[a.field] : {};
+    const money = a.coins.map(pair =>
+      '<div class="mfield"><label>' + esc(pair[1]) + '</label>' +
+      '<input type="number" class="ac-money" data-a="' + a.field + '" data-k="' + pair[0] + '" value="' +
+      (Number(o[pair[0]]) || 0) + '" min="0" step="1"></div>').join('');
+    const months = ACT_YEAR.filter(x => x.id === a.id).map(x => x.m + '月').join('/');
+    const keyVal = String(o.key || o.monthKey || '');
+    actRows.push('<div class="mrow">' +
+      '<div class="mthumb ' + a.cls + '">' + a.ico + '</div>' +
+      '<div class="mbody"><div class="mtitle">' + esc(a.n) + ' <span class="raw-detail">(' + a.field + ')</span></div>' +
+      '<div class="mmeta">' + months + ' · <span class="raw-detail">key </span>' +
+        '<input class="ac-key" data-a="' + a.field + '" value="' + esc(keyVal) + '" placeholder="期号"></div>' +
+      '<div class="mfields">' + money + '</div></div>' +
+      '<div class="ac-btns">' +
+        '<button class="btn sm" data-act="ac-open" data-id="' + a.id + '">开一期</button>' +
+        '<button class="btn sm" data-act="ac-del" data-id="' + a.id + '">删</button>' +
+      '</div></div>');
+  });
+
+  const overview =
+    '<div class="card"><div class="card-h"><h2>年度活动年历</h2>' +
+      '<span class="hint">14.5 · 每月都有活动</span></div>' +
+      '<div class="ac-cal">' + calCells + '</div></div>' +
+    '<div class="card"><div class="card-h"><h2>活动货币</h2>' +
+      '<span class="hint">直接改，导出即生效</span></div>' +
+      '<div class="mlist">' + actRows.join('') + '</div>' +
+      '<p class="page-desc" style="margin:12px 14px 0">期号（key）格式：扭蛋 / 大冒险 <code>年-月</code>，' +
+      '贺卡 / 蛋糕 <code>年</code>，料理 <code>年月</code>（如 202612）。' +
+      '没开的活动改了货币也会写进存档，进游戏到对应月份即可。</p></div>';
 
   /* 本期进度：终点可选（含待选态），各数值字段直接写回 museumDay */
   const body = m
@@ -8266,7 +8397,7 @@ function paneMuseum(){
   const otherCells = others.map(c =>
     cellHtml('col', c.id, c.n, c.p || ('#' + c.id), have.has(Number(c.id)), null, 'col')).join('');
 
-  return '<div class="wrap">' + head +
+  return '<div class="wrap">' + head + overview +
     '<p class="page-desc">v14 的<b>大冒险</b>含博物馆日（5/7/11 月五馆自选）、春游（3 月三位旅友）、秋游（8 月三位旅友）。' +
       '本期进度在 <code>museumDay</code>，累计盖章在 <code>museumStamps</code>，都能直接改，导出即生效。</p>' +
     body + stampCard +
@@ -9433,6 +9564,19 @@ function handleExtra(t){
     const head = card && card.querySelector('.mc-h .tag');
     if (head && mc.contains('ml-type')) head.textContent = (DATA.mailTypes || {})[String(m.type)] || ('type ' + m.type);
     return true;
+  }
+
+  /* ---- v3.86 月度活动：货币 / 期号直接写回对应活动对象 ---- */
+  if (t.classList && (t.classList.contains('ac-money') || t.classList.contains('ac-key'))) {
+    const a = t.dataset.a, k = t.dataset.k;
+    if (!a) return true;
+    S[a] = (S[a] && typeof S[a] === 'object') ? S[a] : {};
+    if (t.classList.contains('ac-key')) {
+      if (t.value) S[a].key = t.value; else delete S[a].key;
+    } else {
+      S[a][k] = Math.max(0, Math.round(+t.value) || 0);
+    }
+    dirty.add(a); updateMeter(); return true;
   }
 
   /* ---- 博物馆 / 大冒险：本期进度与盖章直接写回 museumDay / museumStamps ---- */
@@ -11009,6 +11153,18 @@ function doAction(name, btn){
     S.pictures.splice(i, 1);
     dirty.add('pictures'); closePhotoEdit(); render(); return;
   }
+  /* v3.86 月度活动：开一期 / 删掉某活动 */
+  if (name === 'ac-open') {
+    acOpenPeriod(btn && btn.dataset ? btn.dataset.id : '', Math.floor(Date.now()/1000)); return;
+  }
+  if (name === 'ac-del') {
+    const id = btn && btn.dataset ? btn.dataset.id : '';
+    const a = ACT_YEAR.filter(function(x){ return x.id === id; })[0];
+    if (!a) return;
+    if (!confirm('删掉 ' + a.n + '（' + a.field + '）？')) return;
+    delete S[a.field]; dirty.add(a.field); updateMeter(); render(); toast('已删掉 ' + a.n); return;
+  }
+
   /* 博物馆 / 大冒险：造一期 v14 标准结构的 museumDay（字段照 offline-museumday.js sync） */
   if (name === 'md-newmuseum' || name === 'md-newsprint' || name === 'md-newautumn' || name === 'md-now') {
     const now = Math.floor(Date.now() / 1000);
