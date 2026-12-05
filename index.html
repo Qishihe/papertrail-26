@@ -402,6 +402,15 @@ td:first-child{color:var(--ink3);width:56px;font-variant-numeric:tabular-nums}
 .addbulk{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-3)}
 .addbulk .btn{min-width:90px}
 .addbulk .unit{margin-left:2px}
+/* v4.03 列表多选批量删除 */
+.selbulk{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;padding:var(--sp-2) 0;border-bottom:1px solid var(--line2)}
+.selbulk .seln{font-size:var(--fs-xs);color:var(--ink3)}
+.irow .selbox{width:16px;height:16px;flex:none;accent-color:var(--green);cursor:pointer}
+.irow.sel,.album-g .pcard.sel{border-color:var(--green);background:var(--panel2)}
+.album-g .pcard{position:relative}
+.album-g .pc-sel{position:absolute;top:5px;right:5px;width:18px;height:18px;line-height:16px;text-align:center;
+  border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink3);font-size:11px;cursor:pointer}
+.album-g .pcard.sel .pc-sel{border-color:var(--green);background:var(--green);color:var(--panel)}
 .page-add .igrid{max-height:520px}
 /* 相册照片行 */
 .pic-row{padding:var(--sp-2) 0;border-bottom:1px solid var(--line2)}
@@ -1936,7 +1945,7 @@ header>.brand{flex:none;white-space:nowrap}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.02</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.03</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -5170,6 +5179,20 @@ function paneAddItems(){
     '<div class="card">' + addBulkHtml() + addBoxHtml() + '</div>' +
   '</div>';
 }
+/* v4.03 多选状态只放内存，不进存档；下标一律用 S.house / S.pictures 的原始位置 */
+const BULK_SEL = { house: new Set(), pics: new Set() };
+function selCount(kind){ return BULK_SEL[kind] ? BULK_SEL[kind].size : 0; }
+function selbarHtml(kind, label){
+  return '<div class="selbulk" data-selbar="' + kind + '">' +
+    '<span class="seln">已选 <b id="' + kind + 'SelN">' + selCount(kind) + '</b> ' + label + '</span>' +
+    '<button class="btn sm" data-selall="' + kind + '">全选当前</button>' +
+    '<button class="btn sm" data-selnone="' + kind + '">取消选择</button>' +
+    '<button class="btn sm danger" data-seldel="' + kind + '"' + (selCount(kind) ? '' : ' disabled') + '>删除所选</button></div>';
+}
+function syncSelBar(kind){
+  const n = document.getElementById(kind + 'SelN'); if (n) n.textContent = selCount(kind);
+  const d = document.querySelector('[data-seldel="' + kind + '"]'); if (d) d.disabled = selCount(kind) === 0;
+}
 function warehouseInnerHtml(){
   const h = S.house || [];
   const groups = {};
@@ -5193,7 +5216,8 @@ function warehouseInnerHtml(){
       const nm = it ? it.n : ('未知 id ' + row.item_id);
       /* 分类不再按国家拆，日本道具靠行内小标签标出来源 */
       const jpTag = JP_ITEM_IDS.has(row.item_id) ? '<span class="jp-tag">日本</span>' : '';
-      return '<div class="irow" data-row="' + i + '" data-k="' + esc(nm) + ' ' + row.item_id + '">' +
+      return '<div class="irow' + (BULK_SEL.house.has(i) ? ' sel' : '') + '" data-row="' + i + '" data-k="' + esc(nm) + ' ' + row.item_id + '">' +
+        '<input type="checkbox" class="selbox" data-selhouse="' + i + '"' + (BULK_SEL.house.has(i) ? ' checked' : '') + ' title="选中，批量删除时用">' +
         iconSm('it', row.item_id) +
         '<span class="iname" title="' + esc(nm) + '">' + jpTag + esc(nm) + '</span>' +
         '<input type="number" class="icnt" data-i="' + i + '" value="' + row.count + '" min="1" max="' + ITEM_MAX + '">' +
@@ -5220,6 +5244,7 @@ function warehouseInnerHtml(){
       '<div class="tabs house-tabs" id="houseRegionTabs">' + regionTabs + '</div>' +
       '<div class="tabs house-tabs" id="houseCatTabs">' + houseCatsHtml() + '</div>' +
     '</div>' +
+    selbarHtml('house', '种道具') +
     '<div class="tblscroll house-list">' + (groupsHtml || '<p class="unit">仓库是空的</p>') + '</div>';
 }
 /* 只重画仓库卡片，页面滚动位置原封不动；不在仓库页时无需做任何事 */
@@ -6811,7 +6836,9 @@ function albumGroupHtml(){
     '<span>' + esc(g.ym) + '</span><span class="ln"></span><span>' + g.items.length + ' 张</span></div>' +
     '<div class="album-g">' + g.items.map(({ p, i }) => {
       const pc = pcMap.get(Number(p.pic_id));
-      return '<button class="pcard" data-photo="' + i + '" title="' + esc(pcLabel(pc)) + '">' +
+      const sel = BULK_SEL.pics.has(i);
+      return '<button class="pcard' + (sel ? ' sel' : '') + '" data-photo="' + i + '" title="' + esc(pcLabel(pc)) + '">' +
+        '<span class="pc-sel" data-selphoto="' + i + '" title="选中，批量删除时用">' + (sel ? '✓' : '') + '</span>' +
         picThumb(p.pic_id) +
         '<span class="pc-id">#' + (p.id ?? i) + '</span>' +
         '<span class="pc-nm">' + esc(pcLabel(pc)) + '</span></button>';
@@ -6926,6 +6953,7 @@ function paneAlbum(){
     '</div>' +
 
     '<div class="card" id="picListCard">' + albumHeadHtml() +
+      selbarHtml('pics', '张照片') +
       '<div id="picGallery">' + albumGroupHtml() + '</div>' +
     '</div>' +
     photoEditDlgHtml() +
@@ -7421,6 +7449,7 @@ function paneFriend(){
     '<div class="card"><div class="card-h"><h2>遇见过的旅友</h2>' +
       '<button class="btn sm" data-bulk="fr" data-mode="all">全部见过</button>' +
       '<button class="btn sm" data-bulk="fr" data-mode="none">全部清空</button>' +
+      '<button class="btn sm" data-bulk="fr" data-mode="invert">反选</button>' +
       '<span class="hint" id="frCnt">' + Object.keys(mf).length + ' / 6</span></div>' +
       '<div class="grid">' + cards + '</div></div>' +
     '<div class="card"><div class="card-h"><h2>当前访客状态</h2><span class="hint">只读</span></div>' +
@@ -7674,6 +7703,7 @@ function paneAnimpic(){
     '<div class="card"><div class="card-h"><h2>页数</h2>' +
       '<button class="btn sm" data-bulk="ap" data-mode="all">全部解锁</button>' +
       '<button class="btn sm" data-bulk="ap" data-mode="none">全部清除</button>' +
+      '<button class="btn sm" data-bulk="ap" data-mode="invert">反选</button>' +
       '<button class="btn sm" data-act="ap-fix">修复空白页</button>' +
       '<button class="btn sm" data-act="ap-check" title="检查重复页、空照片、完成记录与页数">体检</button>' +
       '<button class="btn sm" data-act="ap-repair" title="一键修掉体检发现的问题">一键修复</button>' +
@@ -11277,7 +11307,7 @@ pane.addEventListener('click', e => {
   if (ap) { addPicture(+ap.dataset.addpic, ap); return; }
   /* 相册画廊：点缩略图弹出编辑抽屉 */
   const ph = e.target.closest('[data-photo]');
-  if (ph) { openPhotoEdit(+ph.dataset.photo); return; }
+  if (ph && !e.target.closest('[data-selphoto]')) { openPhotoEdit(+ph.dataset.photo); return; }
   /* 添加道具格子的 class 也是 cell，但它走 data-additem，不能落到通用开关里。
      点击特效格子同理走 data-touch，不能落进 toggleCell。 */
   const c = e.target.closest('.cell');
@@ -12274,8 +12304,10 @@ function doBulk(kind, mode, scope){
     } else if (kind === 'ap') {
       const a = S.animPicture || (S.animPicture = {});
       const keep = new Map((a.pages || []).map(p => [Number(p.id), p]));
-      a.pages = mode === 'none' ? []
-        : (DATA.animPics || []).map(x => keep.get(x.i) || apPage(x.i));
+      const want = mode === 'none' ? new Set()
+        : mode === 'invert' ? new Set((DATA.animPics || []).map(x => x.i).filter(i => !keep.has(i)))
+        : new Set(keep.keys());
+      a.pages = (DATA.animPics || []).filter(x => want.has(x.i)).map(x => keep.get(x.i) || apPage(x.i));
       // 补齐已有页缺失的字段，避免游戏读到 undefined
       a.pages.forEach(p => {
         if (!Array.isArray(p.pictures)) p.pictures = [];
@@ -12289,8 +12321,12 @@ function doBulk(kind, mode, scope){
       });
       syncApFrames(a.pages);
     } else {
+      const mf = S.metFriends || {};
+      const has = x => !!(mf[x.i] || mf[String(x.i)]);
+      const list = DATA.friends || [];
       S.metFriends = mode === 'none' ? {}
-        : Object.fromEntries((DATA.friends || []).map(x => [String(x.i), true]));
+        : mode === 'invert' ? Object.fromEntries(list.filter(x => !has(x)).map(x => [String(x.i), true]))
+        : Object.fromEntries(list.map(x => [String(x.i), true]));
     }
     dirty.add({ nt: 'notes', st: 'stamps', pc: 'party', pp: 'party',
                 ap: 'animPicture', fr: 'metFriends' }[kind]);
@@ -12440,6 +12476,65 @@ function bindFurniture(){
   if (co) co.onclick = () => document.querySelectorAll('.fgroup').forEach(g => g.classList.add('closed'));
 }
 document.addEventListener('click', e => {
+  /* v4.03 仓库 / 相册多选 */
+  const sh = e.target.closest('[data-selhouse]');
+  if (sh) {
+    const i = +sh.dataset.selhouse;
+    if (sh.checked) BULK_SEL.house.add(i); else BULK_SEL.house.delete(i);
+    const row = sh.closest('.irow'); if (row) row.classList.toggle('sel', sh.checked);
+    syncSelBar('house'); return;
+  }
+  const sp = e.target.closest('[data-selphoto]');
+  if (sp) {
+    e.preventDefault(); e.stopPropagation();
+    const i = +sp.dataset.selphoto, on = !BULK_SEL.pics.has(i);
+    if (on) BULK_SEL.pics.add(i); else BULK_SEL.pics.delete(i);
+    sp.textContent = on ? '✓' : '';
+    const card = sp.closest('.pcard'); if (card) card.classList.toggle('sel', on);
+    syncSelBar('pics'); return;
+  }
+  const sb = e.target.closest('[data-selall],[data-selnone],[data-seldel]');
+  if (sb) {
+    const kind = sb.dataset.selall || sb.dataset.selnone || sb.dataset.seldel;
+    const set = BULK_SEL[kind]; if (!set) return;
+    if (sb.dataset.selall !== undefined) {
+      if (kind === 'house') {
+        document.querySelectorAll('.irow').forEach(r => {
+          if (r.style.display === 'none') return;
+          const i = +r.dataset.row; set.add(i);
+          r.classList.add('sel'); const c = r.querySelector('.selbox'); if (c) c.checked = true;
+        });
+      } else {
+        (S.pictures || []).forEach((_, i) => set.add(i));
+        document.querySelectorAll('.pcard').forEach(r => {
+          r.classList.add('sel'); const c = r.querySelector('.pc-sel'); if (c) c.textContent = '✓';
+        });
+      }
+      syncSelBar(kind); return;
+    }
+    if (sb.dataset.selnone !== undefined) {
+      set.clear();
+      document.querySelectorAll('.irow.sel,.pcard.sel').forEach(r => r.classList.remove('sel'));
+      document.querySelectorAll('.selbox').forEach(c => c.checked = false);
+      document.querySelectorAll('.pc-sel').forEach(c => c.textContent = '');
+      syncSelBar(kind); return;
+    }
+    const n = set.size;
+    if (!n) { toast('还没选中任何条目'); return; }
+    if (kind === 'house') {
+      const idx = Array.from(set).sort((a, b) => b - a).filter(i => S.house && S.house[i]);
+      if (!idx.length) { set.clear(); syncSelBar(kind); return; }
+      if (!confirm('删除选中的 ' + idx.length + ' 种道具？存档里没有回收站。')) return;
+      idx.forEach(i => S.house.splice(i, 1));
+      dirty.add('house'); set.clear(); render(); toast('已删除 ' + idx.length + ' 种道具');
+    } else {
+      if (!confirm('删除选中的 ' + n + ' 张照片？存档里没有回收站。')) return;
+      const drop = new Set(set);
+      S.pictures = (S.pictures || []).filter((_, i) => !drop.has(i));
+      dirty.add('pictures'); set.clear(); render(); toast('已删除 ' + n + ' 张照片');
+    }
+    return;
+  }
   const h = e.target.closest('.fgroup-h');
   if (h && !e.target.closest('[data-bulk]')) h.closest('.fgroup').classList.toggle('closed');
   if (e.target.id === 'stFill') fillStories();
