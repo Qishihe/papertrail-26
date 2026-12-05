@@ -1392,6 +1392,7 @@ body.show-raw .raw-detail.td{display:table-cell}
 body.show-raw .raw-detail.row{display:table-row}
 /* 字段名 chip：默认收起，展开时仍保持灰字 */
 body:not(.show-raw) td.col-field{display:none!important}
+body:not(.show-raw) th.col-field{display:none!important}
 td.col-field code{background:var(--line2);color:var(--ink3);padding:1px 5px;border-radius:4px;font-size:11px}
 /* 「重大·禁改」由红块改为温和提示：仍然一眼看出只读，但不再刺眼 */
 .imp.major{background:#f3efe9;color:#8a6a3b;border:1px solid #e4d7c0}
@@ -1781,7 +1782,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.93</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.94</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -1911,6 +1912,7 @@ let ORIGINAL = null;   // 刚打开时的原文，用于「还原」
 let PAGE = 'money';
 try { SHOW_RAW = localStorage.getItem('travelfrog_editor_raw_v1') === '1'; } catch (e) {}
 let TASK_TAB = 'main';   // 任务页：main=伴蛙前行，plan=清单/计划
+/* v3.94 全站文案用户化 */
 let SHOW_RAW = false;    // 人话优先：技术细节（字段名 / 编号 / Unix 秒）默认收起
 const dirty = new Set();  // 改过的字段名（给人看的）
 
@@ -3343,18 +3345,18 @@ function renderEmpty(){
         '<b>能改什么：</b>三叶草 / 船票 / 昵称、图鉴 64 项、特产 66 项、' +
         '道具与材料（含 92 种日本道具，可增删改数量）、家具 405 件、不倒翁（底座 + 贴片图层）、' +
         '百科花卉 241 张明细、故事 25 条、称号、点击特效 28 种、美好瞬间、' +
-        '时间记录（祈愿物 / 印章、家具工坊、厨房做菜、旅行起止等 Unix 时间，可看可改）。<br>' +
+        '时间记录（祈愿物 / 印章、家具工坊、厨房做菜、旅行起止等，可看可改）。<br>' +
         '<b>时间词：</b>每条时间下面自动补「刚刚 / 3 小时前 / 昨天 21:10 / 2 天后」这样的说法；' +
         '「时间记录」页顶部还有一条<b>青蛙此刻在做什么</b>，直接说它出门多久、还要多久回来。<br>' +
         '<b>家具工坊：</b>按离线版 14.3 的配方算出这件家具要哪些材料、用哪几把工具、现在做到第几道工序、还剩多久，' +
         '下面还附 28 个部位的配方速查表。<br>' +
         '<b>手工台：</b>时间记录页顶部单独一张<b>手工台 · 正在做</b>——在做印章还是祈愿物、开工时刻、预计完工、被暂停在哪一刻，' +
-        '<code>handcraft.making.start / endAt</code> 可直接改；和已做好的「祈愿物」「纪念品」清单分开。<code>pendingWish</code> 有没有挂着也说清楚。<br>' +
-        '<b>写笔记：</b>单独一页「书桌 · 写笔记」，看 <code>noteToWrite</code> 带回了哪篇没写、现在是不是在写字（<code>role.motion = 2</code>）、' +
-        '这一篇什么时候写完（<code>nextHomeMotionAt</code>）。见闻的<b>获得时间</b>在 <code>notes[].timestamp</code>，两件事别混。<br>' +
-        '<b>肥力衰减：</b>「土地 · 肥力等级」卡片里按 <code>DRAIN_PER_DAY = 0.15 份/天/株</code> 算出当前每 0.1 点要多久，' +
+        '开工和完工时间可以直接改；和已做好的「祈愿物」「纪念品」清单分开，有没有待生效的祈愿物也说清楚。<br>' +
+        '<b>写笔记：</b>单独一页「书桌 · 写笔记」，看带回了哪篇见闻还没写、是不是正在书桌前写、什么时候写完。' +
+        '见闻的<b>获得时间</b>在「见闻」表里，两件事别混。<br>' +
+        '<b>肥力衰减：</b>「土地 · 肥力等级」卡片里按每株每天 0.15 份算出当前每 0.1 点要多久，' +
         '并给出 0–2 / 2–3 / 3–4 三段的速率对照（3 星反而掉得慢，因为收益递减）；幸运花每朵另扣 0.2 份。<br>' +
-        '<b>导出的是什么：</b>带 <code>format</code> 与 <code>checksum</code> 的加密档，游戏里「帮助 → 导入存档」直接选它。<br>' +
+        '<b>导出的是什么：</b>带校验信息的加密档，游戏里「帮助 → 导入存档」直接选它。<br>' +
         '<b>保存位置：</b>文件在浏览器的下载目录里，不会改动你原来的文件。' +
       '</div>' +
     '</div>';
@@ -3443,30 +3445,29 @@ function paneSync(){
         '<input type="date" id="f_regdate" value="' + (regSec > 0 ? dateStr(regSec) : '') + '">' +
         '<button class="btn sm" data-regtoday="1">设为今天</button>' +
         '<button class="btn sm" data-regclear="1">清空</button>' +
-        '<span class="unit">Unix 秒 <b id="regSec">' + regSec + '</b></span></div></div>' +
+        '<span class="unit raw-detail">Unix 秒 <b id="regSec">' + regSec + '</b></span></div></div>' +
       '<div class="kv" style="margin-top:8px">' +
-        '<span>客户端 RoleModel.createTime <b>' + (regSec > 0 ? dateStr(regSec) : '（未设置→1970年）') + '</b></span>' +
+        '<span>游戏里记录的注册日 <b>' + (regSec > 0 ? dateStr(regSec) : '（未设置）') + '</b></span>' +
         '<span>年报首句预览 <b>' + esc(regYearLine(regSec)) + '</b></span>' +
       '</div>' +
-      '<p class="unit" style="margin:8px 0 0;color:var(--amber,#a86b00)">注意：游戏年报首句实际读的是<b>「首次出门」时间（stats.firstDepartureAt）</b>，' +
-        '不是注册时间本身。上面的日期框和「同步为官服时间」按钮现在会两个字段一起改；' +
+      '<p class="unit" style="margin:8px 0 0;color:var(--amber,#a86b00)">注意：游戏年报首句实际读的是<b>「首次出门」时间</b>，' +
+        '不是注册时间本身。上面的日期框和「同步为官服时间」按钮会把这两处一起改；' +
         '若只动了时间页里的「首次出门」，年报首句会跟着变、这里不会。</p>' +
       '<div class="row" style="margin-top:10px"><label>官服注册时间</label><div class="ctl">' +
         (officialCT > 0
           ? '<span class="unit">抓到的官服账号注册日 <b>' + esc(dateStr(officialCT)) +
-            '</b>（Unix 秒 ' + officialCT + '）</span>' +
+            '</b><span class="raw-detail">（Unix 秒 ' + officialCT + '）</span></span>' +
             '<button class="btn sm" data-act="reg-sync">把单机版同步为官服时间</button>'
-          : '<span class="unit">这份存档还没有官服注册时间（<code>officialCreateTime</code>）</span>') +
+          : '<span class="unit">这份存档还没有官服注册时间</span>') +
         '<button class="btn sm" data-act="reg-import">从原始数据导入官服时间</button>' +
         '<button class="btn sm" data-act="annual-sync">同步年报（今年次数 + 同行天数 + 去掉缺失提示）</button>' +
         '<input type="file" id="regRawFilesHome" multiple ' +
           'accept=".json,.jsonl,.txt,.bin" style="display:none">' +
         '<span class="unit">请选抓取目录「协议/client.load_role.json」（也可 _全部消息.jsonl、s2c.bin，可多选）；<b>不要选名字带「原始数据_明文不可导入.json」的存档</b>，那个文件不含官服时间。导入后点「同步为官服时间」才会改年报</span>' +
       '</div></div>' +
-      '<p class="unit" style="margin:8px 0 0">抓取官服/米服时来自 <code>client.load_role.misc.create_time</code>，' +
-        '写入存档顶层 <code>createTime</code>；游戏里再映射回 <code>misc.create_time</code>。' +
+      '<p class="unit" style="margin:8px 0 0">抓取官服 / 米服时读到的注册日期会写进这份存档，游戏里用的也是这个日期。' +
         '年报文案「同行的 N 天里，感谢所有的相遇与陪伴」的 N，本页按<b>官服注册日起的自然天数</b>显示（含首尾，跨年也算全部）。' +
-        '游戏年报实际只数 <code>stats.loginDates</code> 里的本年登录日，跨年时会偏小；' +
+        '游戏年报实际只数这一年登录过的日子，跨年时会偏小；' +
         '点「同步年报」会把注册日起的登录日补齐，让游戏年报尽量接近。</p>' +
     '</div>' +
 
@@ -3963,8 +3964,8 @@ function paneFlowerBook(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>省花图鉴</h1><span class="sub">' + have.size + ' / ' + list.length + ' 已点亮</span></div>' +
     '<p class="page-desc">游戏里<b>图鉴 → 花</b>那一页显示的是外省蛙送来的省花，' +
-      '<b>未点亮的格子就是问号</b>。这里逐项开关写的是 <code>provVisit.acquire</code>（<b>省名</b>字符串数组），' +
-      '跟「百科 → 花卉明细」的 <code>ency.unlock</code> 不是一回事；想让花页不问号，请在下面点亮。' +
+      '<b>未点亮的格子就是问号</b>。这里逐项开关的是<b>外省蛙送来的省花</b>，' +
+      '跟「百科 → 花卉明细」里的收藏不是一回事；想让花页不问号，请在下面点亮。' +
       '每格已显示该省花的图片（如江西杜鹃、贵州杜鹃花），<b>未点亮的会灰显</b>。' +
       '注意：省花是外省蛙送来的图鉴收藏，<b>不是插花花材</b>，所以不会出现在「庭院 → 床边花瓶」里。' +
       '<b>全部点亮</b>会把 ' + list.length + ' 个省（含贵州 / 宁夏 / 海外）都写进去。</p>' +
@@ -4152,7 +4153,7 @@ function furRecipeHtml(q, sub){
   return '<details class="' + cls + '"' + tc + '><summary><h2>家具制作配方</h2>' +
     '<span class="fold-cnt">28 个部位</span><span class="hint">成品代表图 · 材料 · 工具 · 工序</span></summary>' +
     '<div class="fold-body"><div class="cook-box">' +
-    '<p class="unit">解析自离线版 14.3 的 <code>offline-furniture.js</code>。每件普通材料算一道工序，' +
+    '<p class="unit">按离线版 14.3 的配方整理。每件普通材料算一道工序，' +
     '90–150 分钟 × 工具倍率（简易 1 / 实用 0.7 / 精制 0.7）；风格款再加 1 件风格材料，不占工序。</p>' +
     '<input class="cdx-search furRecipeSearch" placeholder="搜部位或材料，例：岩壁、砂石、铜块" value="' + esc(q || FUR_Q) + '">' +
     '<div class="recipe-box"><table class="kvf m-table recipe-table">' +
@@ -4325,7 +4326,7 @@ function tmRel(sec){
 /* 家具工坊：正在做的那件——名字 / 图纸 / 材料 / 工具 / 第几道 / 还剩多久 */
 function furCraftBrief(craft){
   const c = craft || {}, fid = Number(c.furnitureId) || 0;
-  if (!fid) return '<div class="craft-brief"><b>此刻没有在做家具</b>：<code>furniture.craft</code> 为空，' +
+  if (!fid) return '<div class="craft-brief"><b>此刻没有在做家具</b>：还没有安排制作，' +
     '青蛙在家也只是轮换动作。下面选一件家具再改时间，就会补齐图纸/工具/工序。</div>';
   const yard = fid < 0 ? yardInfoOfId(fid) : null;
   const mats = yard ? { def: { n: yard.name }, list: [] } : furMaterialsOf(fid);
@@ -4442,8 +4443,8 @@ function hcMakingHtml(){
   let table = '';
   if (!mk) {
     table = '<p class="unit" style="margin:10px 0 0"><b>手工台上现在空着。</b>' +
-      '（<code>handcraft.making</code> 没有记录）青蛙只有抽到「做手工」这个动作才开工，做完一件不会自动接着做；' +
-      '手里有没生效的祈愿物（<code>handcraft.pendingWish</code>）时只做印章。' +
+      '（还没有排上）青蛙只有抽到「做手工」这个动作才开工，做完一件不会自动接着做；' +
+      '手里有还没生效的祈愿物时只做印章。' +
       '想让它做一件，用下面「排一件手工」直接按原版规则写进去。</p>';
   } else {
     const fin = Number(mk.endAt) || 0, paused = Number(mk.pausedAt) > 0, rest = hcRest(mk, now);
@@ -4474,8 +4475,8 @@ function hcMakingHtml(){
       '原版开工要仓库里有刻刀 7000 + 手工材料 8000（朽木要朽木 8001），编辑器不查库存；' +
       '已经有一件在做时，这里会把它替换掉。</span></div></div>';
   return table +
-    '<p class="unit" style="margin:10px 0 0">原版只在做手工动作期间计时：换动作或出门就把 <code>endAt</code> 顺延，' +
-    '<code>pausedAt</code> 记停下的那一刻。所以 <code>endAt</code> 是<b>累计工时</b>的到期点，不是墙钟 —— ' +
+    '<p class="unit" style="margin:10px 0 0">原版只在做手工动作期间计时：换动作或出门就把完工时间顺延，' +
+    '停下的那一刻也会记下来。所以表里的完工时间是<b>累计工时</b>的到期点，不是墙钟 —— ' +
     '写成「明天早上」不等于明早一定做好，得看青蛙这段时间抽到几次做手工。想让它马上好，点「立刻完成」。</p>' + pick;
 }
 /* 写笔记：旅行带回的见闻（noteToWrite）回家后第一个动作去书桌写；写字动作 30 分–2 小时 */
@@ -4491,8 +4492,8 @@ function writeNoteHtml(){
   const w = writeNoteInfo();
   const meta = w.pending ? noteMeta(w.pending) : null;
   const state = w.writing
-    ? '正在书桌前写（<code>role.motion = 2</code>）' + (w.left > 0 ? '，还有 ' + phraseDur(w.left) + ' 写完' : '，结束时刻没记')
-    : (w.motion >= 0 ? '当前动作不是写字（<code>role.motion = ' + w.motion + '</code>）' : '现在不在家或动作未知');
+    ? '正在书桌前写' + (w.left > 0 ? '，还有 ' + phraseDur(w.left) + ' 写完' : '，结束时刻没记')
+    : (w.motion >= 0 ? '当前动作不是写字' : '现在不在家或动作未知');
   const rows =
     '<tr><td>这趟带回的见闻</td><td><code>noteToWrite</code></td><td>' +
       (w.pending ? ('#' + w.pending + (meta ? '（见闻表里有这一号）' : '（见闻表里查不到，可能是别的版本加的）') + '，还没落笔') : '没有待写的见闻') +
@@ -4506,10 +4507,10 @@ function writeNoteHtml(){
       '<button type="button" class="btn sm" data-timeshift="note" data-sec="1800">+30 分钟</button> ' +
       '<button type="button" class="btn sm" data-timeshift="note" data-sec="3600">+1 小时</button> ' +
       '<button type="button" class="btn sm" data-timeshift="note" data-sec="-99999999">立刻结束</button></p>' +
-    '<p class="unit" style="margin:8px 0 0">规则（offline-home-motion.js）：旅行带回见闻后，回家后<b>第一个动作一定是在书桌前写字</b>，只写一次；' +
-    '写字（<code>FrogMotionName 2</code>）时长 30 分–2 小时，花瓶鲜花期会再缩短一点。' +
-    '<code>nextHomeMotionAt</code> 是「当前这个动作什么时候结束」的通用字段：<b>青蛙正在写（motion = 2）时，它就是写完的时刻</b>；' +
-    '没在写时改它只是让青蛙早点 / 晚点换动作。这篇见闻的<b>获得时刻</b>在 <code>notes[].timestamp</code>（下面「见闻」表），两者不是一回事。</p>';
+    '<p class="unit" style="margin:8px 0 0">规则：旅行带回见闻后，回家后<b>第一个动作一定是在书桌前写字</b>，只写一次；' +
+    '写字时长 30 分钟到 2 小时，花瓶鲜花期会再缩短一点。' +
+    '表里的结束时刻就是「当前动作什么时候结束」：<b>青蛙正在写字时，它就是写完的时刻</b>；' +
+    '没在写时改它只是让青蛙早点 / 晚点换动作。这篇见闻的<b>获得时刻</b>在下面「见闻」表里，两者不是一回事。</p>';
 }
 /* ---- 土壤肥力衰减（offline-garden.js growPlants）：有植物在长的时段里连续流失，每株每天 0.15 份（DRAIN_PER_DAY）。
    注意扣的是「份数」不是「点数」：肥力 2 以上有收益递减（effortOf），所以同样 0.15 份在不同星级掉的点数不一样。
@@ -4564,8 +4565,8 @@ function fertDrainHtml(){
   const drop = gardenNextStarDrop(f), hStar = drop > 0 ? gardenHoursForDrop(f, drop, n) : 0;
   const hZero = f > 0 ? gardenHoursForDrop(f, f, n) : 0;
   const rows =
-    '<tr><td>在长的株数</td><td>' + growing + ' 株</td><td>花盆里 <code>stage &lt; 3</code> 的植物；空盆不流失肥力</td></tr>' +
-    '<tr><td>当前肥力</td><td>' + (Math.round(f * 1000) / 1000) + '（' + Math.floor(f + 1e-9) + ' 星）</td><td><code>garden.fertility</code></td></tr>' +
+    '<tr><td>在长的株数</td><td>' + growing + ' 株</td><td>花盆里还在长的植物；空盆不流失肥力</td></tr>' +
+    '<tr><td>当前肥力</td><td>' + (Math.round(f * 1000) / 1000) + '（' + Math.floor(f + 1e-9) + ' 星）</td><td>游戏记录的肥力值</td></tr>' +
     '<tr><td>每株每天流失</td><td>' + (Math.round(perPlant * 1000) / 1000) + ' 点</td><td>固定 0.15 <b>份</b>/天 × 当前星级折算（' + (Math.round(gardenPointsPerEffort(f) * 100) / 100) + ' 点/份）</td></tr>' +
     '<tr><td>现在总共每天掉</td><td>' + (Math.round(perPlant * n * 1000) / 1000) + ' 点</td><td>' + (growing ? growing + ' 株同时在长，按株数叠加' : '没有植物在长，实际不扣') + '</td></tr>' +
     '<tr><td><b>每下降 0.1 要多久</b></td><td><b>' + (growing ? drainSpanText(h01) : '不掉（空盆）') + '</b></td><td>单株时 ' + drainSpanText(h01one) + '</td></tr>' +
@@ -4586,13 +4587,13 @@ function fertDrainHtml(){
     '<tr><td>3 – 4</td><td>0.5</td><td>0.075 点</td><td>32 小时</td></tr>' +
     '</table>';
   const lucky = '<p class="unit" style="margin:8px 0 0"><b>另一条下降途径：</b>三叶草田里每长出一朵幸运花扣 0.2 份' +
-    '（<code>GardenService.LUCKY_FLOWER_COST</code>，3 星时正好 0.1 点）；份数不够 0.2 就不长幸运花，0 星本来也不长。' +
+    '（3 星时正好 0.1 点）；份数不够 0.2 就不长幸运花，0 星本来也不长。' +
     '这跟花盆的连续流失是两笔账，别混在一起算。</p>';
-  const note = '<p class="unit" style="margin:8px 0 0"><b>速率出处：</b>离线版 14.3 <code>offline-garden.js</code> 的 ' +
-    '<code>DRAIN_PER_DAY = 0.15</code>（2026-10-29 由 0.2 下调），在 <code>growPlants</code> 里按「每株 × 时长」扣份数，' +
+  const note = '<p class="unit" style="margin:8px 0 0"><b>速率出处：</b>离线版 14.3 的规则是每株每天扣 0.15 份' +
+    '（2026-10-29 由 0.2 下调），按「每株 × 时长」计算，' +
     '所以肥力越高扣得越慢：0–2 星一株一天 0.15 点，3 星只有 0.075 点。' +
     '上面的「每 0.1 点」按当前星级、当前株数实时算，换株数会立刻变。' +
-    '（测试版 <code>PLANT_TEST_PACING</code> 把 1 小时压成 2 秒，正式版不压缩。）</p>';
+    '（测试版会把时间压缩，正式版不压缩。）</p>';
   return '<p class="unit" style="margin:12px 0 4px"><b>肥力衰减速率</b></p>' +
     '<table class="kvf m-table"><tr><th>项目</th><th>值</th><th>说明</th></tr>' + rows + '</table>' +
     rateTable + lucky + note;
@@ -4906,8 +4907,8 @@ function decoCard(){
     '<div class="card-h"><h2>床边花瓶</h2><span class="hint">共 ' + total + ' 朵 · ' + keys.length +
       ' 种花材 · 当前插「' + (putId ? esc(decoName(putId)) : '空') + '」</span></div>' +
     '<p class="unit" style="margin:-4px 0 8px">这是房间里床 / 桌边的花瓶（水仙、蜡梅、角堇…）。' +
-      '每种花材的数量就是 <code>decoration.has</code>，「插上」设置 <code>putId</code>（瓶中展示的那朵）。' +
-      '数据来自官服 <code>client.load_decorate</code>。</p>' +
+      '每种花材的数量就是你插了几朵，「插上」决定瓶里展示哪一朵。' +
+      '花材数据来自官服存档。</p>' +
     '<p class="unit" style="margin:-4px 0 8px;color:var(--green)">' +
       (DATA.vaseEffects || []).map(v => '<b>' + esc(v.e) + '</b>（' + esc(v.d) + '）').join('<br>') +
       '</p>' +
@@ -4982,7 +4983,7 @@ function vasePlantCard(){
     '<div class="card-h"><h2>花盆种植位</h2><span class="hint">三叶草地旁花盆的 ' + nVase +
       ' / 3 株 · 点位置选品种，点「阶段」切换生长</span></div>' +
     '<p class="unit" style="margin:-4px 0 8px">这是<b>庭院里三叶草地旁的花盆</b>（不是床边那瓶）。' +
-      '清空某位 = 少一株，选品种 = 换种类。写回时同步到花盆摆件的 <code>plant_list</code>。</p>' +
+      '清空某位 = 少一株，选品种 = 换种类。改完会同步到庭院里的花盆摆件。</p>' +
     vaseSlots +
   '</div>';
 }
@@ -5012,8 +5013,8 @@ function paneVase(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>花瓶</h1><span class="sub">床边花瓶 ' + n + ' 朵 · 花盆 ' +
       (((S.garden || {}).plants) || []).length + ' 株</span></div>' +
-    '<p class="page-desc">这里放两种「瓶」：<b>床边花瓶</b>是房间里插花的那瓶（<code>decoration.has / putId</code>），' +
-      '<b>花盆种植位</b>是庭院三叶草地旁的三株（<code>garden.plants</code>）。' +
+    '<p class="page-desc">这里放两种「瓶」：<b>床边花瓶</b>是房间里插花的那瓶，' +
+      '<b>花盆种植位</b>是庭院三叶草地旁的三株。' +
       '两者在游戏里是两个东西，别混在一起改。庭院摆件款式和肥料仍在「庭院」页。</p>' +
     decoCard() + vasePlantCard() +
   '</div>';
@@ -5106,7 +5107,7 @@ function paneFurniture(){
 
   return '<div class="wrap">' +
     '<div class="page-h"><h1>家具</h1><span class="sub">' + have.size + ' / ' + DATA.furniture.length + ' 已拥有</span></div>' +
-    '<p class="page-desc">拥有 = 能在仓库里看到并摆放。摆放到房间还需要额外的 <code>put_fur</code> 记录，这里只改「拥有」。</p>' +
+    '<p class="page-desc">拥有 = 能在仓库里看到并摆放。摆放到房间还需要额外设置，这里只改「拥有」。</p>' +
     furRecipeHtml(FUR_Q, false) +
 
     '<div class="card">' +
@@ -5341,10 +5342,10 @@ function paneTumbler(){
     : '<div class="card"><p class="unit">这个存档还没有不倒翁，点上面的「＋ 加一个不倒翁」或「🎲 随机生成」新建。</p></div>';
   return '<div class="wrap">' +
     '<div class="page-h"><h1>不倒翁</h1><span class="sub">' + list.length + ' 个 · 展示第 ' + show + ' 个</span></div>' +
-    '<p class="page-desc">读取并编辑 <code>furniture.extras.tumbler</code>。每个不倒翁由 1 个底座和若干贴片组成，' +
-      '贴片是眼睛 / 装饰 / 底部 / 中段编号（不是道具 id），可改坐标、角度和镜像；预览按游戏的图层顺序合成。' +
+    '<p class="page-desc">在这里管理你的不倒翁收藏。每个不倒翁由 1 个底座和若干贴片组成，' +
+      '贴片是眼睛 / 装饰 / 底部 / 中段的图案（不是道具），可改坐标、角度和镜像；预览按游戏的图层顺序合成。' +
       '「🎲 随机生成」照搬游戏内置规则：<b>1 张脸 + 可选装饰 / 壳 / 爱心 / 侧饰</b>，坐标全 0 由游戏自己摆位，' +
-      '组合不与已有重复。<code>show_index</code> 从 1 起算，写 0 或超出条目数庭院里就不显示。</p>' +
+      '组合不与已有重复。庭院里展示第几个从第 1 个开始数，填 0 或超出总数就不显示。</p>' +
     tumblerRecipeHtml(false) +
     '<div class="card tb-own">' +
       '<div class="card-h"><h2>收藏</h2>' +
@@ -5591,7 +5592,7 @@ function paneAchieve(){
   }).join('');
   return '<div class="wrap">' +
     '<div class="page-h"><h1>称号</h1><span class="sub">' + have.size + ' / ' + DATA.achieves.length + '</span></div>' +
-    '<p class="page-desc"><code>achieves_time</code> 在游戏里是<b>过期时间</b>，不是获得时间：<b>0 = 永久有效</b>。' +
+    '<p class="page-desc">这里的时间是<b>过期时间</b>，不是获得时间：<b>0 = 永久有效</b>。' +
       '如果写成当前时间戳，进游戏会被判「已过期」，称号栏<b>全部显示问号</b>。' +
       (expired ? ' <b style="color:var(--red)">检测到 ' + expired + ' 个已过期称号，点右侧按钮修复。</b>' : '') +
       ' 称号与时间记录必须成对存在。</p>' +
@@ -5735,8 +5736,8 @@ function paneField(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>田地</h1><span class="sub">三叶草 ' + cl.length + ' 格 · 植物 ' +
       (g.plants || []).length + ' 株</span></div>' +
-    '<p class="page-desc">三叶草收割后按 <code>rebirth_span</code> 重新长；把格子的收割时间清掉就是「已经长好」。' +
-      '植物只要 <code>stage</code> 到 3 就是开花，可以直接收。</p>' +
+    '<p class="page-desc">三叶草收割后会按游戏里的间隔重新长；把格子的收割时间清掉就是「已经长好」。' +
+      '植物长到开花阶段就可以直接收。</p>' +
     '<p class="page-desc">改品种时图号会跟着改，格子直接变成已长好的那一款，回游戏就能收。</p>' +
 
     '<div class="card">' +
@@ -5754,8 +5755,8 @@ function paneField(){
       '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">' +
         cells + '</div>' +
       '<p class="unit" style="margin:10px 0 0;line-height:1.7">' +
-        '游戏画这格只看图号 <code>sprite</code>（普通 1 / 2、幸运花 1201–1215、野草 2×10⁶+花材号），' +
-        '<code>element</code> 只决定收进什么。所以改品种会连图号一起改，并直接置为已长好 —— ' +
+        '游戏里这格长什么样只看图案编号（普通三叶草、幸运花、野草），收到什么则由品种决定。' +
+        '所以改品种会连图案一起改，并直接置为已长好 —— ' +
         '品种是<b>长好那一刻</b>才抽的，还在长的格子会被重抽回三叶草。<br>' +
         '15 款幸运花的花型按游戏素材还原，格子和款式选择器里都能直接看到。' +
         '收掉之后这格会重新抽品种，想一直是幸运花，收完再回来改一次。' +
@@ -5876,7 +5877,7 @@ function paneEncy(kind){
   if (tab === 'flower') {
     const all = DATA.encyItems || [];
     sub = all.filter(x => pu.has(x.id)).length + ' / ' + all.length + ' 张已点亮';
-    desc = '这里把存档 <code>ency.unlock</code> 里的每个 long_id 逐条列出（品种 × 成长 / 插花阶段），' +
+    desc = '这里把图鉴明细逐条列出（品种 × 成长 / 插花阶段），' +
       '想单独点亮哪张就点哪张；图片优先用本条明细，缺图退回物种代表图。';
     grid = all.map(x => {
       const g2 = (DATA.ency || []).find(y => y.i === x.g);
@@ -6951,9 +6952,8 @@ function paneCustom(){
   ).join('');
   const cfCard = '<div class="card"><div class="card-h"><h2>外省蛙</h2>' +
     '<span class="hint">第 36 只蛙友 · 名字 ≤5 字</span></div>' +
-    '<p class="unit" style="margin:-4px 0 10px">游戏里在帮助菜单输入 <code>外省蛙</code> 设置。' +
-      '这只蛙会按你选的省份带称号 / 省花 / 特产来串门（编号 partner 20037）。' +
-      '存档字段 <code>customFrog</code>。</p>' +
+    '<p class="unit" style="margin:-4px 0 10px">游戏里在帮助菜单输入「外省蛙」设置。' +
+      '这只蛙会按你选的省份带称号 / 省花 / 特产来串门。</p>' +
     '<table class="kv">' +
       '<tr><th>名字</th><td><input id="cf-name" type="text" maxlength="5" value="' + esc(cf.name || '') +
         '" placeholder="≤5 个字" style="width:180px"></td></tr>' +
@@ -6962,7 +6962,7 @@ function paneCustom(){
     '</table>' +
     '<div style="margin-top:8px">' + (cf.name && cf.province
       ? '<button class="btn sm" data-act="cf-clear">清除外省蛙</button>'
-      : '<span class="unit">未设置：存档里没有 customFrog，游戏里输入「外省蛙」才会创建。</span>') +
+      : '<span class="unit">未设置：在游戏里输入「外省蛙」才会创建。</span>') +
     '</div></div>';
 
   /* 给自己的信 */
@@ -6972,9 +6972,9 @@ function paneCustom(){
     (m === 1 ? '一个月后' : m === 6 ? '半年后' : m === 12 ? '一年后' : m + ' 个月后') + '</option>').join('');
   const slCard = '<div class="card"><div class="card-h"><h2>给自己的信</h2>' +
     '<span class="hint">待寄的信 · ≤' + slMax + ' 字</span></div>' +
-    '<p class="unit" style="margin:-4px 0 10px">游戏里在帮助菜单输入 <code>给自己的信</code> 写。' +
-      '选好寄出时间，到那天信箱会收到这封纯文字信，然后字段被清掉、<code>stats.selfLetters</code> +1。' +
-      '这里可以预置一封待寄的信（存档字段 <code>selfLetter</code>）。</p>' +
+    '<p class="unit" style="margin:-4px 0 10px">游戏里在帮助菜单输入「给自己的信」写。' +
+      '选好寄出时间，到那天信箱会收到这封纯文字信，然后信会被清掉，寄信次数 +1。' +
+      '这里可以预置一封待寄的信。</p>' +
     '<table class="kv">' +
       '<tr><th>信的内容</th><td><textarea id="sl-text" rows="4" maxlength="' + slMax +
         '" placeholder="写几句话给未来的自己吧" style="width:min(100%,420px)">' + esc(sl.text || '') + '</textarea></td></tr>' +
@@ -6995,9 +6995,8 @@ function paneCustom(){
   ).join('');
   const radioCard = '<div class="card"><div class="card-h"><h2>日本电台 · 背景音乐</h2>' +
     '<span class="hint">房间摆件 · 曲目 0–10</span></div>' +
-    '<p class="unit" style="margin:-4px 0 10px">买了日版收音机（仓库物品 <code>305000</code>）后，' +
-      '点房间里的收音机选曲。存档字段 <code>japanRadioTrack</code>：曲目 id（0–10），' +
-      '关掉 = 字段不存在（游戏里记 −1，静音）。</p>' +
+    '<p class="unit" style="margin:-4px 0 10px">买了日版收音机后，点房间里的收音机选曲。' +
+      '曲目从 0 到 10，关掉就是静音。</p>' +
     '<table class="kv"><tr><th>当前曲目</th><td><select id="jr-track" style="width:min(100%,320px)">' +
       trackOpts + '</select></td></tr>' +
       '<tr><th>收音机</th><td>' + (((S.house || []).some(x => x && x.item_id === 305000 && x.count > 0)) ? '仓库里有' : '仓库里没有（曲目设置暂时不生效）') + '</td></tr>' +
@@ -7065,8 +7064,8 @@ function paneTouch(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>点击特效</h1><span class="sub">' + t.list.length + ' / ' +
       ((DATA.touchEffects || []).length || 7) + ' 已解锁</span></div>' +
-    '<p class="page-desc">点击青蛙或庭院时播放的动画。点卡片切换解锁状态（写入 <code>touch.list</code>），' +
-      '已解锁的卡片点「设为当前」切换正在使用的特效（写入 <code>touch.cur</code>）；' +
+    '<p class="page-desc">点击青蛙或庭院时播放的动画。点卡片切换解锁状态，' +
+      '已解锁的卡片点「设为当前」切换正在使用的特效；' +
       '新解锁第一款会自动设为当前，避免游戏里显示已解锁却没启用。' +
       '打开存档时若发现「已解锁但没启用」（旧档常见），会自动启用最小编号的 v14 特效（没有 v14 就启用最小编号）；想关掉点「关闭当前」。' +
       '1–7 原版七种，8–28 是 v14 新增三套（代表物 / 亮相 / 食材汁光）。' +
@@ -7079,7 +7078,7 @@ function paneTouch(){
       '<p class="unit" style="margin:10px 0 6px"><b>一、旅友拜访归来</b>（主要途径）。每次拜访结算判定一次，一次最多给一款，' +
         '概率 = <b>10% × 拜访时长倍率</b>，中了就从你还没有的全部特效里随机抽一款。' +
         '不分旅友身份，也不会抽到已经有的。</p>' +
-      '<p class="unit" style="margin:0 0 6px">时长倍率（<code>offline-visits.js longStayMult</code>）：</p>' +
+      '<p class="unit" style="margin:0 0 6px">时长倍率：</p>' +
       '<p class="unit" style="margin:0 0 8px">8 小时 ×0.67 = 6.7%　·　12 小时 ×0.75 = 7.5%　·　' +
         '<b>24 小时 ×1.00 = 10%</b>　·　48 小时 ×1.50 = 15%　·　72 小时 ×2.00 = 20%（封顶）。</p>' +
       '<p class="unit" style="margin:0 0 6px"><b>二、春秋游走满第 4 圈</b>（必给）。环形路一期最多 4 圈，' +
@@ -7141,7 +7140,7 @@ function paneMoment(){
   }).join('');
   return '<div class="wrap">' +
     '<div class="page-h"><h1>美好瞬间</h1><span class="sub">' + unlocked.size + ' / ' + list.length + ' 已解锁</span></div>' +
-    '<p class="page-desc">抓拍到对应场景后解锁的回忆插图。点卡片切换解锁状态（写入 <code>moments</code> 数组）。' +
+    '<p class="page-desc">抓拍到对应场景后解锁的回忆插图。点卡片切换解锁状态。' +
       '包含原版 30 个 + 单机版新增 27 个（生活彩蛋、日版旅友、房间藏品、节日门饰、庭院雪人）。' +
       '游戏登录后这个列表只会累加、不会清空，所以已解锁的不会丢。</p>' +
     '<div class="card"><div class="card-h"><h2>全部瞬间</h2>' +
@@ -7559,9 +7558,9 @@ function yardCraftCard(){
   return '<details class="card" data-tc="庭院物什"><summary><h2>庭院物什 · 制作时间</h2>' +
     '<span class="hint">不倒翁 / 堆肥箱 / 挂兜 / 花盆 / 信箱</span></summary><div class="fold-body">' +
     head + pickRow + table +
-    '<p class="unit" style="margin:10px 0 0">规则（offline-furniture.js）：五个图纸各配一种特殊材料（植物果实 / 手工合页 / 彩色编绳 / 彩色彩泥 / 结实木板），' +
-    '普通材料照 YARD_COMMON 每件一道工序。完工时游戏把成品塞进 <code>furniture.extras.{类型}.{列表}</code>，第一次拥有会直接摆出来。' +
-    '编辑器不往 <code>houseUse</code> 里塞材料，所以<b>不会扣你的库存</b>（等于白得一件）；要真实消耗，把材料留在仓库里就行，游戏完工只扣 houseUse 里记的那份。</p>' +
+    '<p class="unit" style="margin:10px 0 0">规则：五个图纸各配一种特殊材料（植物果实 / 手工合页 / 彩色编绳 / 彩色彩泥 / 结实木板），' +
+    '普通材料每件算一道工序。完工时游戏会把成品放进对应收藏，第一次拥有会直接摆出来。' +
+    '编辑器<b>不会扣你的库存</b>（等于白得一件）；想真实消耗，把材料留在仓库里就行，游戏完工时会按配方扣。</p>' +
     '</div></details>';
 }
 /* ===== v3.67 料理配方：数据取自 14.4 offline-kitchen.js（76 道，两件材料） ===== */
@@ -7959,25 +7958,22 @@ function paneTime(){
       '<span class="fold-cnt">' + wishes.length + ' 件</span>' +
       '</summary><div class="fold-body">' +
       '<div class="tm-legend-inline"><b>时间怎么看：</b>' +
-      '<code>make_time</code> 是<b>祈愿物做好的时刻</b>（游戏按它算留到下一次出门的先后）；' +
-      '<code>stamp_time</code> 是后来<b>盖章的时刻</b>。两者都是 Unix 秒，未盖章时后者为空。</div>' +
+      '表里的两个时间：<b>做好的时刻</b>（游戏按它算留到下一次出门的先后）和后来<b>盖章的时刻</b>，未盖章时后者为空。</div>' +
       '<table class="kvf m-table"><tr><th>序号</th><th>款式</th><th>完成度</th><th>做好的 / 盖章时间</th>' +
       '<th>盖章状态</th></tr>' + wishRows + '</table>' +
       '<p class="unit" style="margin:10px 0 0">' + (hc.pendingWish
-        ? ('<b>手里有还没生效的祈愿物</b>（<code>handcraft.pendingWish</code>：' + wishName(hc.pendingWish.id) +
-           '，#' + (hc.pendingWish.u_id ?? '') + '），效果留给下一次出门；有它的时候青蛙只做印章。')
-        : '现在没有挂着未生效的祈愿物（<code>handcraft.pendingWish</code> 为空），做好的会先留到桌上。') + '</p>' +
-      '<p class="unit" style="margin:8px 0 0">原版 <code>handcraft.wishs[].make_time</code> 是「祈愿物做好」的时刻，' +
-      '游戏拿它算留到下一次出门的先后；<code>stamp_time</code> 是后来盖印的时刻。</p></div></details>' +
+        ? ('<b>手里有还没生效的祈愿物</b>（' + wishName(hc.pendingWish.id) +
+           '），效果留给下一次出门；有它的时候青蛙只做印章。')
+        : '现在没有未生效的祈愿物，做好的会先留到桌上。') + '</p>' +
+      '<p class="unit" style="margin:8px 0 0">「做好的时刻」决定它留到下一次出门的先后，「盖章时刻」是后来盖印的时间。</p></div></details>' +
 
     '<details class="card" data-tc="手工台 · 纪念品"><summary><h2>手工台 · 纪念品（印章）</h2>' +
       '<span class="fold-cnt">' + stamps.length + ' 枚</span>' +
       '<span class="hint">刻制时间</span></summary><div class="fold-body">' +
       '<div class="tm-legend-inline"><b>时间怎么看：</b>' +
-      '<code>time</code> 是这枚印章<b>最近一次刻制的时刻</b>；<code>state</code> 是最多 3 次的印痕数量，' +
-      '收进手工册时同款合并、<code>count</code> 记实际次数。Unix 秒，改完即时写回。</div>' +
+      '表里的时刻是这枚印章<b>最近一次刻制的时间</b>；同一款最多印 3 次，收进手工册时同款会合并，表里的次数是实际刻的回数。改完即时写回。</div>' +
       '<table class="kvf m-table"><tr><th>款式</th><th>印过几次</th><th>刻制时间</th></tr>' + stampRows + '</table>' +
-      '<p class="unit" style="margin:8px 0 0">同一款印章最多印 3 次（<code>state</code>），收进手工册时合并成一条、<code>count</code> 记实际次数；' +
+      '<p class="unit" style="margin:8px 0 0">同一款印章最多印 3 次，收进手工册时合并成一条，记实际次数；' +
       '刻制时间取最近一次。日版 6 款两款一位旅友，遇过那位才刻得出来。</p></div></details>' +
 
     '<details class="card" data-tc="注册时间"><summary><h2>注册时间 · 官服 / 单机版</h2>' +
@@ -7991,7 +7987,7 @@ function paneTime(){
           ? '<button class="btn sm" data-act="reg-sync">把单机版同步为官服时间</button>' +
             '<span class="unit" style="margin-left:8px">官服 ' + esc(dateStr(officialCT)) +
             ' → 同时写入 createTime 与年报首句</span>'
-          : '<span class="unit">这份存档没有官服注册时间（<code>officialCreateTime</code>）：' +
+          : '<span class="unit">这份存档没有官服注册时间：' +
             '可从抓取器留下的原始数据导入，不必重新抓包。</span>') +
         '<button class="btn sm" data-act="reg-import">从原始数据导入官服时间</button>' +
         '<button class="btn sm" data-act="annual-sync">同步年报（今年次数 + 同行天数 + 去掉缺失提示）</button>' +
@@ -7999,9 +7995,8 @@ function paneTime(){
           'accept=".json,.jsonl,.txt,.bin" style="display:none">' +
         '<span class="unit">请选抓取目录「协议/client.load_role.json」（也可 _全部消息.jsonl、s2c.bin，可多选）；<b>不要选名字带「原始数据_明文不可导入.json」的存档</b>，那个文件不含官服时间</span>' +
       '</div></div>' +
-      '<p class="unit" style="margin:8px 0 0">抓取器把官服账号的真实注册日写到 <code>officialCreateTime</code>，' +
-      '单机版存档自己的注册日是 <code>createTime</code>。<b>年报首句实际读的是下方「旅行 / 访客」里的「首次出门」</b>' +
-      '（<code>stats.firstDepartureAt</code>），不是 createTime；点上面的同步按钮会把这两处一起改成官服那天。' +
+      '<p class="unit" style="margin:8px 0 0">抓取器会把官服账号的真实注册日记进这份存档。<b>年报首句实际读的是下方「旅行 / 访客」里的「首次出门」</b>，' +
+      '不是注册日期；点上面的同步按钮会把这两处一起改成官服那天。' +
       '也可以直接改「首次出门」这一行。改完照常导出即可。</p></div></details>' +
 
     '<details class="card" data-tc="旅行 / 访客"><summary><h2>旅行 / 访客</h2></summary><div class="fold-body">' +
@@ -8036,11 +8031,11 @@ function paneTime(){
       objRow('暂停于', 'craft.pausedAt', craft, 'fur-craft', 'minor') +
       row('上次完工（顶层）', 'workFinishedAt', S, 'fur-work', 'safe') +
       objRow('上次修复', 'lastCraftRepair.at', lastRepair, 'fur-repair', 'safe') +
-      '</table><p class="unit" style="margin:8px 0 0">游戏结算读 <code>craft.furnitureId</code> / <code>steps</code> / <code>toolKind</code>，' +
-      '只改时间、缺这几项会被登录自愈当成坏任务清空（这就是之前改了没反应的原因）。' +
-      '完工时刻写在<b>顶层</b> <code>workFinishedAt</code>（不是 furniture 下）。' +
-      '青蛙在家做家具时 <code>craft</code> 记开工 / 完工，出门写 <code>pausedAt</code>。</p>' +
-      (craft.courtyard ? '<p class="unit" style="margin:6px 0 0;color:var(--ink3)">注意：当前这份 <code>craft</code> 是庭院物什任务，时间请到下面「庭院物什」卡片里改。</p>' : '') +
+      '</table><p class="unit" style="margin:8px 0 0">游戏结算要看家具款式、工序和工具。' +
+      '只改时间、缺这几项会被游戏当成坏任务清空（这就是之前改了没反应的原因）。' +
+      '上次完工时刻单独记在存档里。' +
+      '青蛙在家做家具时会记开工和完工，出门时会记暂停。</p>' +
+      (craft.courtyard ? '<p class="unit" style="margin:6px 0 0;color:var(--ink3)">注意：当前这份制作任务是庭院物什任务，时间请到下面「庭院物什」卡片里改。</p>' : '') +
       '</div></details>' +
 
     yardCraftCard() +
@@ -8055,17 +8050,16 @@ function paneTime(){
             esc(d.n) + ' #' + d.id + '</option>').join('') +
         '</select>' +
         '<span class="tm-craft-thumb">' + tmThumb('it', job.result) + '</span>' +
-        '<span class="unit">先选菜再改时间；成品 Item id 会写进 job.result 和 notice.item，游戏才显示菜名</span>' +
+        '<span class="unit">先选菜再改时间；选好菜品游戏才会显示菜名</span>' +
       '</div></div>' +
       '<table class="kvf m-table"><tr><th>含义</th><th class="col-field">字段</th><th>时间</th></tr>' +
       objRow('下锅', 'job.startedAt', job, 'kitchen-job', 'minor') +
       objRow('出锅（完成）', 'job.endAt', job, 'kitchen-job', 'minor') +
       objRow('暂停于', 'job.pausedAt', job, 'kitchen-job', 'minor') +
       objRow('成品提示', 'notice.at', notice, 'kitchen-notice', 'safe') +
-      '</table><p class="unit" style="margin:8px 0 0">灶台开火时 <code>kitchen.job</code> 记下锅 / 出锅时刻，' +
-      '<code>endAt</code> 就是完成时间；出锅后留一条 <code>kitchen.notice</code>。' +
-      '客户端显示菜名读 <code>notice.item</code>（成品 Item id），之前只有提醒时间、没写 item，所以菜品空白。' +
-      '<code>kitchen.cooked</code> 是做过哪些菜的清单（布尔），不是时间。</p><details class="card cook-inline" data-tc="厨房|配方速查"><summary>配方速查 · 76 道（点开看材料）</summary><div class="fold-body">' + cookRecipeHtml('', true) + '</div></details></div></details>' +
+      '</table><p class="unit" style="margin:8px 0 0">灶台开火时会记下锅和出锅时刻；出锅后会留一条提醒。' +
+      '菜名之前空白，是因为只有提醒时间、没记下菜品。' +
+      '做过哪些菜的清单只是记录，不是时间。</p><details class="card cook-inline" data-tc="厨房|配方速查"><summary>配方速查 · 76 道（点开看材料）</summary><div class="fold-body">' + cookRecipeHtml('', true) + '</div></details></div></details>' +
 
     '<details class="card" data-tc="土地|土地 · 到账"><summary><h2>土地 · 肥力等级 / 恢复时间</h2>' +
       '<span class="fold-cnt" id="fertStars">' + fertilityStars + ' 星</span>' +
@@ -8076,11 +8070,11 @@ function paneTime(){
       objRow('下次堆肥循环起点', 'batchClock', garden, 'garden-time', 'major') +
       objRow('发酵批次完成', 'batch.endAt', batch, 'garden-batch', 'major') +
       '</table>' +
-      '<p class="unit" style="margin:8px 0 0">肥力 <code>garden.fertility</code> 是 0–4 的小数：' +
-      '[0,1)=0 星、[1,2)=1 星、[2,3)=2 星、[3,4]=3 星，星星数 = <code>floor(肥力+1e-9)</code>。' +
-      '肥力低于 1 时，到 <code>nextNaturalAt</code>（每 3 天晚上 20:00）自然补到 1；' +
-      '堆肥箱一格发酵完的时刻记在 <code>batch.endAt</code>。' +
-      '<code>ledger</code> 逐笔记录肥力到账时间和数量，花盆靠它判断何时恢复生长。</p>' +
+      '<p class="unit" style="margin:8px 0 0">肥力是 0 到 4 的小数：' +
+      '0 到 1 算 0 星，1 到 2 算 1 星，2 到 3 算 2 星，3 到 4 算 3 星。' +
+      '肥力低于 1 时，每 3 天晚上 20:00 会自然补到 1；' +
+      '堆肥箱一格发酵完的时刻也记在这里。' +
+      '到账记录会逐笔记下时间和数量，花盆靠它判断何时恢复生长。</p>' +
       fertDrainHtml() +
       '<table class="kvf m-table" style="margin-top:10px"><tr><th>#</th><th>到账时间</th><th>肥力量</th></tr>' + fertLedgerRows + '</table>' +
       '</div></details>' +
@@ -8089,10 +8083,8 @@ function paneTime(){
       '<span class="fold-cnt">' + ((S.clovers || []).length + ((S.garden || {}).plants || []).length) + ' 株</span>' +
       '</summary><div class="fold-body">' +
       '<div class="tm-legend-inline"><b>时间怎么看：</b>' +
-      '<code>grownAt</code> 是这株三叶草<b>长好的时刻</b>（到点才可采）；' +
-      '<code>last_harvest</code> 是<b>上次采摘时刻</b>，游戏按它算重生冷却，采过就进入 <code>rebirth_span</code> 倒计时；' +
-      '<code>plants[].lastAt</code> 是花盆这株<b>上次结算生长的时刻</b>，游戏从它按小时推进、同时算肥力流失。' +
-      '三者都是 Unix 秒，改完即时写回存档。</div>' +
+      '长好的时刻（到点才可采）、上次采摘时刻（游戏按它算重生冷却）、花盆上次结算生长的时刻，' +
+      '这三种时间都能在这里改，改完即时写回存档。</div>' +
       '<table class="kvf m-table"><tr><th>#</th><th>长出时间</th><th>上次采摘</th></tr>' + cloverRows + '</table>' +
       '<table class="kvf m-table" style="margin-top:10px"><tr><th>#</th><th>上次打理</th></tr>' + plantRows + '</table></div></details>' +
 
@@ -8128,9 +8120,8 @@ function paneTime(){
       roRow('事件序号', 'eventSeq', S.eventSeq) +
       roRow('邮件序号', 'mailSeq', S.mailSeq) +
       '</table>' +
-      '<p class="unit" style="margin:8px 0 0">序号类（<code>eventSeq</code>/<code>mailSeq</code>）虽不是秒级时间，' +
-      '但用于消息排序，一并锁定。原始协议里的 <code>data.create_time</code> / ' +
-      '<code>data.wishs[].make_time</code> 是抓包镜像，权威值已映射到上面的单机版字段。</p></div></details>' +
+      '<p class="unit" style="margin:8px 0 0">事件序号和邮件序号虽然不是时间，但用于消息排序，也一并锁定。' +
+      '抓包数据里的原始时间只是镜像，真正生效的是上面的时间。</p></div></details>' +
     '</div>';
 }
 
@@ -8232,7 +8223,7 @@ function paneCards(){
 
   return '<div class="wrap">' +
     '<div class="page-h"><h1>节日趣闻</h1><span class="sub">' + cards.length + ' 张收到的贺卡</span></div>' +
-    '<p class="page-desc">v14 新增：寄出中秋/春节贺卡后，别的青蛙可能回信。这里对应存档顶层 <code>receivedCards</code>，' +
+    '<p class="page-desc">寄出中秋 / 春节贺卡后，别的青蛙可能回信。这里管的是收到的贺卡，' +
       '每张卡有底图、祝福语、三张贴纸、蛙名和回礼道具。<b>可直接改</b>；改完导出即可在游戏「故事 → 节日趣闻 → 收到的贺卡」里看到。' +
       '春节卡的底图编号在游戏里会自动 +100，这里填 1–5 即可。</p>' +
 
@@ -8254,8 +8245,8 @@ function paneCards(){
     '<div class="card"><div class="card-h"><h2>说明</h2></div>' +
       '<div style="padding:10px 14px;line-height:1.8" class="unit">' +
       '· 卡片顺序即游戏里显示顺序，第 1 张在最前面。<br>' +
-      '· 回礼道具填物品 id（如 4001 月饼 / 3004 三叶草），留 0 表示不回礼。<br>' +
-      '· 这里和旧版补丁 APK 的 <code>greetCard.receivedList</code> 互不冲突：v14 只读这里的 <code>receivedCards</code>。<br>' +
+      '· 回礼道具选物品（如月饼 / 三叶草），留 0 表示不回礼。<br>' +
+      '· 这里和旧版补丁里的贺卡互不冲突，v14 游戏只读这里。<br>' +
       '· 最多 40 张，超过部分游戏里会被丢掉最旧的。' +
       '</div></div>' +
     '</div>';
@@ -8292,7 +8283,7 @@ function acOpenPeriod(id, nowSec){
   if (id === 'museum' || id === 'outing' || id === 'autumnOuting') {
     var kind = id === 'museum' ? 'museum' : id === 'outing' ? 'spring' : 'autumn';
     p = mdOpenPeriod(kind, nowSec);
-    if (p) toast('已开 ' + (id==='museum'?'博物馆':id==='outing'?'春游':'秋游') + '：' + p.label + '（key ' + p.key + '）');
+    if (p) toast('已开 ' + (id==='museum'?'博物馆':id==='outing'?'春游':'秋游') + '：' + p.label + '（期号 ' + p.key + '）');
     return;
   }
   if (id === 'capsule') {
@@ -8324,7 +8315,7 @@ function acOpenPeriod(id, nowSec){
     dirty.add('greetCard');
   }
   var a = ACT_YEAR.filter(function(x){ return x.id === id; })[0];
-  toast('已开 ' + (a ? a.n : id) + '（key ' + esc(String((S[a.field]||{}).key || '')) + '）：改好货币导出即生效');
+  toast('已开 ' + (a ? a.n : id) + '（期号 ' + esc(String((S[a.field]||{}).key || '')) + '）：改好货币导出即生效');
   updateMeter(); render();
 }
 
@@ -8532,14 +8523,14 @@ function paneMuseum(){
     '<div class="card"><div class="card-h"><h2>活动货币</h2>' +
       '<span class="hint">直接改，导出即生效</span></div>' +
       '<div class="mlist">' + actRows.join('') + '</div>' +
-      '<p class="page-desc" style="margin:12px 14px 0">期号（key）格式：扭蛋 / 大冒险 <code>年-月</code>，' +
-      '贺卡 / 蛋糕 <code>年</code>，料理 <code>年月</code>（如 202612）。' +
+      '<p class="page-desc" style="margin:12px 14px 0">期号格式：扭蛋 / 大冒险填「年-月」，' +
+      '贺卡 / 蛋糕填「年」，料理填「年月」（如 202612）。' +
       '没开的活动改了货币也会写进存档，进游戏到对应月份即可。</p></div>';
 
   /* 本期进度：终点可选（含待选态），各数值字段直接写回 museumDay */
   const body = m
     ? '<div class="card"><div class="card-h"><h2>本期活动</h2>' +
-      '<span class="hint">key ' + esc(String(m.key || '')) + ' · 直接改，导出即生效</span></div>' +
+      '<span class="hint">期号 ' + esc(String(m.key || '')) + ' · 直接改，导出即生效</span></div>' +
       '<div class="tblscroll"><table class="kv">' +
       '<tr><th>本期终点 <span class="unit raw-detail" style="font-weight:400">(museum)</span></th><td>' +
         '<select class="md-route">' + outingOpts(m.museum) + '</select></td></tr>' +
@@ -8563,8 +8554,8 @@ function paneMuseum(){
       '</div></div>'
     : '<div class="card"><div class="card-h"><h2>本期活动</h2>' +
       '<span class="hint">不在活动期</span></div>' +
-      '<p class="page-desc">存档里没有 <code>museumDay</code> 是正常的（三个月才开一期，且只在活动窗口内）。' +
-      '可点下面按钮造一期 v14 标准结构，字段和游戏完全一致。</p>' +
+      '<p class="page-desc">现在不在活动期，没有本期进度是正常的（三个月才开一期，且只在活动窗口内）。' +
+      '点下面按钮就能开一期。</p>' +
       '<div style="padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn sm primary" data-act="md-now">开启当期活动</button>' +
         '<button class="btn sm" data-act="md-newmuseum">开一期博物馆（待选）</button>' +
@@ -8605,8 +8596,8 @@ function paneMuseum(){
     cellHtml('col', c.id, c.n, c.p || ('#' + c.id), have.has(Number(c.id)), null, 'col')).join('');
 
   return '<div class="wrap">' + head + overview +
-    '<p class="page-desc">v14 的<b>大冒险</b>含博物馆日（5/7/11 月五馆自选）、春游（3 月三位旅友）、秋游（8 月三位旅友）。' +
-      '本期进度在 <code>museumDay</code>，累计盖章在 <code>museumStamps</code>，都能直接改，导出即生效。</p>' +
+    '<p class="page-desc">游戏里的<b>大冒险</b>含博物馆日（5/7/11 月五馆自选）、春游（3 月三位旅友）、秋游（8 月三位旅友）。' +
+      '本期进度和累计盖章都能直接改，导出即生效。</p>' +
     body + stampCard +
     '<div class="card"><div class="card-h"><h2>五座馆 · 藏品</h2>' +
       '<span class="hint" id="museumCnt">' + (have.size && [...have].filter(x => x >= 34 && x <= 53).length || 0) + ' / 20 件</span>' +
@@ -8829,19 +8820,19 @@ function paneMail(){
   const list = S.mails || [];
   const claimed = S.claimedMailIds || [];
   return '<div class="wrap">' +
-    '<div class="page-h"><h1>邮箱 / 通知</h1><span class="sub">' + list.length + ' 封 · 游标 ' +
+    '<div class="page-h"><h1>邮箱 / 通知</h1><span class="sub">' + list.length + ' 封 · 发信序号 ' +
       (Number(S.mailSeq) || 0) + ' · ' + claimed.length + ' 条已领记录</span></div>' +
-    '<p class="page-desc">这里编辑的是<b>存档里的信箱</b>（<code>mails</code>），导入游戏后就能在邮箱里看到。' +
+    '<p class="page-desc">这里编辑的是<b>存档里的信箱</b>，导入游戏后就能在邮箱里看到。' +
       '官方通知、节日礼物、新手礼、活动邀请和公告都做成了模板，点一下就加进来，标题正文奖励都能改。' +
       '<br>注意：庭院右侧的「公告栏」文字是写死在游戏 APK 里的，存档改不到它；' +
-      '下面的<b>官方公告</b>模板会把同样内容做成 type=15 的公告邮件，在邮箱里查看和修改。</p>' +
+      '下面的<b>官方公告</b>模板会把同样内容做成公告邮件，在邮箱里查看和修改。</p>' +
 
     '<div class="card">' +
       '<div class="card-h"><h2>信箱（' + list.length + ' 封）</h2>' +
         '<button class="btn sm primary" id="mailNew">＋ 新空白邮件</button>' +
         '<button class="btn sm" id="mailReseq">修复发信游标</button></div>' +
-      '<div class="unit" style="margin-bottom:8px">领过的信会从信箱移走并记进 <code>claimedMailIds</code>；' +
-        '新加的信<b>不要</b>把 id 写进那里，否则游戏里看不到。' +
+      '<div class="unit" style="margin-bottom:8px">领过的信会从信箱移走；' +
+        '新加的信<b>不要</b>标成已领，否则游戏里看不到。' +
         '<label class="chk" style="margin-left:10px"><input type="checkbox" id="mailShowClaimed">显示已领 id</label></div>' +
       '<div id="mailClaimedBox" style="display:none"><p class="unit">' + esc(claimed.join('、') || '（空）') + '</p></div>' +
       mailExistingHtml() +
@@ -11416,7 +11407,7 @@ function doAction(name, btn){
     const p = mdOpenPeriod(kind, now);
     if (!p) return;
     toast(p.open
-      ? ('已开当期 ' + p.label + ' 起（key ' + p.key + '）：进游戏冒险记录页选一个终点；邀请函已放进邮箱')
+      ? ('已开当期 ' + p.label + ' 起（期号 ' + p.key + '）：进游戏冒险记录页选一个终点；邀请函已放进邮箱')
       : ('已预置 ' + p.label + ' 起的 ' + p.key + ' 期；还没到窗口，游戏到日子才会开'), p.open ? 'ok' : 'warn');
     return;
   }
