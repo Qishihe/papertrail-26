@@ -1658,6 +1658,15 @@ table.m-table td:has(.tm-thumb.pc-photo) .tm-thumb.pc-photo{
   .tb-thumb .tb-preview{width:100%!important;height:auto!important;aspect-ratio:1;flex:0 0 auto!important}
 }
 
+/* v4.05 大列表性能兜底 */
+/* v4.05 大列表性能兜底：离屏条目跳过绘制 */
+.irow,.album-g .pcard,.grid .cell,.mlist .mrow{content-visibility:auto}
+.irow{contain-intrinsic-size:auto 44px}
+.album-g .pcard{contain-intrinsic-size:auto 150px}
+.grid .cell{contain-intrinsic-size:auto 96px}
+.mlist .mrow{contain-intrinsic-size:auto 72px}
+.morebar{text-align:center;padding:10px 0 4px}
+
 </style>
 <style>
 /* ===== v3.62 不倒翁贴片行（只在手机上生效） =====
@@ -1954,7 +1963,7 @@ header>.brand{flex:none;white-space:nowrap}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.04</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.05</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3776,6 +3785,7 @@ function render(keepScroll){
                 time: paneTime, museum: paneMuseum, custom: paneCustom, lottery: paneLottery,
                 repair: paneRepair })[PAGE];
   pane.innerHTML = (fn || paneMoney)();
+  lazyDecodeImages();
   decorateTables();
   if (PAGE === 'tumbler') { try { hydrateTumblerPreviews(); } catch (e) {} }
   if (window.mountPageBar) { try { window.mountPageBar(); } catch (e) {} }
@@ -5190,6 +5200,15 @@ function paneAddItems(){
 }
 /* v4.03 多选状态只放内存，不进存档；下标一律用 S.house / S.pictures 的原始位置 */
 const BULK_SEL = { house: new Set(), pics: new Set() };
+/* v4.05 大列表首屏条数；搜索仓库时忽略上限，避免搜不到被折叠的条目 */
+const LIST_LIMIT = { house: 120, pics: 120 };
+function lazyDecodeImages(){
+  if (!pane) return;
+  pane.querySelectorAll('img').forEach(function(img){
+    if (img.loading !== 'lazy') img.loading = 'lazy';
+    if (img.decoding !== 'async') img.decoding = 'async';
+  });
+}
 function selCount(kind){ return BULK_SEL[kind] ? BULK_SEL[kind].size : 0; }
 function selbarHtml(kind, label){
   return '<div class="selbulk" data-selbar="' + kind + '">' +
@@ -5205,16 +5224,21 @@ function syncSelBar(kind){
 function warehouseInnerHtml(){
   const h = S.house || [];
   const groups = {};
-  /* 国家胶囊筛选：全部 / 中国 / 日本。日本 id 来自 JP_ITEM_IDS。
-     注意保留原始索引 i——删/改数量的 data-i 指向 S.house 的真实位置，不能用过滤后的下标。 */
-  /* v3.76 仓库日本分类统一：日本道具按自身 l 字段归入，和中国道具同一套类别；
-     不再单列「日本」组，也不再有「日本」分类胶囊。保留原始索引 i 供删/改数量用。 */
-  h.forEach((row, i) => {
+  /* v4.05 首屏只挂前 120 条；保留原始索引 i 供删/改数量用 */
+  let matched = 0, shown = 0;
+  const rowHit = row => {
     const isJp = JP_ITEM_IDS.has(row.item_id);
-    if (HOUSE_REGION !== '全部' && (HOUSE_REGION === '日本') !== isJp) return;
+    if (HOUSE_REGION !== '全部' && (HOUSE_REGION === '日本') !== isJp) return false;
+    const it = ITEM_MAP.get(row.item_id);
+    return HOUSE_CAT === '全部' || HOUSE_CAT === (it ? it.l : '未知');
+  };
+  h.forEach(row => { if (rowHit(row)) matched++; });
+  h.forEach((row, i) => {
+    if (!rowHit(row)) return;
+    if (!ITEM_Q && shown >= LIST_LIMIT.house) return;   // 搜索时全量显示
+    shown++;
     const it = ITEM_MAP.get(row.item_id);
     const lb = it ? it.l : '未知';
-    if (HOUSE_CAT !== '全部' && HOUSE_CAT !== lb) return;
     (groups[lb] = groups[lb] || []).push({ i, row, it });
   });
   const order = DATA.itemOrder.filter(c => groups[c]);
@@ -5240,6 +5264,9 @@ function warehouseInnerHtml(){
       '<div class="irows">' + rows + '</div></div>';
   }).join('');
 
+  const moreHouse = (!ITEM_Q && shown < matched)
+    ? '<div class="morebar"><button class="btn sm" data-listmore="house">再显示 ' +
+      Math.min(120, matched - shown) + ' 种（还有 ' + (matched - shown) + ' 种）</button></div>' : '';
   const regionTabs = ['全部', '中国', '日本'].map(r =>
     '<button class="tab' + (HOUSE_REGION === r ? ' on' : '') + '" data-house-region="' + r + '">' + r + '</button>'
   ).join('');
@@ -5254,7 +5281,7 @@ function warehouseInnerHtml(){
       '<div class="tabs house-tabs" id="houseCatTabs">' + houseCatsHtml() + '</div>' +
     '</div>' +
     selbarHtml('house', '种道具') +
-    '<div class="tblscroll house-list">' + (groupsHtml || '<p class="unit">仓库是空的</p>') + '</div>';
+    '<div class="tblscroll house-list">' + (groupsHtml || '<p class="unit">仓库是空的</p>') + '</div>' + moreHouse;
 }
 /* 只重画仓库卡片，页面滚动位置原封不动；不在仓库页时无需做任何事 */
 function refreshWarehouse(){
@@ -5263,6 +5290,7 @@ function refreshWarehouse(){
   const old = card.querySelector('.tblscroll'), top = old ? old.scrollTop : 0;
   card.innerHTML = warehouseInnerHtml();
   const now = card.querySelector('.tblscroll'); if (now) now.scrollTop = top;
+  lazyDecodeImages();
   if (ITEM_Q) filterItemRows(ITEM_Q);
 }
 
@@ -6829,8 +6857,13 @@ function albumGroupHtml(){
   else if (ALBUM_SORT === 'id_desc') order.sort((a, b) => -byId(a, b));
   else if (ALBUM_SORT === 'id_asc') order.sort((a, b) => byId(a, b));
   if (!order.length) return '<p class="unit">还没有照片。从上面的构图格子里点一个加进来。</p>';
+  const total = order.length;
+  const visible = order.slice(0, LIST_LIMIT.pics);
+  const morePics = total > visible.length
+    ? '<div class="morebar"><button class="btn sm" data-listmore="pics">再显示 ' +
+      Math.min(120, total - visible.length) + ' 张（还有 ' + (total - visible.length) + ' 张）</button></div>' : '';
   const groups = [];
-  order.forEach(({ p, i }) => {
+  visible.forEach(({ p, i }) => {
     const w = p.world || 'china';
     const d = new Date((Number(p.time) || 0) * 1000);
     const ym = (p.time && !isNaN(d.getTime()))
@@ -6851,7 +6884,7 @@ function albumGroupHtml(){
         picThumb(p.pic_id) +
         '<span class="pc-id">#' + (p.id ?? i) + '</span>' +
         '<span class="pc-nm">' + esc(pcLabel(pc)) + '</span></button>';
-    }).join('') + '</div></section>').join('');
+    }).join('') + '</div></section>').join('') + morePics;
 }
 function albumHeadHtml(){
   const pics = S.pictures || [], wmap = DATA.worlds || {}, cnts = {};
@@ -6909,6 +6942,7 @@ function refreshPhotoList(){
   if (!card) { render(); return; }
   const head = card.querySelector('.card-h'); if (head) head.innerHTML = albumHeadHtml();
   const box = $('#picGallery'); if (box) box.innerHTML = albumGroupHtml();
+  lazyDecodeImages();
 }
 function refreshAlbumPool(){
   const box = $('#albumPool'); if (box) box.innerHTML = albumPoolHtml();
@@ -12485,6 +12519,15 @@ function bindFurniture(){
   if (co) co.onclick = () => document.querySelectorAll('.fgroup').forEach(g => g.classList.add('closed'));
 }
 document.addEventListener('click', e => {
+  /* v4.05 大列表分批追加 */
+  const lm = e.target.closest('[data-listmore]');
+  if (lm) {
+    const k = lm.dataset.listmore;
+    if (!LIST_LIMIT[k]) return;
+    LIST_LIMIT[k] += 120;
+    if (k === 'house') refreshWarehouse(); else refreshPhotoList();
+    return;
+  }
   /* v4.03 仓库 / 相册多选 */
   const sh = e.target.closest('[data-selhouse]');
   if (sh) {
