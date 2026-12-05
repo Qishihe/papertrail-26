@@ -1746,7 +1746,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.89</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.90</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -5165,6 +5165,18 @@ function shapesIndexOf(id){
   for (let i = 0; i < shapes.length; i++) if (shapes[i].ids.indexOf(Number(id)) >= 0) return i;
   return -1;
 }
+/* v3.90 选底座去重：按外形组 g（bdw_N）只留一个代表，46 个编号压成 22 款。
+   preferId：更换底座时把当前编号作为该组代表，保持 cur 高亮不丢。 */
+function tumblerBaseOptions(preferId){
+  const T = (DATA.tumbler || {}), all = T.list || [];
+  const byG = {};
+  all.forEach(x => { const g = (x.g != null ? x.g : String(shapesIndexOf(x.id))); if (!byG[g]) byG[g] = x; });
+  if (preferId != null){
+    const pref = all.find(x => x.id === Number(preferId));
+    if (pref){ const g = (pref.g != null ? pref.g : String(shapesIndexOf(pref.id))); if (byG[g]) byG[g] = pref; }
+  }
+  return Object.keys(byG).map(g => byG[g]);
+}
 function randomTumbler(owned){
   const D = (DATA.tumbler || {}).design || {};
   const shapes = D.shapes || [], faces = D.faces || [], adorns = D.adorns || [];
@@ -5325,8 +5337,8 @@ pane.addEventListener('click', e => {
   if (e.target.id === 'tbAdd') {
     openPicker({
       title: '选底座 · 加一个不倒翁',
-      groups: [{ t: '不倒翁底座（' + ((DATA.tumbler || {}).list || []).length + ' 款）',
-        l: ((DATA.tumbler || {}).list || []).map(x => ({ id: x.id, n: x.n, sub: x.d, ico: 'bdw' })) }],
+      groups: [{ t: '不倒翁底座（' + tumblerBaseOptions().length + ' 款）',
+        l: tumblerBaseOptions().map(x => ({ id: x.id, n: x.n, sub: x.d, ico: 'bdw' })) }],  /* v3.90 去重 */
       onOk: sel => {
         if (!sel.length) return;
         list.push({ id: sel[0], layers: [] });
@@ -5369,8 +5381,8 @@ pane.addEventListener('click', e => {
     const i = +bs.dataset.tbbase, e0 = list[i]; if (!e0) return;
     openPicker({
       title: '选底座 · 第 ' + (i + 1) + ' 个',
-      groups: [{ t: '不倒翁底座', l: ((DATA.tumbler || {}).list || []).map(x =>
-        ({ id: x.id, n: x.n, sub: x.d, ico: 'bdw' })) }],
+      groups: [{ t: '不倒翁底座', l: tumblerBaseOptions(e0.id).map(x =>
+        ({ id: x.id, n: x.n, sub: x.d, ico: 'bdw' })) }],  /* v3.90 去重 */
       cur: e0.id,
       onOk: sel => { if (sel.length) e0.id = sel[0]; dirty.add('furniture'); updateMeter(); render(); }
     });
