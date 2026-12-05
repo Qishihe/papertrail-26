@@ -1785,10 +1785,12 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.96</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.97</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
+    <button class="btn" id="btnUndo" disabled title="撤销上一步改动（Ctrl+Z）">撤销</button>
+    <button class="btn" id="btnRedo" disabled title="重做（Ctrl+Y / Ctrl+Shift+Z）">重做</button>
     <button class="btn" id="btnRevert" disabled>还原</button>
     <button class="btn" id="btnOpen">打开存档</button>
     <button class="btn" id="btnMerge" disabled title="把另一份存档的收集/记录与仓库道具并进当前存档；同一 id 取更完整的版本，唯一道具数量锁1">合并存档</button>
@@ -1918,6 +1920,80 @@ let TASK_TAB = 'main';   // 任务页：main=伴蛙前行，plan=清单/计划
 /* v3.94 全站文案用户化 */
 let SHOW_RAW = false;    // 人话优先：技术细节（字段名 / 编号 / Unix 秒）默认收起
 const dirty = new Set();  // 改过的字段名（给人看的）
+
+/* ==================== 撤销 / 重做（v3.97） ====================
+   所有改动最终都经过 updateMeter()，在那里防抖合并做快照；
+   Ctrl+Z / Ctrl+Y 或顶栏「撤销/重做」按钮回退。快照只存本页内存，不写草稿。 */
+const UNDO_MAX = 40;
+let UNDO_STACK = [];      // 旧状态快照（JSON 字符串），末位是最早的
+let REDO_STACK = [];
+let _baseSnap = null;     // 载入/恢复时的基线，用于重算「已修改 N 类」
+let _lastSnap = null;     // 最近一次已固化的快照
+let _snapTimer = null;
+
+function historyReset(){
+  UNDO_STACK = []; REDO_STACK = [];
+  _baseSnap = S ? JSON.stringify(S) : null;
+  _lastSnap = _baseSnap;
+  if (_snapTimer) { clearTimeout(_snapTimer); _snapTimer = null; }
+  updateUndoUI();
+}
+/* 改动出口统一走这里：连续操作在 500ms 内合并成一步，避免快速连点产生大量快照 */
+function historyCheckpoint(){
+  if (!S) return;
+  if (_snapTimer) return;
+  _snapTimer = setTimeout(function(){ _snapTimer = null; historyFlush(); }, 500);
+}
+function historyFlush(){
+  if (_snapTimer) { clearTimeout(_snapTimer); _snapTimer = null; }
+  if (!S) return;
+  const cur = JSON.stringify(S);
+  if (cur === _lastSnap) return;
+  UNDO_STACK.push(_lastSnap);
+  if (UNDO_STACK.length > UNDO_MAX) UNDO_STACK.shift();
+  REDO_STACK = [];
+  _lastSnap = cur;
+  updateUndoUI();
+}
+/* 撤销/重做后，按当前状态与基线的差异重算「已修改 N 类」 */
+function _recomputeDirty(){
+  dirty.clear();
+  if (!_baseSnap || !S) return;
+  let base;
+  try { base = JSON.parse(_baseSnap); } catch (e) { return; }
+  const keys = new Set(Object.keys(base).concat(Object.keys(S)));
+  keys.forEach(function(k){ if (JSON.stringify(base[k]) !== JSON.stringify(S[k])) dirty.add(k); });
+}
+function _applySnap(snap){
+  const obj = JSON.parse(snap);
+  for (const k of Object.keys(S)) delete S[k];
+  Object.assign(S, obj);
+  _recomputeDirty();
+  updateMeter();
+  render(true);
+  updateUndoUI();   // 撤销/重做后立即刷新按钮可用态
+}
+function undo(){
+  historyFlush();
+  if (!UNDO_STACK.length) { toast('没有可撤销的改动了'); return; }
+  REDO_STACK.push(_lastSnap);
+  _lastSnap = UNDO_STACK.pop();
+  _applySnap(_lastSnap);
+  toast('已撤销上一步');
+}
+function redo(){
+  if (!REDO_STACK.length) { toast('没有可重做的改动了'); return; }
+  UNDO_STACK.push(_lastSnap);
+  _lastSnap = REDO_STACK.pop();
+  _applySnap(_lastSnap);
+  toast('已重做');
+}
+function updateUndoUI(){
+  const u = document.getElementById('btnUndo');
+  const r = document.getElementById('btnRedo');
+  if (u) u.disabled = !UNDO_STACK.length;
+  if (r) r.disabled = !REDO_STACK.length;
+}
 
 /* ==================== 本地草稿（localStorage，仅存本机） ====================
    改动即时存一份，切页/刷新/重开网址都能恢复；导出成功后自动清除。 */
@@ -2898,6 +2974,7 @@ function openText(text, name, size){
   SRC_FMT = r.kind || 'plain';        // 来源格式系：plain(官服/v14) | v4(离线版4.0)
   V4_RAW = r.v4raw || null;           // 4.0 原始明文快照，导出 4.0 时保真
   dirty.clear();
+  historyReset();   // v3.97：载入新档，重置撤销栈并设基线
   clearDraft();   // 载入新存档：丢弃上一份的草稿，避免串档
   ITEM_Q = ''; ADD_CAT = '全部'; ADD_REGION = '中国'; HOUSE_REGION = '全部'; HOUSE_CAT = '全部';
   $('#btnSave').disabled = false;
@@ -3335,6 +3412,7 @@ function updateMeter(){
   const n = dirty.size;
   $('#meter').textContent = n ? ('已修改 ' + n + ' 类字段') : '';
   scheduleDraft();
+  historyCheckpoint();
 }
 
 function renderEmpty(){
@@ -12575,6 +12653,26 @@ document.addEventListener('keydown', e => {
     if (S) $('#btnSave').click();
   }
 });
+/* v3.97 撤销/重做：输入框内保持浏览器默认（退输入），非输入区才走编辑器回退 */
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const t = e.target;
+  const inField = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) {
+    if (inField) return;
+    e.preventDefault(); undo();
+  } else if (k === 'y' || (k === 'z' && e.shiftKey)) {
+    if (inField) return;
+    e.preventDefault(); redo();
+  }
+});
+(function(){
+  const bu = document.getElementById('btnUndo');
+  const br = document.getElementById('btnRedo');
+  if (bu) bu.onclick = undo;
+  if (br) br.onclick = redo;
+})();
 
 /* 启动：有草稿就自动恢复，否则空界面 */
 if (!restoreDraft()) renderEmpty();
@@ -12587,6 +12685,7 @@ else {
     '<b title="' + esc(FNAME) + '">' + esc(FNAME) + '</b>' +
     '<span>·</span><span>本地草稿</span>' +
     '<span class="tag' + (ENCRYPTED ? '' : ' warn') + '">' + (ENCRYPTED ? '加密档' : '明文档') + '</span>';
+  historyReset();   // v3.97：草稿状态作为撤销基线
   render(true);
   const ago = d && d.ts ? Math.round((Date.now() - d.ts) / 60000) : 0;
   setStatus('已恢复本地草稿（' + (ago < 1 ? '刚刚' : ago + ' 分钟前') + '修改）', 'warn');
