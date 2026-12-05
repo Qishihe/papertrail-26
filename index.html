@@ -1450,6 +1450,50 @@ details.card>.fold-body>table.kvf.m-table td.tm-double .tm-cell+.tm-cell{margin-
   .ac-cal{grid-template-columns:repeat(4,1fr);gap:6px;padding:10px}
   .ac-btns{flex-direction:row}
 }
+/* v3.91 周末小插曲弹窗样式（照游戏截图） */
+.lt-pop{max-width:560px;margin:0 auto;background:#fbeec2;border:1px solid #d9c37a;
+  border-radius:var(--r-lg);padding:12px;box-shadow:0 6px 20px rgba(28,38,32,.10)}
+.lt-pop-h{display:flex;align-items:center;justify-content:center;position:relative;
+  padding:4px 0 10px;font-size:17px;font-weight:650;color:#7a5b16}
+.lt-pop-x{position:absolute;right:0;top:-2px;width:26px;height:26px;line-height:24px;text-align:center;
+  border:1px solid #d9c37a;border-radius:var(--r-md);background:#fff;color:#7a5b16;font-size:16px}
+.lt-bubble{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:10px;
+  border:1px solid var(--line2);border-radius:var(--r-md);background:var(--panel)}
+.lt-frog{flex:0 0 46px;width:46px;height:46px;position:relative;border-radius:50%;
+  background:var(--greenB);border:1px solid var(--green);overflow:hidden}
+.lt-frog::before,.lt-frog::after{content:'';position:absolute;top:6px;width:15px;height:15px;
+  border-radius:50%;background:var(--panel);border:1px solid var(--ink3)}
+.lt-frog::before{left:6px}.lt-frog::after{right:6px}
+.lt-frog i{position:absolute;top:11px;width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.lt-frog i.l{left:10px}.lt-frog i.r{right:10px}
+.lt-frog u{position:absolute;left:50%;bottom:8px;width:18px;height:7px;transform:translateX(-50%);
+  border-bottom:2px solid var(--ink);border-radius:0 0 10px 10px}
+.lt-bubble .txt{flex:1;min-width:0;font-size:12.5px;line-height:1.6;color:var(--ink2)}
+.lt-frame{padding:12px;border:1px solid #d9c37a;border-radius:var(--r-md);background:#fffdf3}
+.lt-frame-h{font-size:13px;font-weight:650;color:var(--ink);margin-bottom:2px}
+.lt-frame-sub{font-size:11.5px;color:var(--ink3);margin-bottom:10px}
+.lt-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0}
+.lt-cell{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;
+  min-width:0;padding:5px;border:1px solid var(--line2);border-radius:var(--r-md);
+  background:var(--line2);cursor:pointer;color:var(--ink);font:inherit;overflow:hidden}
+.lt-cell .ico{width:100%;height:100%;max-width:60px;max-height:60px;object-fit:contain}
+.lt-cell .lt-n{position:absolute;left:0;right:0;bottom:2px;font-size:9.5px;line-height:1.2;
+  text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  padding:0 2px;background:rgba(255,255,255,.72);color:var(--ink2)}
+.lt-cell .lt-id{display:none}
+.lt-cell.on{border-color:#fff;background:#fff;box-shadow:0 0 0 1px var(--greenB) inset}
+.lt-cell.on .lt-n{color:var(--green);background:transparent}
+.lt-cell.on::after{content:'';position:absolute;right:0;bottom:0;width:0;height:0;
+  border-style:solid;border-width:0 0 18px 18px;border-color:transparent transparent var(--blue) transparent}
+.lt-pop-foot{display:flex;justify-content:center;padding:14px 0 2px}
+.lt-pop-foot .btn{min-width:200px;border-radius:999px;font-size:14px;font-weight:650;padding:9px 20px;background:#fff;color:#7a5b16;border:1px solid #d9c37a}
+@media (max-width:699px){
+  .lt-pop{padding:10px}
+  .lt-grid{gap:5px}
+  .lt-cell .ico{max-width:52px;max-height:52px}
+  .lt-cell .lt-n{font-size:9px}
+}
+
 .mlist{display:flex;flex-direction:column;gap:8px}
 .mrow{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;
   border:1px solid var(--line2);border-radius:var(--r-md);background:var(--panel)}
@@ -1746,7 +1790,7 @@ button:focus-visible,summary:focus-visible{outline:none;box-shadow:var(--ring)}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.90</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v3.91</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -8402,6 +8446,16 @@ function paneLottery(){
       ltIco(id) + '<span class="lt-n">' + esc(ltName(id)) + '</span>' +
       '<span class="lt-id">' + (on ? '★ ' : '') + '#' + id + '</span></button>';
   }).join('') + '</div>';
+  /* v3.91 游戏弹窗外观：气泡 + 白框 + 5×3 格 + 完成帮忙 */
+  const frog = '<span class="lt-frog"><i class="l"></i><i class="r"></i><u></u></span>';
+  const bubbles = ({1:'愁眉苦脸的困困，还在纠结送什么送出去比较合适',
+    2:'胖胖盯着篮子发愁，不知道该挑哪几样', 3:'跳跳急着出门，想请你帮它选几件礼物',
+    4:'嘟嘟晃着脑袋，等你帮它拿个主意'})[cur.host] || '小伙伴还在纠结送什么比较合适';
+  const pop = '<div class="lt-pop"><div class="lt-pop-h">周末的小插曲<span class="lt-pop-x">×</span></div>' +
+    '<div class="lt-bubble">' + frog + '<span class="txt">' + esc(bubbles) + '</span></div>' +
+    '<div class="lt-frame"><div class="lt-frame-h">选出 5 款物品，帮 ' + esc(hostName) + ' 解决这个困扰</div>' +
+    '<div class="lt-frame-sub">再次点击可取消选中 · 蓝色角标 = 本期答案</div>' + grid + '</div>' +
+    '<div class="lt-pop-foot"><button class="btn primary" data-act="lt-apply">完成帮忙</button></div></div>';
   const ansRows = '<div class="card"><h3>本期答案（直接改编号）</h3>' +
     '<div style="padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px">' +
     ans.map(function(id, i){
@@ -8409,7 +8463,6 @@ function paneLottery(){
         '<input class="lt-ans" data-i="' + i + '" value="' + id + '"></label>';
     }).join('') + '</div>' +
     '<div class="lt-btns">' +
-      '<button class="btn primary" data-act="lt-apply">答案 → 已选（一键满分）</button>' +
       '<button class="btn" data-act="lt-clear">清除已选（回游戏自己选）</button>' +
       '<button class="btn" data-act="lt-gen">重新出一期</button>' +
     '</div></div>';
@@ -8423,8 +8476,7 @@ function paneLottery(){
       return '<span>第 ' + (i + 1) + ' 份：命中 <b>' + (r.hits !== undefined ? r.hits : '?') +
         '</b> / 5 · 奖励 ' + ((r.reward || []).length) + ' 格</span>';
     }).join('') + '</div></div>' : '';
-  return '<div class="wrap">' + head + kv +
-    '<div class="card"><h3>15 个候选（★ = 答案，点格子切换）</h3>' + grid + '</div>' +
+  return '<div class="wrap">' + head + kv + pop +
     ansRows + tips + pendHtml + '</div>';
 }
 
