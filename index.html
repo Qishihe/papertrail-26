@@ -2023,6 +2023,14 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 }
 /* v4.15 头像 DIY 离线包 */
 .neka-stage iframe{background:transparent}
+/* v4.16 头像 DIY：画布下方的保存条 */
+.neka-actions{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.neka-actions .hint{margin-left:0;margin-right:auto}
+/* 窄屏：说明文字会让按钮掉到第二行被状态条压住，只留按钮（信息在页首说明里已写过） */
+@media (max-width:720px){
+  .neka-actions{justify-content:flex-end}
+  .neka-actions .hint{display:none}
+}
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
 (function(){try{
@@ -2037,7 +2045,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.15</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.16</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -10260,20 +10268,82 @@ function sxItemHtml(it){
     (acts ? '<div class="sx-acts">' + acts + '</div>' : '') +
   '</div>';
 }
+/* v4.16 头像 DIY：画完直接在本机导出 4 倍高清 PNG，不跳原站、不需要登录。
+   neka 的 composer 用 Konva 渲染，stage.toDataURL({pixelRatio}) 会按倍率重绘，
+   所以导出的不是放大的糊图，而是按原始素材分辨率重新合成的清晰图。 */
 function paneAvatarDiy(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>头像 DIY</h1><span class="sub">捏咔 · 旅行青蛙头像</span></div>' +
-    '<p class="page-desc">旅行青蛙头像 DIY <b>已离线内置</b>，不用联网就能搭配部件、颜色，' +
-      '做出自己的青蛙头像，做出后右键或长按画布上的图片保存。头像不会写进存档，' +
-      '也不会上传你的存档数据；登录、同步、购买 DLC 等原站功能在离线版里不可用，' +
-      '需要这些功能时点「原站打开」。</p>' +
+    '<p class="page-desc">旅行青蛙头像 DIY <b>已离线内置</b>，不用联网、不用登录就能搭配部件和颜色。' +
+      '捏好以后点<b>「保存图片」</b>，直接在本机存一张 1800×1800 的透明 PNG（4 倍高清）。' +
+      '头像不会写进存档，也不会上传任何数据；登录、同步、购买 DLC 这些原站功能在离线版里不可用。</p>' +
     '<div class="card">' +
       '<div class="card-h"><h2>头像制作台</h2>' +
         '<span class="hint">离线内置 · 原作 neka.cc</span>' +
-        '<a class="btn sm" href="https://www.neka.cc/composer/12842" target="_blank" rel="noopener noreferrer" style="margin-left:auto">原站打开 ↗</a></div>' +
+        '<button class="btn sm primary" data-act="save-avatar" style="margin-left:auto">保存图片</button></div>' +
       '<div class="neka-stage"><iframe src="neka/index.html" title="捏咔 · 旅行青蛙头像 DIY（离线）" referrerpolicy="no-referrer"></iframe></div>' +
+      '<div class="neka-actions">' +
+        '<span class="hint">捏好后点右边保存，直接存一张 1800×1800 透明 PNG，不联网、不用登录</span>' +
+        '<button class="btn sm primary" data-act="save-avatar">保存图片</button>' +
+      '</div>' +
     '</div>' +
   '</div>';
+}
+
+/* 取 iframe 里的 Konva 画布实例 */
+function avatarStage(){
+  const f = document.querySelector('.neka-stage iframe');
+  const w = f && f.contentWindow;
+  const st = w && w.Konva && w.Konva.stages && w.Konva.stages[0];
+  return st || null;
+}
+/* 画布是不是还空着：按 9px 步长采样 alpha，透明占比超过 98% 就当没内容 */
+function avatarIsEmpty(st){
+  try {
+    const c = st.toCanvas({ pixelRatio: 1 });
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    const d = ctx.getImageData(0, 0, W, H).data;
+    let hit = 0, tot = 0;
+    for (let y = 0; y < H; y += 9) {
+      for (let x = 0; x < W; x += 9) {
+        tot++;
+        if (d[(y * W + x) * 4 + 3] > 8) hit++;
+      }
+    }
+    return !tot || hit / tot < 0.02;
+  } catch (e) { return false; }
+}
+function saveAvatarImage(){
+  const st = avatarStage();
+  if (!st) { toast('头像页还没加载完，等一两秒再点「保存图片」', 'warn'); return; }
+  if (avatarIsEmpty(st)) { toast('画布还是空的，先在下面挑几个部件放上去', 'warn'); return; }
+  /* 画布会跟着容器宽度变（手机上只有 380 左右），这里统一按长边 1800 重绘，
+     不管手机还是电脑，导出的图尺寸都一样。 */
+  const SIDE = 1800;
+  const mult = Math.max(1, SIDE / (st.width() || 450));
+  let url = '';
+  try { url = st.toDataURL({ pixelRatio: mult, mimeType: 'image/png' }); } catch (e) {}
+  if (!url || url.indexOf('data:image') !== 0) { toast('导出失败，刷新页面再试一次', 'err'); return; }
+  const name = '青蛙头像_' + ts() + '.png';
+  saveImageFile(url, name);
+  toast('已保存「' + name + '」（' + SIDE + '×' + SIDE + ' 透明 PNG）');
+}
+/* 二进制保存：App 走原生桥（base64 分块写字节），浏览器走 a[download] */
+function saveImageFile(dataURL, name){
+  const b64 = String(dataURL).split(',')[1] || '';
+  if (window.AppBridge && AppBridge.saveBegin && b64) {
+    try {
+      AppBridge.saveBegin(name);
+      const CH = 131068;   // 4 的倍数，切点落在 base64 四字符边界上
+      for (let i = 0; i < b64.length; i += CH) AppBridge.saveChunk(b64.substr(i, CH));
+      AppBridge.saveEnd();
+      return;
+    } catch (e) { try { console.warn('原生保存图片失败，回落到浏览器下载', e); } catch (_) {} }
+  }
+  const a = document.createElement('a');
+  a.href = dataURL; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
 }
 
 function paneRepair(){
@@ -12067,6 +12137,7 @@ function doAction(name, btn){
     toast('已解锁问号：植物 ' + r.pG + ' 组 / 旅行 ' + r.tG + ' 组说明全开，条目 ' + r.p + ' + ' + r.t + ' 张');
     return;
   }
+  if (name === 'save-avatar') { saveAvatarImage(); return; }
   if (name === 'sx-go') {
     PAGE = btn.dataset.page || 'repair';
     navEnsureOpen(GROUP_OF[PAGE]);
