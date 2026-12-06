@@ -1993,6 +1993,25 @@ header>.brand{flex:none;white-space:nowrap}
 /* v4.06b 田地品种：格子里的四个品种只留第一个字，全名放 title（原来会截成「普…」） */
 .sseg-b.sg1{overflow:visible;text-overflow:clip;padding:5px 2px;letter-spacing:0}
 
+/* v4.11 窄屏收口：说明段落默认两行可展开 · 卡片头动作溢出时收进「批量」抽屉 */
+.page-desc.pd-clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden;margin-bottom:var(--sp-2)}
+.pd-more{display:none}
+.bulk-hide{display:none!important}
+.bulk-more{display:none;flex:none}
+nav.cut-l{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px);
+  mask-image:linear-gradient(90deg,transparent 0,#000 14px)}
+nav.cut-r{-webkit-mask-image:linear-gradient(270deg,transparent 0,#000 14px);
+  mask-image:linear-gradient(270deg,transparent 0,#000 14px)}
+nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
+@media(max-width:720px){
+  .pd-more{display:inline-flex;align-items:center;margin:2px 0 var(--sp-3);padding:0;
+    border:0;background:none;color:var(--green);font-size:var(--fs-xs);font-weight:600;
+    letter-spacing:.02em;cursor:pointer}
+  .bulk-more{display:inline-flex}
+}
+@media(min-width:721px){ .bulk-hide{display:inline-flex!important} }
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
 (function(){try{
@@ -2007,7 +2026,7 @@ header>.brand{flex:none;white-space:nowrap}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.10</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.11</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3505,7 +3524,7 @@ const NAV_GROUPS = [
   { k:'home',    ic:'❁', t:'庭院户外',   items:['field'] },
   { k:'craft',   ic:'⌂', t:'屋内物件',   items:['items','furniture','desk','touch','stamp'] },
   { k:'collect', ic:'▦', t:'收藏架',     items:['collection','encyplant','note','album'] },
-  { k:'daily',   ic:'★', t:'活动与任务', items:['museum','daily'] },
+  { k:'daily',   ic:'★', t:'活动与任务', items:['museum','lottery','wishpool','daily'] },
   { k:'travel',  ic:'✉', t:'信箱社交',   items:['story','friend','mail','cards'] },
   { k:'sys',     ic:'⚙', t:'工具',       items:['money','sync','time','repair','custom'] },
 ];
@@ -3629,15 +3648,7 @@ const PAGE_TABS = {
       { k:'achieve', t:'称号',   d:'称号获得情况与过期时刻' }
     ]
   },
-  /* H · 活动 */
-  museum: {
-    t: '活动', ic: '★', sub: '月度活动 · 周末选礼 · 许愿池',
-    tabs: [
-      { k:'museum',   t:'月度活动', d:'14.5 年历、每月活动期号与货币' },
-      { k:'lottery',  t:'周末选礼', d:'本期候选、答案与已挑' },
-      { k:'wishpool', t:'许愿池',   d:'每月 1 日 / 15 日：每期 14 格、3 次机会' }
-    ]
-  },
+  /* H · 活动：v4.11 拆回三条独立页（月度活动 / 周末选礼 / 许愿池 各自成页，不再塞进同一个宿主页） */
   /* I · 时间记录：总览 + 各分类 */
   time: {
     t: '时间记录', ic: '◷', sub: '所有会「卡时间」的字段，一处改完',
@@ -3776,6 +3787,7 @@ function navCount(k){
     const left = items.filter(x => Number(x && x.limit) > 0).length;
     return left + '/' + items.length + ' 格';
   }
+  if (k === 'lottery') return (ltCur() ? '已出题' : '未开');
   if (k === 'museum') { var n=0; ['museumDay','capsule','partyCake','springCard','greetCard','cooking'].forEach(function(x){ if(S[x]) n++; }); return n ? (n+' 项进行中') : '未开'; }
   if (k === 'mail') return (S.mails || []).length + ' 封';
   if (k === 'cards') return (S.receivedCards || []).length + ' 张';
@@ -3856,10 +3868,14 @@ function renderNav(){
   /* 手机上把当前页签滑进视野（桌面导航是竖排，这两条判断不会触发） */
   const on = nav.querySelector('.nav-item.on');
   if (on && nav.scrollWidth > nav.clientWidth) {
-    const l = on.offsetLeft, r = l + on.offsetWidth;
-    if (l < nav.scrollLeft + 4) nav.scrollLeft = Math.max(0, l - 12);
-    else if (r > nav.scrollLeft + nav.clientWidth - 4) nav.scrollLeft = r - nav.clientWidth + 12;
+    /* v4.11 横滑条：当前项被切到才动，且尽量滚到中间（不打断用户手动滑）；
+       滚到头 / 尾时靠 CSS 的左右渐隐表明「这边还有」。 */
+    const vw = nav.clientWidth, l = on.offsetLeft, r = l + on.offsetWidth;
+    if (l < nav.scrollLeft + 4 || r > nav.scrollLeft + vw - 4) {
+      nav.scrollLeft = Math.max(0, Math.min(l + on.offsetWidth / 2 - vw / 2, nav.scrollWidth - vw));
+    }
   }
+  navEdges();
 }
 /* 手机抽屉：汉堡按钮开合；点遮罩或普通页签自动收起（分组头不收，方便继续点二级页） */
 document.addEventListener('click', e => {
@@ -3968,11 +3984,81 @@ function render(keepScroll){
   }
   lazyDecodeImages();
   decorateTables();
+  fitDescs();
+  fitCardHeads();
   if (onPage('tumbler')) { try { hydrateTumblerPreviews(); } catch (e) {} }
   if (window.mountPageBar) { try { window.mountPageBar(); } catch (e) {} }
   pane.scrollTop = top;   // 关键：赋值后恢复，原地刷新不再把人踹回顶部
   if (keepScroll) pane.scrollLeft = 0;  // 换页签回到最左，别沿用上一页的横向滚动
 }
+
+/* v4.11 窄屏收口：
+   ① 说明段落（.page-desc）长文默认压成两行，点「展开说明」看全；
+   ② 卡片头一行放不下时，从右往左把挤不下的动作收进「更多 ▾」抽屉
+      （抽屉里点的还是原来那颗按钮，data-act / 逻辑全不变；主操作 .primary 永远不收）；
+   ③ 都只在 ≤720px 生效，桌面端 CSS 会把这些改动还原。 */
+function fitDescs(){
+  if (!window.matchMedia || !matchMedia('(max-width:720px)').matches) return;
+  pane.querySelectorAll('.page-desc').forEach(function(p){
+    if (p.dataset.pd) return;
+    p.dataset.pd = '1';
+    if (p.textContent.replace(/\s+/g, '').length < 58) return;   // 两行放得下就别动
+    p.classList.add('pd-clamp');
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'pd-more'; b.textContent = '展开说明';
+    b.addEventListener('click', function(){
+      var on = p.classList.toggle('pd-clamp');
+      b.textContent = on ? '展开说明' : '收起说明';
+    });
+    p.insertAdjacentElement('afterend', b);
+  });
+}
+function fitCardHeads(){
+  if (!window.matchMedia || !matchMedia('(max-width:720px)').matches) return;
+  pane.querySelectorAll('.card-h').forEach(function(h){
+    if (h.dataset.ch) return;
+    h.dataset.ch = '1';
+    var kids = [].slice.call(h.children);
+    var btns = kids.filter(function(e){ return e.classList.contains('btn'); });
+    if (btns.length < 2) return;
+    var gap = parseFloat(getComputedStyle(h).columnGap) || 0;
+    function need(){
+      var t = 0, all = [].slice.call(h.children);
+      all.forEach(function(c){ t += c.getBoundingClientRect().width; });
+      return t + gap * Math.max(0, all.length - 1);
+    }
+    if (need() <= h.clientWidth + 2) return;     // 一行放得下就不用收
+    var fold = [];
+    var m = document.createElement('button');
+    m.type = 'button'; m.className = 'btn sm bulk-more'; m.textContent = '更多 \u25be';
+    m.addEventListener('click', function(){
+      openSel({ title: '更多操作',
+        items: fold.map(function(b, i){ return { v: String(i), t: (b.textContent || '').trim() }; }),
+        onOk: function(v){ var b = fold[+v]; if (b) b.click(); } });
+    });
+    /* 从右往左收：先收最末尾那颗（通常是这页最少用的），收一颗量一次，够了就停 */
+    for (var i = btns.length - 1; i >= 0; i--) {
+      var b = btns[i];
+      if (b.classList.contains('primary')) continue;      // 主操作不收
+      if (btns.length - fold.length <= 1) break;          // 至少留一颗在外面
+      b.classList.add('bulk-hide');
+      fold.unshift(b);
+      if (!m.parentNode) h.appendChild(m);
+      if (need() <= h.clientWidth + 2) break;
+    }
+    if (!fold.length) {
+      if (m.parentNode) m.parentNode.removeChild(m);
+      delete h.dataset.ch;
+    }
+  });
+}
+/* 横滑导航条：按滚动位置挂 cut-l / cut-r，CSS 用渐隐遮罩表示「两边还有内容」 */
+function navEdges(){
+  var max = nav.scrollWidth - nav.clientWidth;
+  nav.classList.toggle('cut-l', nav.scrollLeft > 2);
+  nav.classList.toggle('cut-r', max > 2 && nav.scrollLeft < max - 2);
+}
+nav.addEventListener('scroll', navEdges, { passive: true });
 
 function updateMeter(){
   const n = dirty.size;
@@ -5408,7 +5494,7 @@ function paneAddItems(){
     '<p class="page-desc">先用<b>中国 / 日本</b>胶囊切国家，再点分类胶囊筛选：列表里每行一种，' +
       '点 <b>+1</b> 或 <b>+10</b> 加数量，没有的就新建一行。' +
       '中国 ' + (DATA.items.length - JP_ITEM_IDS.size) + ' 种、日本 ' + JP_ITEM_IDS.size +
-      ' 种。上方「全部+1 / 全部+10」按<b>当前国家·分类</b>批量加，已有的累加。改数量或删道具点上面「库存」胶囊。</p>' +
+      ' 种。上方「全部+1 / 全部+10」按<b>当前国家·分类</b>批量加，已有的累加。改数量或删道具点上面「库存」页签。</p>' +
     '<div class="card">' + addBulkHtml() + addBoxHtml() + '</div>' +
   '</div>';
 }
@@ -5519,9 +5605,9 @@ function paneItems(){
     '<div class="page-h"><h1>仓库</h1><span class="sub">' + h.length + ' 种 · ' + order.length + ' 类</span></div>' +
     '<p class="page-desc">仓库里的所有道具，含 <b>' + JP_ITEM_IDS.size + ' 种日本道具</b>，' +
       '按食物/护身符/道具/材料等同类项归入，行内以「日本」小标签区分。' +
-      '数量直接改；删掉不要的点行尾「删」，批量加点上面「添加道具」胶囊。</p>' +
+      '数量直接改；删掉不要的点行尾「删」，批量加点上面「添加道具」页签。</p>' +
     '<div class="card" id="houseCard">' + warehouseInnerHtml() + '</div>' +
-    '<p class="unit" style="margin-top:12px">添加道具在这一页；背包 / 桌面在左侧「桌面 / 背包」页；庭院摆件与种植在「庭院」页的胶囊。</p>' +
+    '<p class="unit" style="margin-top:12px">添加道具在这一页；背包 / 桌面在左侧「桌面 / 背包」页；庭院摆件与种植在「庭院」页的页签。</p>' +
   '</div>';
 }
 
@@ -5718,7 +5804,7 @@ function paneYard(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>庭院</h1><span class="sub">' + nStyle + ' 款摆件</span></div>' +
     '<p class="page-desc">堆肥堆 / 收纳口袋 / 花盆是<b>已拥有的款式</b>集合；<b>肥料格</b>放庭院肥料（水溶肥 / 缓释肥），-1 是空格。' +
-      '三叶草田地与催熟在上面「田地」胶囊；床边花瓶和花盆种植在「花瓶」页；背包 / 桌面在「桌面 / 背包」页。' +
+      '三叶草田地与催熟在上面「田地」页签；床边花瓶和花盆种植在「花瓶」页；背包 / 桌面在「桌面 / 背包」页。' +
       '摆件款式删少了游戏会自己补回。</p>' +
     yardRecipeHtml(false) +
     yardCard() +
@@ -8008,7 +8094,7 @@ function paneWish(){
     '<div class="page-h"><h1>祈愿物</h1><span class="sub">' + wishs.length + ' 张手工祈愿物</span></div>' +
     '<p class="page-desc">手工台做的祈愿物，做完留给<b>下一次出门</b>生效。七种款式（1–7 号），' +
       '每张有 1–4 的完成度。<b>点 7 个格子可以补一张</b>，同一款可以有多张。' +
-      '许愿池是另一种限时活动，在「活动」页的「许愿池」胶囊里。</p>' +
+      '许愿池是另一种限时活动，每月 1 日 / 15 日各开一天，单独在「许愿池」页。</p>' +
 
     '<div class="card"><div class="card-h"><h2>已有的祈愿物</h2>' +
       '<span class="hint">' + wishs.length + ' 张</span></div>' +
@@ -8710,7 +8796,7 @@ function paneTime(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>时间记录</h1><span class="sub">存档里的时间，全部可见，按影响分级</span></div>' +
     /* 说明文字跟着标题走，别夹在两张卡片中间（v3.38） */
-    '<p class="page-desc">时间按本机时区显示，改完即时写回，导出时落盘；点卡片标题折叠，上面胶囊可直达。' +
+    '<p class="page-desc">时间按本机时区显示，改完即时写回，导出时落盘；点卡片标题折叠，上面页签可直达。' +
       '想核对存档里的原始编号和 Unix 秒，点顶栏「更多 → 显示原始值」。</p>' +
     frogNowHtml() +
     '<div class="tm-legend"><span class="imp major">已锁定</span>' +
