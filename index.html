@@ -2021,6 +2021,8 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
   .neka-stage{width:calc(100% + 40px);height:min(72vh,680px);margin-inline:-20px;
     border-radius:0;border-inline:0}
 }
+/* v4.15 头像 DIY 离线包 */
+.neka-stage iframe{background:transparent}
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
 (function(){try{
@@ -2035,7 +2037,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.14</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.15</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -10261,14 +10263,15 @@ function sxItemHtml(it){
 function paneAvatarDiy(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>头像 DIY</h1><span class="sub">捏咔 · 旅行青蛙头像</span></div>' +
-    '<p class="page-desc">把捏咔（neka.cc）上的「旅行青蛙头像 DIY」直接嵌在这里，' +
-      '可以搭配部件、颜色，做出自己的青蛙头像。这是<b>第三方网站</b>，需要联网；' +
-      '头像不会写进存档，也不会上传你的存档数据。想保存图片或看作者说明，点下面的「原站打开」。</p>' +
+    '<p class="page-desc">旅行青蛙头像 DIY <b>已离线内置</b>，不用联网就能搭配部件、颜色，' +
+      '做出自己的青蛙头像，做出后右键或长按画布上的图片保存。头像不会写进存档，' +
+      '也不会上传你的存档数据；登录、同步、购买 DLC 等原站功能在离线版里不可用，' +
+      '需要这些功能时点「原站打开」。</p>' +
     '<div class="card">' +
       '<div class="card-h"><h2>头像制作台</h2>' +
-        '<span class="hint">由 neka.cc 提供</span>' +
+        '<span class="hint">离线内置 · 原作 neka.cc</span>' +
         '<a class="btn sm" href="https://www.neka.cc/composer/12842" target="_blank" rel="noopener noreferrer" style="margin-left:auto">原站打开 ↗</a></div>' +
-      '<div class="neka-stage"><iframe src="https://www.neka.cc/composer/12842" title="捏咔 · 旅行青蛙头像 DIY" referrerpolicy="no-referrer-when-downgrade"></iframe></div>' +
+      '<div class="neka-stage"><iframe src="neka/index.html" title="捏咔 · 旅行青蛙头像 DIY（离线）" referrerpolicy="no-referrer"></iframe></div>' +
     '</div>' +
   '</div>';
 }
