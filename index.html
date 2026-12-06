@@ -2026,7 +2026,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.12</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.13</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -4777,12 +4777,18 @@ const JP_ORDER = ['全部', '食物', '护身符', '道具', '材料'].filter(c 
   c === '全部' || (DATA.japanItems || []).some(x => x.l === c));
 /* 当前国家的可选分类（含「全部」） */
 function catsForRegion(){
-  return ADD_REGION === '日本' ? JP_ORDER : ['全部'].concat(CN_ORDER);
+  if (ADD_REGION === '日本') return JP_ORDER;
+  /* v4.13：「点击特效」的 id 是 fx-N（字符串），根本不是仓库道具，加不得。
+     这一类剔除后如果空着，分类胶囊也一起藏掉，别让人点进去看到「没有道具」。 */
+  return ['全部'].concat(CN_ORDER.filter(c => c !== '点击特效'));
 }
 /* 当前国家 + 分类下的道具池（供添加格子和批量加共用） */
 function poolForRegion(){
   const jp = ADD_REGION === '日本';
   return (DATA.items || []).filter(x => {
+    /* v4.13：DATA.items 里混着 28 个点击特效（id = "fx-1"…），它们解锁在 touch.list，
+       没有「数量」这回事，混进仓库会写出 {"item_id":"fx-1"}，导出必被校验拦住。 */
+    if (!/^\d+$/.test(String(x.id))) return false;
     if (jp !== JP_ITEM_IDS.has(x.id)) return false;   // 按国家分流
     return ADD_CAT === '全部' || x.l === ADD_CAT;
   });
@@ -5495,7 +5501,8 @@ function paneAddItems(){
     '<div class="page-h"><h1>添加道具</h1><span class="sub">' + poolForRegion().length + ' 种可选</span></div>' +
     '<p class="page-desc">先用<b>中国 / 日本</b>胶囊切国家，再点分类胶囊筛选：列表里每行一种，' +
       '点 <b>+1</b> 或 <b>+10</b> 加数量，没有的就新建一行。' +
-      '中国 ' + (DATA.items.length - JP_ITEM_IDS.size) + ' 种、日本 ' + JP_ITEM_IDS.size +
+      '中国 ' + (DATA.items.filter(x => /^\d+$/.test(String(x.id)) && !JP_ITEM_IDS.has(x.id)).length) +
+      ' 种、日本 ' + JP_ITEM_IDS.size +
       ' 种。上方「全部+1 / 全部+10」按<b>当前国家·分类</b>批量加，已有的累加。改数量或删道具点上面「库存」页签。</p>' +
     '<div class="card">' + addBulkHtml() + addBoxHtml() + '</div>' +
   '</div>';
@@ -13113,13 +13120,15 @@ function normalizeHouseRows(){
   if (!S || !Array.isArray(S.house)) return 0;
   const num = v => (typeof v === 'number' && isFinite(v)) ? v
     : (typeof v === 'string' && /^\s*\d+\s*$/.test(v) ? Number(v) : null);
-  let fixed = 0;
+  let fixed = 0, dropped = 0;
   const out = [], byId = new Map();
   S.house.forEach(r => {
     if (!r || typeof r !== 'object') { out.push(r); return; }
     const id = num(r.item_id);
     let ct = num(r.count);
-    if (id === null) { out.push(r); return; }          // 实在认不出的留着，交给校验报出来
+    /* v4.13：非数字编号（fx-1 这种点击特效）不可能是仓库道具，直接剔除，
+       否则导出永远卡在「house 里每项都必须是数字」。 */
+    if (id === null) { dropped++; fixed++; return; }
     if (r.item_id !== id) fixed++;
     if (ct === null) { ct = 1; fixed++; }
     else if (r.count !== ct) fixed++;
@@ -13133,8 +13142,10 @@ function normalizeHouseRows(){
     out.push(row); byId.set(id, row);
   });
   if (fixed) S.house = out;
+  normalizeHouseRows.dropped = dropped;
   return fixed;
 }
+normalizeHouseRows.dropped = 0;
 
 /* 批量：给当前分类下的每种道具 +n（已有累加、没有新建）。
    纯函数部分单独抽出，便于回归脚本直接断言结果。 */
@@ -13143,6 +13154,7 @@ function bulkAddCounts(house, pool, n){
   const byId = new Map(h.map(r => [Number(r.item_id), r]));
   let capped = 0;
   (pool || []).forEach(x => {
+    if (!/^\d+$/.test(String(x.id))) return;   // v4.13：fx-N 之类没有数量概念
     const id = Number(x.id), want = n;
     const cap = itemCap(id);                 // 唯一道具按游戏规则锁上限（多数 1）
     const r = byId.get(id);
@@ -13481,7 +13493,11 @@ function fixCompostFutureTimes(){
 /* 导出：v14（加密明文档） / v40（4.0 扁平档）两个独立入口 */
 function doExport(kind){
   if (!S) return;
-  normalizeHouseRows();   // v4.12：先修旧版留下的字符串 id / 重复行，改动清单才算得准
+  /* v4.13：先修旧版留下的字符串 id / 重复行 / 点击特效误入仓库，改动清单才算得准 */
+  const hFix = normalizeHouseRows();
+  if (hFix && normalizeHouseRows.dropped) {
+    toast('仓库里有 ' + normalizeHouseRows.dropped + ' 条不是道具的编号（点击特效 fx-N 之类），已移除', 'warn');
+  }
   // 格式隔离：4.0 来源与 v14 不互通，禁止导出 v14
   if (kind === 'v14' && SRC_FMT === 'v4') {
     setStatus('4.0 存档与 v14 不互通，请用「导出4.0」', 'err');
@@ -13662,6 +13678,7 @@ else {
     '<b title="' + esc(FNAME) + '">' + esc(FNAME) + '</b>' +
     '<span>·</span><span>本地草稿</span>' +
     '<span class="tag' + (ENCRYPTED ? '' : ' warn') + '">' + (ENCRYPTED ? '加密档' : '明文档') + '</span>';
+  normalizeHouseRows();   // v4.13：草稿里可能还留着旧版写坏的 item_id，先修再设基线
   historyReset();   // v3.97：草稿状态作为撤销基线
   render(true);
   const ago = d && d.ts ? Math.round((Date.now() - d.ts) / 60000) : 0;
