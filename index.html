@@ -2005,7 +2005,7 @@ header>.brand{flex:none;white-space:nowrap}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.08</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.09</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3494,13 +3494,16 @@ const PAGES = [
 /* v4.02 左侧导航按游戏位置重排
    庭院户外 → 屋内物件 → 收藏架 → 活动与任务 → 信箱社交 → 工具（最底）。
    保留原分组 key，只换标题与 items，兼容已存的展开状态。 */
+/* v4.09 全站合并：能并的都并成「宿主页 + 胶囊」，导航从 39 项收到 22 项。
+   被合并的页 key 仍在 PAGES / PAGE_FNS 里，只是改成 PAGE_TABS 的胶囊；
+   全局搜索、时间记录、页内按钮命中子页时由 render() 自动折回宿主页。 */
 const NAV_GROUPS = [
-  { k:'home',    ic:'❁', t:'庭院户外',   items:['field','yard','vase','wishpool'] },
-  { k:'craft',   ic:'⌂', t:'屋内物件',   items:['items','additems','furniture','tumbler','desk','wish','touch','drawing','stamp'] },
-  { k:'collect', ic:'▦', t:'收藏架',     items:['collection','flowerbook','specialty','encyplant','encyflower','encytravel','note','codex','album','animpic','moment'] },
-  { k:'daily',   ic:'★', t:'活动与任务', items:['museum','lottery','task','daily','achieve'] },
+  { k:'home',    ic:'❁', t:'庭院户外',   items:['field'] },
+  { k:'craft',   ic:'⌂', t:'屋内物件',   items:['items','furniture','desk','wish','touch','stamp'] },
+  { k:'collect', ic:'▦', t:'收藏架',     items:['collection','encyplant','note','album'] },
+  { k:'daily',   ic:'★', t:'活动与任务', items:['museum','daily'] },
   { k:'travel',  ic:'✉', t:'信箱社交',   items:['story','friend','mail','cards'] },
-  { k:'sys',     ic:'⚙', t:'工具',       items:['money','sync','time','repair','custom','raw'] },
+  { k:'sys',     ic:'⚙', t:'工具',       items:['money','sync','time','repair','custom'] },
 ];
 const PAGES_BY_K = {}; PAGES.forEach(p => { PAGES_BY_K[p.k] = p; });
 const GROUP_OF = {};   NAV_GROUPS.forEach(g => g.items.forEach(k => { GROUP_OF[k] = g.k; }));
@@ -3560,6 +3563,101 @@ const TIME_VIEW_BY_K = {}; TIME_VIEWS.forEach(v => {
    PTAB[宿主] 记住当前停在哪一页，点子页胶囊只换内容。
    被合并的子页不再单独出现在左侧导航里，但仍可从「时间记录」总览点进来。 */
 const PAGE_TABS = {
+  /* A · 仓库 + 添加道具：同一份道具数据的两个动作 */
+  items: {
+    t: '仓库', ic: '❑', sub: '仓库里有什么 · 想加什么直接加',
+    tabs: [
+      { k:'items',    t:'库存',     d:'每种道具现在有多少，数量可改、可删、可批量清' },
+      { k:'additems', t:'添加道具', d:'按国家 / 分类挑，+1 / +10 加进仓库' }
+    ]
+  },
+  /* B · 院子四件事 */
+  field: {
+    t: '庭院', ic: '❁', sub: '院子里的四件事：田地 · 庭院 · 花瓶 · 许愿池',
+    tabs: [
+      { k:'field',    t:'田地',   d:'三叶草田：正在种的植物、一键长满' },
+      { k:'yard',     t:'庭院',   d:'摆件款式、肥料格、物什制作配方' },
+      { k:'vase',     t:'花瓶',   d:'床边花瓶插了几朵 · 花盆里的三株' },
+      { k:'wishpool', t:'许愿池', d:'限时活动：投币、许愿、结算' }
+    ]
+  },
+  /* C · 三个图鉴：都是「收集进度」 */
+  collection: {
+    t: '图鉴', ic: '▦', sub: '收集进度：道具 · 省花 · 特产',
+    tabs: [
+      { k:'collection', t:'道具图鉴', d:'图鉴里的收集品，亮 / 灭一格一格点' },
+      { k:'flowerbook', t:'省花图鉴', d:'外省蛙送来的省花，按省份点亮' },
+      { k:'specialty',  t:'特产图鉴', d:'各地特产收集进度' }
+    ]
+  },
+  /* D · 四本百科：都是「查资料」 */
+  encyplant: {
+    t: '百科', ic: '⌘', sub: '查资料用的四本册子',
+    tabs: [
+      { k:'encyplant',  t:'道具', d:'图鉴百科：按物种整体开关' },
+      { k:'encyflower', t:'花卉', d:'花卉明细：品种 × 成长阶段逐张点亮' },
+      { k:'encytravel', t:'旅行', d:'旅行百科：按物种整体开关' },
+      { k:'codex',      t:'全书', d:'百科全书：所有物品与作用说明，只读' }
+    ]
+  },
+  /* E · 图片类收藏 */
+  album: {
+    t: '相册', ic: '▤', sub: '照片 · 动态照片 · 美好瞬间',
+    tabs: [
+      { k:'album',   t:'照片',     d:'明信片相册：添加、改旅伴 / 日期 / 编号' },
+      { k:'animpic', t:'动态照片', d:'每一页的贴纸与已贴数量' },
+      { k:'moment',  t:'美好瞬间', d:'游戏里的瞬间图鉴，逐条解锁' }
+    ]
+  },
+  /* F · 两个本子 */
+  note: {
+    t: '见闻', ic: '✎', sub: '旅行笔记 · 友情绘本',
+    tabs: [
+      { k:'note',    t:'旅行笔记', d:'见闻条目：按类型逐条点亮' },
+      { k:'drawing', t:'友情绘本', d:'绘本页与收藏、背包四格' }
+    ]
+  },
+  /* G · 日常事务 */
+  daily: {
+    t: '日常', ic: '☼', sub: '今日运势 · 任务 / 签到 · 称号',
+    tabs: [
+      { k:'daily',   t:'今日运势', d:'求签结果与期号，期号清 0 可重新求' },
+      { k:'task',    t:'任务 / 签到', d:'主线与计划任务、日历可领标记' },
+      { k:'achieve', t:'称号',   d:'称号获得情况与过期时刻' }
+    ]
+  },
+  /* H · 活动 */
+  museum: {
+    t: '活动', ic: '★', sub: '月度活动 · 周末选礼',
+    tabs: [
+      { k:'museum',  t:'月度活动', d:'14.5 年历、每月活动期号与货币' },
+      { k:'lottery', t:'周末选礼', d:'本期候选、答案与已挑' }
+    ]
+  },
+  /* I · 时间记录：总览 + 各分类 */
+  time: {
+    t: '时间记录', ic: '◷', sub: '所有会「卡时间」的字段，一处改完',
+    tabs: [
+      { k:'time',         t:'总览',      d:'全部分类的时间卡都在这一页' },
+      { k:'time-yard',    t:'庭院物什',  d:'庭院摆件的制作时间' },
+      { k:'time-kitchen', t:'厨房',      d:'下锅 / 出锅 / 暂停与提醒时间' },
+      { k:'time-land',    t:'土地',      d:'肥力、自然恢复与堆肥批次' },
+      { k:'time-pic',     t:'相册·见闻', d:'照片拍摄时间与见闻获得时间' },
+      { k:'time-reg',     t:'注册时间',  d:'官服 / 单机版的注册时刻' },
+      { k:'time-trip',    t:'旅行·访客', d:'出行、访客与休息时间' },
+      { k:'time-write',   t:'写笔记',    d:'书桌正在写的那条见闻' },
+      { k:'time-clock',   t:'内部时钟',  d:'禁改字段，只把这些时间列出来' }
+    ]
+  },
+  /* J · 存档工具 */
+  repair: {
+    t: '存档工具', ic: '✚', sub: '体检 · 原始数据',
+    tabs: [
+      { k:'repair', t:'存档体检', d:'扫一遍会卡住青蛙的问题，能修的一键修' },
+      { k:'raw',    t:'原始数据', d:'展开后的存档明文，只读' }
+    ]
+  },
+  /* 手工台（v4.08 起） */
   stamp: {
     t: '手工台', ic: '✒', sub: '印章就是我们刻好的纪念品 · 祈愿物也在这一台',
     tabs: [
@@ -3569,11 +3667,13 @@ const PAGE_TABS = {
       { k: 'time-stamp',  t: '刻制记录', d: '每枚印章的刻制时刻' }
     ]
   },
+  /* K · 家具 + 工坊 + 不倒翁：都算「物什」 */
   furniture: {
-    t: '家具', ic: '⌂', sub: '家具收藏 · 家具工坊（做家具的那张台子）',
+    t: '家具', ic: '⌂', sub: '家具收藏 · 家具工坊 · 不倒翁',
     tabs: [
       { k: 'furniture', t: '家具',     d: '拥有哪些家具、配方速查' },
-      { k: 'time-fur',  t: '家具工坊', d: '工坊正在做的这件、做到第几道' }
+      { k: 'time-fur',  t: '家具工坊', d: '工坊正在做的这件、做到第几道' },
+      { k: 'tumbler',   t: '不倒翁',   d: '底座本体、贴片层次、展示位' }
     ]
   }
 };
@@ -3581,7 +3681,13 @@ const PTAB = {}; Object.keys(PAGE_TABS).forEach(h => { PTAB[h] = PAGE_TABS[h].ta
 const TAB_HOST = {}; Object.keys(PAGE_TABS).forEach(h =>
   PAGE_TABS[h].tabs.forEach(t => { TAB_HOST[t.k] = h; }));
 /* 被合并进宿主页的时间分类：导航里不再单列一条 */
-const TAB_EATEN_TIME = new Set(['time-making', 'time-wish', 'time-stamp', 'time-fur']);
+/* v4.09 所有时间分类都成了胶囊：手工台 4 个在 stamp、家具工坊在 furniture、
+   其余 8 个在 time 宿主页 —— 左侧不再单列「时间记录 · 一级分类」那一串。 */
+const TAB_EATEN_TIME = new Set(['time-making', 'time-wish', 'time-stamp', 'time-fur',
+  'time-reg', 'time-trip', 'time-yard', 'time-kitchen', 'time-land', 'time-pic',
+  'time-write', 'time-clock']);
+/* 当前是否停在这一页：宿主页的任一胶囊都算命中（事件守卫用，别用 PAGE === 判） */
+function onPage(k){ return PAGE === k || (PAGE_TABS[PAGE] ? PTAB[PAGE] === k : false); }
 
 /* 全集 = 中国参考数据 ∪ 日本参考数据（两边 id 有重叠，用 Set 去重）
    实测：特产 66∪47 = 95，图鉴 64∪28 = 92，与补全后的存档条数一致。 */
@@ -3840,6 +3946,11 @@ function toggleRaw(force){
   render(true);
 }
 function render(keepScroll){
+  /* v4.09 全站合并：任何来源（导航 / 全局搜索 / 页内按钮 / 草稿恢复）跳到已被合并的
+     子页时，折回宿主页并让胶囊停在那一条。宿主自己首个胶囊 key 与宿主 key 相同（自映射），
+     跳过自映射，避免每次重渲染把用户选的胶囊冲回第一个。 */
+  const _host = TAB_HOST[PAGE];
+  if (_host && _host !== PAGE) { PTAB[_host] = PAGE; PAGE = _host; }
   renderNav();
   updateMeter();
   if (!S) { renderEmpty(); return; }
@@ -3852,7 +3963,7 @@ function render(keepScroll){
   }
   lazyDecodeImages();
   decorateTables();
-  if (PAGE === 'tumbler') { try { hydrateTumblerPreviews(); } catch (e) {} }
+  if (onPage('tumbler')) { try { hydrateTumblerPreviews(); } catch (e) {} }
   if (window.mountPageBar) { try { window.mountPageBar(); } catch (e) {} }
   pane.scrollTop = top;   // 关键：赋值后恢复，原地刷新不再把人踹回顶部
   if (keepScroll) pane.scrollLeft = 0;  // 换页签回到最左，别沿用上一页的横向滚动
@@ -5292,7 +5403,7 @@ function paneAddItems(){
     '<p class="page-desc">先用<b>中国 / 日本</b>胶囊切国家，再点分类胶囊筛选：列表里每行一种，' +
       '点 <b>+1</b> 或 <b>+10</b> 加数量，没有的就新建一行。' +
       '中国 ' + (DATA.items.length - JP_ITEM_IDS.size) + ' 种、日本 ' + JP_ITEM_IDS.size +
-      ' 种。上方「全部+1 / 全部+10」按<b>当前国家·分类</b>批量加，已有的累加。改数量或删道具去左侧「仓库」页。</p>' +
+      ' 种。上方「全部+1 / 全部+10」按<b>当前国家·分类</b>批量加，已有的累加。改数量或删道具点上面「库存」胶囊。</p>' +
     '<div class="card">' + addBulkHtml() + addBoxHtml() + '</div>' +
   '</div>';
 }
@@ -5368,7 +5479,7 @@ function warehouseInnerHtml(){
   const regionTabs = ['全部', '中国', '日本'].map(r =>
     '<button class="tab' + (HOUSE_REGION === r ? ' on' : '') + '" data-house-region="' + r + '">' + r + '</button>'
   ).join('');
-  return '<div class="card-h"><h2>仓库</h2>' +
+  return '<div class="card-h"><h2>库存清单</h2>' +
       '<input type="text" id="itemSearch" placeholder="搜索名称或 id" value="' + esc(ITEM_Q) + '" ' +
         'style="height:30px;margin-left:auto;font-size:12.5px">' +
       '<button class="btn sm" id="itemExpand">展开</button>' +
@@ -5403,9 +5514,9 @@ function paneItems(){
     '<div class="page-h"><h1>仓库</h1><span class="sub">' + h.length + ' 种 · ' + order.length + ' 类</span></div>' +
     '<p class="page-desc">仓库里的所有道具，含 <b>' + JP_ITEM_IDS.size + ' 种日本道具</b>，' +
       '按食物/护身符/道具/材料等同类项归入，行内以「日本」小标签区分。' +
-      '数量直接改；删掉不要的点行尾「删」，批量加去「添加道具」页。</p>' +
+      '数量直接改；删掉不要的点行尾「删」，批量加点上面「添加道具」胶囊。</p>' +
     '<div class="card" id="houseCard">' + warehouseInnerHtml() + '</div>' +
-    '<p class="unit" style="margin-top:12px">添加道具在左侧「添加道具」页；背包 / 桌面在左侧「桌面 / 背包」页；庭院摆件与种植在左侧「庭院」页。</p>' +
+    '<p class="unit" style="margin-top:12px">添加道具在这一页；背包 / 桌面在左侧「桌面 / 背包」页；庭院摆件与种植在「庭院」页的胶囊。</p>' +
   '</div>';
 }
 
@@ -5556,7 +5667,7 @@ function yardCard(){
     : '<span class="unit">没有肥料格</span>';
 
   return '<div class="card">' +
-    '<div class="card-h"><h2>庭院</h2><span class="hint">摆件是「已拥有的款式」集合，删少了游戏会自己补回</span></div>' +
+    '<div class="card-h"><h2>摆件款式</h2><span class="hint">摆件是「已拥有的款式」集合，删少了游戏会自己补回</span></div>' +
     rows +
     '<div class="row"><label>肥料格</label><div class="ctl">' + boxHtml +
       '<span class="unit">6 个格子放庭院肥料（水溶肥 / 缓释肥），空格 = -1</span></div></div>' +
@@ -5602,7 +5713,7 @@ function paneYard(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>庭院</h1><span class="sub">' + nStyle + ' 款摆件</span></div>' +
     '<p class="page-desc">堆肥堆 / 收纳口袋 / 花盆是<b>已拥有的款式</b>集合；<b>肥料格</b>放庭院肥料（水溶肥 / 缓释肥），-1 是空格。' +
-      '三叶草田地与催熟在左侧「田地」页；床边花瓶和花盆种植在「花瓶」页；背包 / 桌面在「桌面 / 背包」页。' +
+      '三叶草田地与催熟在上面「田地」胶囊；床边花瓶和花盆种植在「花瓶」页；背包 / 桌面在「桌面 / 背包」页。' +
       '摆件款式删少了游戏会自己补回。</p>' +
     yardRecipeHtml(false) +
     yardCard() +
@@ -5941,7 +6052,7 @@ function tumblerPreviewSlot(i, e, size){
     'border-radius:8px;overflow:hidden;background:#fafafa"></div>';
 }
 function hydrateTumblerPreviews(){
-  if (!S || PAGE !== 'tumbler') return;
+  if (!S || !onPage('tumbler')) return;
   const nodes = Array.prototype.slice.call(pane.querySelectorAll('[data-tbprev]'));
   if (!nodes.length) return;
   const list = tumblerState().tumbler_list;
@@ -5963,7 +6074,7 @@ function scheduleTbHydrate(){
   if (tbHydrateRaf) return;
   tbHydrateRaf = requestAnimationFrame(function(){ tbHydrateRaf = 0; hydrateTumblerPreviews(); });
 }
-pane.addEventListener('scroll', function(){ if (PAGE === 'tumbler') scheduleTbHydrate(); }, { passive: true });
+pane.addEventListener('scroll', function(){ if (onPage('tumbler')) scheduleTbHydrate(); }, { passive: true });
 
 function paneTumbler(){
   const t = tumblerState(), list = t.tumbler_list;
@@ -6012,7 +6123,7 @@ function paneTumbler(){
 
 /* 不倒翁页的按钮与数值编辑 */
 pane.addEventListener('click', e => {
-  if (!S || PAGE !== 'tumbler') return;
+  if (!S || !onPage('tumbler')) return;
   const t = tumblerState(), list = t.tumbler_list;
   if (e.target.id === 'tbAdd') {
     openPicker({
@@ -6130,7 +6241,7 @@ pane.addEventListener('click', e => {
   if (rp) { t.replace_index = +rp.dataset.tbrep + 1; dirty.add('furniture'); updateMeter(); render(); }
 });
 pane.addEventListener('change', e => {
-  if (!S || PAGE !== 'tumbler') return;
+  if (!S || !onPage('tumbler')) return;
   const el = e.target, t = tumblerState();
   if (el.classList.contains('tb-idx')) {
     const k = el.dataset.idx;
@@ -6524,9 +6635,9 @@ function paneEncy(kind){
   const pAll = (DATA.ency || []).reduce((a,g)=>a+g.l.length,0);
   const tAll = (DATA.encytravel || []).reduce((a,g)=>a+g.subs.length,0);
 
-  const jump = ['plant','flower','travel'].map(k =>
-    '<button class="btn sm' + (tab===k?' on':'') + '" data-act="ency-tab" data-tab="' + k + '">' +
-    ENCY_TITLE[k] + '</button>').join('');
+  /* v4.09 图鉴百科 / 花卉明细 / 旅行百科 / 百科全书已并成「百科」的胶囊，
+     页内这排跳转按钮不再重复出现（点击事件保留，老链接仍能用）。 */
+  const jump = '';
 
   let sub = '', desc = '', grid = '';
   if (tab === 'flower') {
@@ -7892,7 +8003,7 @@ function paneWish(){
     '<div class="page-h"><h1>祈愿物</h1><span class="sub">' + wishs.length + ' 张手工祈愿物</span></div>' +
     '<p class="page-desc">手工台做的祈愿物，做完留给<b>下一次出门</b>生效。七种款式（1–7 号），' +
       '每张有 1–4 的完成度。<b>点 7 个格子可以补一张</b>，同一款可以有多张。' +
-      '许愿池是另一种限时活动，已拆到左侧「许愿池」页。</p>' +
+      '许愿池是另一种限时活动，已拆到上面「许愿池」胶囊。</p>' +
 
     '<div class="card"><div class="card-h"><h2>已有的祈愿物</h2>' +
       '<span class="hint">' + wishs.length + ' 张</span></div>' +
@@ -8594,7 +8705,7 @@ function paneTime(){
   return '<div class="wrap">' +
     '<div class="page-h"><h1>时间记录</h1><span class="sub">存档里的时间，全部可见，按影响分级</span></div>' +
     /* 说明文字跟着标题走，别夹在两张卡片中间（v3.38） */
-    '<p class="page-desc">时间按本机时区显示，改完即时写回，导出时落盘；点卡片标题折叠，左侧分类可直达。' +
+    '<p class="page-desc">时间按本机时区显示，改完即时写回，导出时落盘；点卡片标题折叠，上面胶囊可直达。' +
       '想核对存档里的原始编号和 Unix 秒，点顶栏「更多 → 显示原始值」。</p>' +
     frogNowHtml() +
     '<div class="tm-legend"><span class="imp major">已锁定</span>' +
@@ -8797,10 +8908,11 @@ function paneFnFor(k){
 /* 去掉子页自己的 <div class="wrap"> / 标题行 / 「返回时间记录总览」按钮，
    让内容直接接在宿主页的标题与胶囊下面。 */
 function stripPaneShell(html){
-  let x = String(html || '');
-  x = x.replace(/^\s*<div class="wrap">/, '');
-  x = x.replace(/<\/div>\s*$/, '');
-  x = x.replace(/^\s*<div class="page-h">[\s\S]*?<\/div>\s*/, '');
+  let x = String(html || '').trim();
+  /* v4.09 外层 wrap 可能带附加 class（wrap page-add 之类），整层摘掉才算真的平铺 */
+  const m = /^<div class="wrap[^"]*">([\s\S]*)<\/div>$/.exec(x);
+  if (m) x = m[1].trim();
+  x = x.replace(/^\s*<div class="page-h"[^>]*>[\s\S]*?<\/div>\s*/, '');
   x = x.replace(/<div class="row" style="margin:0 0 14px"><div class="ctl"><button class="btn sm" data-act="time-back">[\s\S]*?<\/button><\/div><\/div>/, '');
   return x;
 }
@@ -11584,7 +11696,7 @@ function bulkMoment(mode){
   return S.moments;
 }
 pane.addEventListener('click', e => {
-  if (!S || PAGE !== 'moment') return;
+  if (!S || !onPage('moment')) return;
   const card = e.target.closest('[data-moment]');
   if (card) {
     toggleMoment(+card.dataset.moment);
@@ -13301,7 +13413,7 @@ render = function(keepScroll){
   _render(keepScroll);   // 透传参数：换页签/载档才回顶部，原地刷新保留滚动
   refreshDraftBtn();
   bindFurniture();
-  if (PAGE === 'items' && ITEM_Q) filterItemRows(ITEM_Q);
+  if (onPage('items') && ITEM_Q) filterItemRows(ITEM_Q);
 };
 
 /* 注册时间：从抓取器原始数据文件里直接读官服 create_time（纯本地，不上传） */
@@ -14218,6 +14330,11 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
         if (g2) gname = g2.t;
       }
       if (typeof PAGES_BY_K !== "undefined" && PAGES_BY_K[PAGE]) pname = PAGES_BY_K[PAGE].t;
+      /* v4.09 宿主页把当前胶囊名缀上，面包屑才看得出在哪个分页 */
+      if (typeof PAGE_TABS !== "undefined" && PAGE_TABS[PAGE]){
+        var _tb = PAGE_TABS[PAGE].tabs.filter(function(t){ return t.k === PTAB[PAGE]; })[0];
+        if (_tb && _tb.t !== pname) pname = pname + ' · ' + _tb.t;
+      }
     }catch(e){}
     var crumb = (gname && gname !== pname)
       ? E(gname) + ' <span>›</span> <b>' + E(pname) + '</b>'
