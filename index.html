@@ -2026,7 +2026,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.11</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.12</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3396,6 +3396,8 @@ function openText(text, name, size){
     setStatus('打开失败：这不是旅行青蛙存档', 'err'); toast('文件里没有 pictures / collections', 'err'); return;
   }
   S = r.save; ENV = r.env; ENCRYPTED = r.encrypted; FNAME = name; FSIZE = size || text.length;
+  normalizeHouseRows();   // v4.12：旧档里字符串 id / 重复行自愈（改动会算进基线，不出现在改动清单）
+
   ORIGINAL = text;
   SRC_FMT = r.kind || 'plain';        // 来源格式系：plain(官服/v14) | v4(离线版4.0)
   V4_RAW = r.v4raw || null;           // 4.0 原始明文快照，导出 4.0 时保真
@@ -6587,6 +6589,29 @@ function paneField(){
       '</div>';
   }).join('') || '<p class="unit">现在没有种着东西</p>';
 
+  /* v4.12 土壤肥力：田地页直接按星级改。肥力是 0–4 的小数，星级 = floor，
+     游戏里掉一颗星就是掉 1 份，所以点星级写整数最直观，要小数走下面的精确值。 */
+  const fertV = Math.max(0, Math.min(4, Number(g.fertility) || 0));
+  const fertStar = Math.max(0, Math.min(3, Math.floor(fertV + 1e-9)));
+  const fertCard = '<div class="card">' +
+    '<div class="card-h"><h2>土壤肥力</h2>' +
+      '<span class="hint">' + fertV.toFixed(2) + ' 份 · ' + fertStar + ' 星</span></div>' +
+    '<div class="row"><label>星级</label><div class="ctl">' +
+      '<div class="tabs" style="margin:0">' +
+        [0, 1, 2, 3].map(v => '<button class="tab' + (v === fertStar ? ' on' : '') +
+          '" data-act="set-fert" data-v="' + v + '"' +
+          (v ? '' : ' title="0 星时植物停止生长"') + '>' + v + ' 星</button>').join('') +
+      '</div></div></div>' +
+    '<div class="row"><label>精确值</label><div class="ctl">' +
+      '<input type="number" id="fertFine" step="0.05" min="0" max="4" style="width:132px;flex:none" ' +
+      'value="' + fertV.toFixed(2) + '">' +
+      '<span class="unit">0 – 4 份（4 份是满）</span></div></div>' +
+    '<p class="unit" style="margin:0 12px 12px;line-height:1.7">' +
+      '星级 = 肥力取整：0–1 是 0 星、1–2 是 1 星、2–3 是 2 星、3–4 是 3 星。' +
+      '点星级写入整数（2 星 = 2.00），要小数用上面的精确值。' +
+      '<b>0 星时植物停长</b>；低于 1 份时每 3 天晚 20:00 自然补回 1 份。</p>' +
+    '</div>';
+
   const box = (g.box || []).map((v, i) =>
     '<button class="pkbtn" data-seed="' + i + '">' + slotInner('it', v, '空格') + '</button>').join('');
 
@@ -6632,9 +6657,11 @@ function paneField(){
         '<b>上限 3 写死在游戏代码里</b>，存档只能改剩余次数；写超过 3 会被游戏读档时改回 3。</p>' +
     '</div>' +
 
+    fertCard +
+
     '<div class="card">' +
       '<div class="card-h"><h2>正在种</h2><span class="hint">肥力 ' +
-        (g.fertility != null ? Number(g.fertility).toFixed(2) : '—') + '</span></div>' +
+        (g.fertility != null ? fertV.toFixed(2) + '（' + fertStar + ' 星）' : '—') + '</span></div>' +
       plants +
     '</div>' +
 
@@ -10587,6 +10614,17 @@ function handleExtra(t){
     render(); return true;
   }
   /* v3.84 田地款式带图：原来是 clv-var 下拉，已换成图集按钮，分支移除 */
+  /* v4.12 田地页：肥力精确值 */
+  if (t.id === 'fertFine') {
+    let v = Number(t.value);
+    if (!isFinite(v)) return true;
+    v = Math.max(0, Math.min(4, Math.round(v * 1000) / 1000));
+    S.garden = S.garden || {}; S.garden.fertility = v;
+    dirty.add('yard'); updateMeter();
+    const hd = t.closest('.card') && t.closest('.card').querySelector('.card-h .hint');
+    if (hd) hd.textContent = v.toFixed(2) + ' 份 · ' + Math.max(0, Math.min(3, Math.floor(v + 1e-9))) + ' 星';
+    return true;
+  }
   if (t.id === 'f_charges') {
     let v = Math.round(+t.value); if (!isFinite(v)) v = 1;
     v = Math.max(0, Math.min(3, v)); if (String(v) !== t.value) t.value = v;
@@ -12147,6 +12185,15 @@ function doAction(name, btn){
       : '称号时间记录正常（无需修复）');
     render(); return;
   }
+  /* v4.12 田地页：按星级设肥力（写整数） */
+  if (name === 'set-fert') {
+    const v = Math.max(0, Math.min(4, Math.round(Number(btn.dataset.v) || 0)));
+    S.garden = S.garden || {};
+    S.garden.fertility = v;
+    dirty.add('yard'); updateMeter(); render();
+    toast('肥力已设为 ' + v + '.00（' + Math.floor(v + 1e-9) + ' 星' + (v ? '' : '，植物不长') + '）');
+    return;
+  }
   if (name === 'chg-charges') {
     const cur = Math.max(0, Math.min(3, Math.round(Number((S.cloverField || {}).charges) || 0)));
     const v = Math.max(0, Math.min(3, cur + (Number(btn.dataset.d) || 0)));
@@ -13028,9 +13075,15 @@ document.addEventListener('click', e => {
 function addItem(id, cell){ addItemN(id, 1, cell); }
 /* v4.07 支持一次加 n 个（列表行上的 +1 / +10 共用这一条路径） */
 function addItemN(id, n, cell){
+  /* v4.12：按钮上取下来的是字符串。以前直接把字符串写进 house，结果是
+     ① 和已有的数字行匹配不上，越加越多条重复；
+     ② 导出校验报「house 里每项都必须是 {item_id, count} 且都是数字」。
+     这里统一转成数字再比、再写。 */
+  id = Number(id);
+  if (!Number.isFinite(id)) return;
   n = Math.max(1, Math.round(Number(n) || 1));
   const h = S.house || (S.house = []);
-  let ex = h.find(r => r.item_id === id);
+  let ex = h.find(r => Number(r.item_id) === id);
   const had = !!ex;
   const cap = itemCap(id);
   const before = ex ? (Number(ex.count) || 0) : 0;
@@ -13052,6 +13105,35 @@ function addItemN(id, n, cell){
   const nm = (ITEM_MAP.get(id) || {}).n || ('#' + id);
   if (atCap && isCapped(id)) toast('「' + nm + '」最多 ' + cap + ' 个，已到上限');
   else toast(had ? ('「' + nm + '」+' + n) : ('已添加「' + nm + '」'));
+}
+
+/* v4.12：读档时自愈 house —— 旧版「添加道具」留下的字符串 id / 数量统一转数字，
+   同 id 的重复行合并成一条（数量取较大值）。返回修了几处，0 表示没动。 */
+function normalizeHouseRows(){
+  if (!S || !Array.isArray(S.house)) return 0;
+  const num = v => (typeof v === 'number' && isFinite(v)) ? v
+    : (typeof v === 'string' && /^\s*\d+\s*$/.test(v) ? Number(v) : null);
+  let fixed = 0;
+  const out = [], byId = new Map();
+  S.house.forEach(r => {
+    if (!r || typeof r !== 'object') { out.push(r); return; }
+    const id = num(r.item_id);
+    let ct = num(r.count);
+    if (id === null) { out.push(r); return; }          // 实在认不出的留着，交给校验报出来
+    if (r.item_id !== id) fixed++;
+    if (ct === null) { ct = 1; fixed++; }
+    else if (r.count !== ct) fixed++;
+    const ex = byId.get(id);
+    if (ex) {                                          // 重复行：并成一条
+      const keep = Math.max(Number(ex.count) || 0, ct);
+      if (keep !== ex.count) { ex.count = keep; fixed++; }
+      return;
+    }
+    const row = Object.assign({}, r, { item_id: id, count: ct });
+    out.push(row); byId.set(id, row);
+  });
+  if (fixed) S.house = out;
+  return fixed;
 }
 
 /* 批量：给当前分类下的每种道具 +n（已有累加、没有新建）。
@@ -13110,6 +13192,7 @@ document.addEventListener('click', e => {
 function validate(){
   const errs = [], warns = [];
   if (!S || typeof S !== 'object') { errs.push('存档不是对象'); return { errs, warns }; }
+  normalizeHouseRows();   // v4.12：导出前再兜一次，字符串数字不再拦人
   if (S.createTime !== undefined && S.createTime !== null) {
     const ct = Number(S.createTime);
     if (!isFinite(ct) || ct < 0) errs.push('createTime 必须是非负 Unix 秒，现在是 ' + JSON.stringify(S.createTime));
@@ -13205,7 +13288,10 @@ function validate(){
   const hs = S.house;
   if (!Array.isArray(hs)) errs.push('house 必须是数组（仓库道具表）');
   else if (hs.some(x => !x || typeof x !== 'object' || typeof x.item_id !== 'number' || typeof x.count !== 'number')) {
-    errs.push('house 里每项都必须是 {item_id, count} 且都是数字');
+    const bad0 = hs.find(x => !x || typeof x !== 'object' ||
+      typeof x.item_id !== 'number' || typeof x.count !== 'number');
+    errs.push('house 里每项都必须是 {item_id, count} 且都是数字（第 ' +
+      (hs.indexOf(bad0) + 1) + ' 项是 ' + JSON.stringify(bad0) + '）');
   } else {
     const ids = hs.map(x => x.item_id);
     if (new Set(ids).size !== ids.length) warns.push('仓库里有重复的物品 id，游戏可能只认其中一条');
