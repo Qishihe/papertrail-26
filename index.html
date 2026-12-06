@@ -135,7 +135,9 @@ nav{
 .wrap{max-width:1020px}
 .page-h{display:flex;align-items:baseline;gap:var(--sp-2);margin:0 0 var(--sp-1)}
 .page-h h1{font-size:var(--fs-xl);margin:0;font-weight:700;}
-.page-h .sub{color:var(--ink3);font-size:var(--fs-xs)}
+.page-h .sub{color:var(--ink3);font-size:var(--fs-xs);min-width:0}
+/* v4.10 胶囊页副标题长短不一，别再把「手工台」这种三字标题挤成两行 */
+.page-h h1{flex:0 0 auto;white-space:nowrap}
 .page-desc{color:var(--ink3);font-size:var(--fs-xs);line-height:var(--lh-relaxed);margin:0 0 var(--sp-4);max-width:74ch}
 
 .card{
@@ -2005,7 +2007,7 @@ header>.brand{flex:none;white-space:nowrap}
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.09</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.10</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3494,12 +3496,14 @@ const PAGES = [
 /* v4.02 左侧导航按游戏位置重排
    庭院户外 → 屋内物件 → 收藏架 → 活动与任务 → 信箱社交 → 工具（最底）。
    保留原分组 key，只换标题与 items，兼容已存的展开状态。 */
-/* v4.09 全站合并：能并的都并成「宿主页 + 胶囊」，导航从 39 项收到 22 项。
+/* v4.10 许愿池并入「活动」（每月 1/15 日的限时活动）· 手工台的祈愿物改用独立页同款样式，
+   导航里的「祈愿物」并进手工台（21 项）。
+   v4.09 全站合并：能并的都并成「宿主页 + 胶囊」，导航从 39 项收到 21 项。
    被合并的页 key 仍在 PAGES / PAGE_FNS 里，只是改成 PAGE_TABS 的胶囊；
    全局搜索、时间记录、页内按钮命中子页时由 render() 自动折回宿主页。 */
 const NAV_GROUPS = [
   { k:'home',    ic:'❁', t:'庭院户外',   items:['field'] },
-  { k:'craft',   ic:'⌂', t:'屋内物件',   items:['items','furniture','desk','wish','touch','stamp'] },
+  { k:'craft',   ic:'⌂', t:'屋内物件',   items:['items','furniture','desk','touch','stamp'] },
   { k:'collect', ic:'▦', t:'收藏架',     items:['collection','encyplant','note','album'] },
   { k:'daily',   ic:'★', t:'活动与任务', items:['museum','daily'] },
   { k:'travel',  ic:'✉', t:'信箱社交',   items:['story','friend','mail','cards'] },
@@ -3573,12 +3577,11 @@ const PAGE_TABS = {
   },
   /* B · 院子四件事 */
   field: {
-    t: '庭院', ic: '❁', sub: '院子里的四件事：田地 · 庭院 · 花瓶 · 许愿池',
+    t: '庭院', ic: '❁', sub: '院子里的三件事：田地 · 庭院 · 花瓶',
     tabs: [
       { k:'field',    t:'田地',   d:'三叶草田：正在种的植物、一键长满' },
       { k:'yard',     t:'庭院',   d:'摆件款式、肥料格、物什制作配方' },
-      { k:'vase',     t:'花瓶',   d:'床边花瓶插了几朵 · 花盆里的三株' },
-      { k:'wishpool', t:'许愿池', d:'限时活动：投币、许愿、结算' }
+      { k:'vase',     t:'花瓶',   d:'床边花瓶插了几朵 · 花盆里的三株' }
     ]
   },
   /* C · 三个图鉴：都是「收集进度」 */
@@ -3628,10 +3631,11 @@ const PAGE_TABS = {
   },
   /* H · 活动 */
   museum: {
-    t: '活动', ic: '★', sub: '月度活动 · 周末选礼',
+    t: '活动', ic: '★', sub: '月度活动 · 周末选礼 · 许愿池',
     tabs: [
-      { k:'museum',  t:'月度活动', d:'14.5 年历、每月活动期号与货币' },
-      { k:'lottery', t:'周末选礼', d:'本期候选、答案与已挑' }
+      { k:'museum',   t:'月度活动', d:'14.5 年历、每月活动期号与货币' },
+      { k:'lottery',  t:'周末选礼', d:'本期候选、答案与已挑' },
+      { k:'wishpool', t:'许愿池',   d:'每月 1 日 / 15 日：每期 14 格、3 次机会' }
     ]
   },
   /* I · 时间记录：总览 + 各分类 */
@@ -3659,12 +3663,13 @@ const PAGE_TABS = {
   },
   /* 手工台（v4.08 起） */
   stamp: {
-    t: '手工台', ic: '✒', sub: '印章就是我们刻好的纪念品 · 祈愿物也在这一台',
+    t: '手工台', ic: '✒', sub: '印章就是我们刻好的纪念品 · 做好的祈愿物也放在这一台',
     tabs: [
       { k: 'stamp',       t: '纪念品',   d: '刻好的印章全在这里，可批量刻' },
       { k: 'time-making', t: '正在做',   d: '手工台此刻在做的活' },
-      { k: 'time-wish',   t: '祈愿物',   d: '做好的祈愿物与盖章时间' },
-      { k: 'time-stamp',  t: '刻制记录', d: '每枚印章的刻制时刻' }
+      { k: 'time-stamp',  t: '刻制记录', d: '每枚印章的刻制时刻' },
+      { k: 'wish',        t: '祈愿物',   d: '七种款式、完成度与做好时间，点格子补一张' },
+      { k: 'time-wish',   t: '祈愿时间', d: '每张祈愿物的做好 / 盖章时刻' }
     ]
   },
   /* K · 家具 + 工坊 + 不倒翁：都算「物什」 */
@@ -8003,7 +8008,7 @@ function paneWish(){
     '<div class="page-h"><h1>祈愿物</h1><span class="sub">' + wishs.length + ' 张手工祈愿物</span></div>' +
     '<p class="page-desc">手工台做的祈愿物，做完留给<b>下一次出门</b>生效。七种款式（1–7 号），' +
       '每张有 1–4 的完成度。<b>点 7 个格子可以补一张</b>，同一款可以有多张。' +
-      '许愿池是另一种限时活动，已拆到上面「许愿池」胶囊。</p>' +
+      '许愿池是另一种限时活动，在「活动」页的「许愿池」胶囊里。</p>' +
 
     '<div class="card"><div class="card-h"><h2>已有的祈愿物</h2>' +
       '<span class="hint">' + wishs.length + ' 张</span></div>' +
