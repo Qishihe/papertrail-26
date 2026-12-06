@@ -13481,6 +13481,7 @@ function fixCompostFutureTimes(){
 /* 导出：v14（加密明文档） / v40（4.0 扁平档）两个独立入口 */
 function doExport(kind){
   if (!S) return;
+  normalizeHouseRows();   // v4.12：先修旧版留下的字符串 id / 重复行，改动清单才算得准
   // 格式隔离：4.0 来源与 v14 不互通，禁止导出 v14
   if (kind === 'v14' && SRC_FMT === 'v4') {
     setStatus('4.0 存档与 v14 不互通，请用「导出4.0」', 'err');
