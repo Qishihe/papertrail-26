@@ -2012,6 +2012,15 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
   .bulk-more{display:inline-flex}
 }
 @media(min-width:721px){ .bulk-hide{display:inline-flex!important} }
+
+/* v4.14 头像 DIY：第三方捏咔页面内嵌 */
+.neka-stage{width:100%;height:760px;border:1px solid var(--line);border-radius:var(--r-md);
+  overflow:hidden;background:#fff}
+.neka-stage iframe{display:block;width:100%;height:100%;border:0}
+@media(max-width:720px){
+  .neka-stage{width:calc(100% + 40px);height:min(72vh,680px);margin-inline:-20px;
+    border-radius:0;border-inline:0}
+}
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
 (function(){try{
@@ -2026,7 +2035,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.13</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.14</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3510,6 +3519,7 @@ const PAGES = [
   { k: 'mail',       ic: '✉', t: '邮箱 / 通知' },
   { k: 'cards',      ic: '❀', t: '节日趣闻' },
   { k: 'repair',     ic: '✚', t: '存档体检' },
+  { k: 'avatardiy',  ic: '◕', t: '头像 DIY' },
   { k: 'custom',     ic: '✎', t: '自定义内容' },
   { k: 'raw',        ic: '{}', t: '原始数据' },
 ];
@@ -3528,7 +3538,7 @@ const NAV_GROUPS = [
   { k:'collect', ic:'▦', t:'收藏架',     items:['collection','encyplant','note','album'] },
   { k:'daily',   ic:'★', t:'活动与任务', items:['museum','lottery','wishpool','daily'] },
   { k:'travel',  ic:'✉', t:'信箱社交',   items:['story','friend','mail','cards'] },
-  { k:'sys',     ic:'⚙', t:'工具',       items:['money','sync','time','repair','custom'] },
+  { k:'sys',     ic:'⚙', t:'工具',       items:['money','sync','time','repair','avatardiy','custom'] },
 ];
 const PAGES_BY_K = {}; PAGES.forEach(p => { PAGES_BY_K[p.k] = p; });
 const GROUP_OF = {};   NAV_GROUPS.forEach(g => g.items.forEach(k => { GROUP_OF[k] = g.k; }));
@@ -9023,7 +9033,7 @@ const PAGE_FNS = {
   friend: paneFriend, animpic: paneAnimpic, touch: paneTouch,
   moment: paneMoment, wish: paneWish, wishpool: paneWishPool,
   time: paneTime, museum: paneMuseum, custom: paneCustom, lottery: paneLottery,
-  repair: paneRepair
+  repair: paneRepair, avatardiy: paneAvatarDiy
 };
 function paneFnFor(k){
   const tv = TIME_VIEW_BY_K[k];
@@ -10248,6 +10258,21 @@ function sxItemHtml(it){
     (acts ? '<div class="sx-acts">' + acts + '</div>' : '') +
   '</div>';
 }
+function paneAvatarDiy(){
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>头像 DIY</h1><span class="sub">捏咔 · 旅行青蛙头像</span></div>' +
+    '<p class="page-desc">把捏咔（neka.cc）上的「旅行青蛙头像 DIY」直接嵌在这里，' +
+      '可以搭配部件、颜色，做出自己的青蛙头像。这是<b>第三方网站</b>，需要联网；' +
+      '头像不会写进存档，也不会上传你的存档数据。想保存图片或看作者说明，点下面的「原站打开」。</p>' +
+    '<div class="card">' +
+      '<div class="card-h"><h2>头像制作台</h2>' +
+        '<span class="hint">由 neka.cc 提供</span>' +
+        '<a class="btn sm" href="https://www.neka.cc/composer/12842" target="_blank" rel="noopener noreferrer" style="margin-left:auto">原站打开 ↗</a></div>' +
+      '<div class="neka-stage"><iframe src="https://www.neka.cc/composer/12842" title="捏咔 · 旅行青蛙头像 DIY" referrerpolicy="no-referrer-when-downgrade"></iframe></div>' +
+    '</div>' +
+  '</div>';
+}
+
 function paneRepair(){
   const list = sxScan();
   const fixables = list.filter(x => (x.acts || []).some(a => a.run));
