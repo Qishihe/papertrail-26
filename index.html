@@ -2031,6 +2031,38 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
   .neka-actions{justify-content:flex-end}
   .neka-actions .hint{display:none}
 }
+
+/* ===== 聚会速查 v4.17（友情绘本页） ===== */
+.pg-now-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:var(--fs-sm);margin-bottom:8px}
+.pg-now-h b{font-size:var(--fs-md);color:var(--green)}
+.pg-bento{display:inline-flex;align-items:center;gap:4px;color:var(--ink2)}
+.pg-bento img{width:22px;height:22px;object-fit:contain}
+.pg-row{display:flex;align-items:flex-start;gap:8px;margin:6px 0}
+.pg-lab{flex:none;width:74px;font-size:var(--fs-xs);color:var(--ink3);padding-top:5px}
+.pg-chips{display:flex;flex-wrap:wrap;gap:5px}
+.pg-chip{display:inline-flex;align-items:center;gap:3px;border-radius:6px;padding:3px 6px;
+  font-size:var(--fs-xs);background:var(--greenL);border:1px solid var(--greenB);
+  color:var(--ink);white-space:nowrap}
+.pg-chip.like{background:var(--line2);border-color:var(--line);color:var(--ink2)}
+.pg-chip img{width:22px;height:22px;object-fit:contain}
+.pg-chip i{font-style:normal;opacity:.62;font-variant-numeric:tabular-nums}
+.pg-veg{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.pg-veg-h{font-size:var(--fs-xs);color:var(--ink2);margin-bottom:8px}
+.pg-veg-list{display:flex;gap:8px;flex-wrap:wrap}
+.pg-v{flex:1 1 140px;min-width:128px;border:1px solid var(--line);border-radius:var(--r-md);
+  padding:8px;text-align:center;background:var(--line2)}
+.pg-v img{width:34px;height:34px;object-fit:contain;display:block;margin:0 auto 3px}
+.pg-v b{display:block;font-size:var(--fs-xs);font-weight:600}
+.pg-v span{display:block;font-size:var(--fs-xs);color:var(--ink3);margin-top:3px;line-height:1.5}
+.pg-all{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.pg-all summary{cursor:pointer;font-size:var(--fs-xs);color:var(--green);list-style:none}
+.pg-all summary::-webkit-details-marker{display:none}
+.pg-all summary::before{content:'▸ ';}
+.pg-all[open] summary::before{content:'▾ ';}
+.pg-line{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line2);align-items:flex-start}
+.pg-line:last-child{border-bottom:none}
+.pg-line>b{flex:none;width:38px;font-size:var(--fs-xs);color:var(--ink2)}
+.pg-note{font-size:var(--fs-xs);color:var(--ink3);line-height:1.7;margin-top:10px}
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
 (function(){try{
@@ -2045,7 +2077,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.16</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.17</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -7579,6 +7611,68 @@ function paneNote(){
    ★ 最关键的一点：整个功能要「仓库里有友情绘本本体（道具 7001）」才开
    （offline-party.js PartyService.isOpen → InventoryService.furnitureOwned(draft, 7001)）。
    没有本体，游戏里「小仓库 → 友情绘本」根本进不去，收藏和页面也拿不到。 */
+
+/* 聚会速查 v4.17：25 种特产 x 6 位客人的口味，取自 offline-guest.js / cross-tastes.js / 日版 CharacterData */
+const PT_IDS = [4000, 4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4009, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4101, 4102, 4103, 4104];
+const PT_TASTE = [[20, 20, 80, 80, 80, 80, 10, 10, 20, 10, 10, 10, 10, 10, 20, 20, 20, 10, 20, 20, 40, 15, 10, 10, 10], [10, 10, 10, 10, 10, 10, 10, 10, 80, 10, 10, 10, 10, 10, 60, 80, 10, 10, 20, 20, 60, 75, 10, 10, 10], [10, 20, 20, 20, 20, 20, 80, 80, 60, 80, 80, 80, 80, 80, 20, 60, 20, 10, 80, 80, 10, 30, 80, 80, 80], [80, 60, 60, 60, 60, 60, 20, 20, 0, 20, 20, 20, 20, 20, 80, 80, 0, 60, 10, 10, 10, 60, 60, 60, 60], [0, 0, 0, 0, 0, 0, 80, 20, 60, 60, 80, 20, 80, 60, 0, 0, 0, 60, 80, 80, 80, 10, 10, 10, 10], [10, 10, 10, 10, 60, 10, 10, 60, 60, 10, 10, 10, 10, 10, 0, 0, 80, 80, 80, 10, 10, 60, 60, 80, 10]];
+const PT_GUESTS = ["困困", "胖胖", "跳跳", "慢慢", "嗡嗡", "浮浮"];
+const PT_BENTO = [16, 15, 33, 15, 33, 16];
+const PT_VEG = [4101, 4102, 4103, 4104];
+
+function ptChip(id, cls, val){
+  const src = ICONS['it:' + id];
+  return '<span class="pg-chip ' + cls + '" title="#' + id + ' · 口味 ' + val + '">' +
+    (src ? '<img src="' + src + '" alt="">' : '') + esc(itemName(id)) +
+    '<i>' + val + '</i></span>';
+}
+function ptList(g, lo, hi, cls){
+  let out = '';
+  PT_IDS.forEach((id, i) => {
+    const v = PT_TASTE[g][i];
+    if (v >= lo && v < hi) out += ptChip(id, cls, v);
+  });
+  return out;
+}
+function ptVegCard(id){
+  const i = PT_IDS.indexOf(id);
+  let who = [];
+  PT_GUESTS.forEach((nm, g) => { if (PT_TASTE[g][i] >= 60) who.push(nm + PT_TASTE[g][i]); });
+  return '<div class="pg-v"><img src="' + (ICONS['it:' + id] || '') + '" alt="">' +
+    '<b>' + esc(itemName(id)) + '</b><span>' + id + ' · ' + (who.join(' ') || '无') + '</span></div>';
+}
+function ptRow(label, html){
+  if (!html) return '';
+  return '<div class="pg-row"><span class="pg-lab">' + label + '</span><div class="pg-chips">' + html + '</div></div>';
+}
+function partyGuideCard(p){
+  const g = Number((p || {}).guest);
+  let cur;
+  if (g >= 0 && g < PT_GUESTS.length){
+    const b = PT_BENTO[g];
+    cur = '<div class="pg-now-h"><b>' + PT_GUESTS[g] + '</b>' +
+      '<span class="pg-bento">便当 <img src="' + (ICONS['it:' + b] || '') + '" alt="">' +
+      esc(itemName(b)) + '（' + b + '）</span></div>' +
+      ptRow('最爱 80+', ptList(g, 80, 999, '')) +
+      ptRow('喜欢 60–79', ptList(g, 60, 80, 'like'));
+  } else {
+    cur = '<div class="pg-now-h"><b>还没选邀请人</b><span class="pg-bento">在上方选一位，这里会直接给他配好便当和特产</span></div>';
+  }
+  let all = '';
+  PT_GUESTS.forEach((nm, i) => {
+    all += '<div class="pg-line"><b>' + nm + '</b><div class="pg-chips">' +
+      ptList(i, 80, 999, '') + ptList(i, 60, 80, 'like') + '</div></div>';
+  });
+  return '<div class="card"><div class="card-h"><h2>聚会奖励速查</h2>' +
+    '<span class="hint">深绿=最爱 80+ · 浅绿=喜欢 60–79</span></div>' +
+    cur +
+    '<div class="pg-veg"><div class="pg-veg-h">想早点回家：放任意一件自种蔬菜，时长 ×0.7（放多件不叠加）</div>' +
+    '<div class="pg-veg-list">' + PT_VEG.map(ptVegCard).join('') + '</div></div>' +
+    '<details class="pg-all"><summary>展开看六位客人的完整偏好</summary>' + all + '</details>' +
+    '<p class="pg-note">多带一件对味特产：抽奖券每次 +5%，第 3 格 +15%；80 和 60 效果一样。' +
+    '第 4 格固定 50%，跟带什么无关。</p>' +
+  '</div>';
+}
+
 function partyBookCount(){
   const id = Number(DATA.drawingBookId || 7001);
   return ((S.house || []).filter(r => Number(r.item_id) === id)
@@ -7764,6 +7858,7 @@ function paneDrawing(){
         '第 1 格必须是便当（#15 / #16 / #33 三选一），第 2-4 格必须放特产。</p>' +
     '</div>' +
 
+    partyGuideCard(p) +
     '<div class="card"><div class="card-h"><h2>绘卷页</h2>' +
       '<button class="btn sm" data-bulk="pp" data-mode="all">全部解锁</button>' +
       '<button class="btn sm" data-bulk="pp" data-mode="none">全部清除</button>' +
@@ -14768,3 +14863,4 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
 </script>
 </body>
 </html>
+/* v4.17 聚会奖励速查并入友情绘本页
