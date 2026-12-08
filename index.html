@@ -2077,7 +2077,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.18</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.19</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -5702,14 +5702,27 @@ function vaseStatusNow(dec){
   const age = Math.floor(Date.now() / 1000) - Number(dec.placedAt || 0);
   return age < vaseTimingOf(dec.putId).stage1 ? 1 : 2;
 }
+/* 花瓶阶段的两段语义按花材不同：蜡梅/木槿是花苞→开放（不枯萎），
+   其余（旅行花/野草/自种花）是鲜花/新鲜→枯萎。都只有 2 个显示态，满 total 花谢消失。 */
+function vasePhaseOf(id){
+  const v = vaseEffectOf(id), k = v ? v.k : '';
+  if (k === 'special') return { s1: '花苞', s2: '开放', wither: false };  // 蜡梅 / 木槿
+  if (k === 'wild')    return { s1: '新鲜', s2: '枯萎', wither: true };   // 野草
+  return { s1: '鲜花', s2: '枯萎', wither: true };                        // 旅行花 / 自种花
+}
 function vaseStageText(dec){
   const st = vaseStatusNow(dec);
   if (!st) return '空瓶';
-  const t = vaseTimingOf(dec.putId);
+  const t = vaseTimingOf(dec.putId), ph = vasePhaseOf(dec.putId);
   const age = Math.max(0, Math.floor(Date.now() / 1000) - Number(dec.placedAt || 0));
-  const left = Math.max(0, Math.floor((t.total - age) / 3600));
-  return '阶段 ' + st + ' · ' + (st === 1 ? '花苞（新鲜期）' : '开放（第二阶段）') +
-    ' · 已插 ' + Math.floor(age / 3600) + ' 小时 · 还剩约 ' + left + ' 小时';
+  const h1 = Math.round(t.stage1 / 3600), h2 = Math.round((t.total - t.stage1) / 3600);
+  const path = ph.s1 + ' ' + h1 + ' 小时 → ' + ph.s2 + ' ' + h2 + ' 小时 → 花谢消失';
+  const remain = st === 1
+    ? '距' + ph.s2 + '约 ' + Math.max(0, Math.floor((t.stage1 - age) / 3600)) + ' 小时'
+    : '距花谢约 ' + Math.max(0, Math.floor((t.total - age) / 3600)) + ' 小时';
+  return '第 ' + st + ' 阶段 · ' + (st === 1 ? ph.s1 : ph.s2) +
+    ' · 已插 ' + Math.floor(age / 3600) + ' 小时 · ' + remain +
+    '<br><span class="unit">' + path + (ph.wither ? '' : '（这一枝不枯萎）') + '</span>';
 }
 
 /* 花瓶插花编辑：真源是 garden.plants（游戏 offline-garden.js 的 flowerpotFields()
@@ -5799,6 +5812,7 @@ function decoCard(){
       ' 种花材 · 当前插「' + (putId ? esc(decoName(putId)) : '空') + '」</span></div>' +
     '<p class="unit" style="margin:-4px 0 8px">这是房间里床 / 桌边的花瓶（水仙、蜡梅、角堇…）。' +
       '每种花材的数量就是你插了几朵，「插上」决定瓶里展示哪一朵。' +
+      '花会随时间自己变化：蜡梅/木槿走「花苞→开放」不枯萎，其余走「鲜花→枯萎」，到寿命尽头自动花谢消失。' +
       '花材数据来自官服存档。</p>' +
     '<p class="unit" style="margin:-4px 0 8px;color:var(--green)">' +
       (DATA.vaseEffects || []).map(v => '<b>' + esc(v.e) + '</b>（' + esc(v.d) + '）').join('<br>') +
@@ -5806,8 +5820,8 @@ function decoCard(){
     (putId ? '<div class="row"><label>瓶中阶段</label><div class="ctl">' +
       '<span class="unit">' + vaseStageText(dec) + '</span>' +
       '<button class="btn sm' + (vaseStatusNow(dec) === 2 ? ' on' : '') + '" data-deco-stage ' +
-        'title="改插花时间，直接切花苞 / 开放，不改库存">' +
-        (vaseStatusNow(dec) === 1 ? '切到开放' : '切回花苞') + '</button>' +
+        'title="改插花时间，直接切第 1 / 第 2 阶段，不改库存">' +
+        (vaseStatusNow(dec) === 1 ? '切到' + vasePhaseOf(putId).s2 : '切回' + vasePhaseOf(putId).s1) + '</button>' +
       '</div></div>' : '') +
     (rows || '<p class="unit">这个花瓶还没有花材，点下面按钮添加。</p>') +
     '<div class="row"><label>添加花材</label><div class="ctl">' +
@@ -11495,19 +11509,19 @@ pane.addEventListener('click', e => {
     render(); dirty.add('decoration'); updateMeter();
     return;
   }
-  /* 床边花瓶：切花苞 / 开放（改 placedAt，游戏按时间算 status） */
+  /* 床边花瓶：切第 1 / 第 2 阶段（改 placedAt，游戏按时间算 status） */
   const dst = e.target.closest('[data-deco-stage]');
   if (dst) {
     const dec = S.decoration || (S.decoration = {});
     const id = Number(dec.putId) || 0;
     if (!id) { toast('先选一朵插上'); return; }
     const t = vaseTimingOf(id), now = Math.floor(Date.now() / 1000);
-    const from = vaseStatusNow(dec);
+    const ph = vasePhaseOf(id), from = vaseStatusNow(dec);
     dec.placedAt = from === 1 ? (now - t.stage1 - 60) : now;
     dec.moodAt = now;                       // 消气结算基准一起对齐，避免下次 tick 倒算
     if (from === 1) dec.stage2Seen = true;  // 进第二阶段会点亮百科「插花2」，与游戏 tick 一致
     render(); dirty.add('decoration'); updateMeter();
-    toast('瓶中已切到' + (from === 1 ? '开放' : '花苞'));
+    toast('瓶中已切到' + (from === 1 ? ph.s2 : ph.s1));
     return;
   }
 
@@ -14912,3 +14926,4 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
 </html>
 <!-- /* v4.17 聚会奖励速查并入友情绘本页 */ -->
 <!-- /* v4.18 床边花瓶阶段切换 -->
+<!-- /* v4.19 修正花瓶阶段语义（枯萎/花谢） -->
