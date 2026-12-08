@@ -2077,7 +2077,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.17</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.18</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -5687,6 +5687,31 @@ function vaseEffectLabel(id){
   return v ? v.e : '';
 }
 
+/* 床边花瓶阶段：游戏按 placedAt + 花材时长实时算 status 1（花苞）/ 2（开放）。
+   时长与 offline-garden.js 的 vaseTiming 对齐；正式版 vaseHour=3600。 */
+function vaseTimingOf(id){
+  const v = vaseEffectOf(id), k = v ? v.k : '';
+  const H = 3600, D = 24 * H;
+  if (k === 'special') return { stage1: D,      total: 7 * D };
+  if (k === 'travel')  return { stage1: 108*H,  total: 6 * D };
+  if (k === 'wild')    return { stage1: 36*H,   total: 2 * D };
+  return                     { stage1: 4 * D,   total: 5 * D };
+}
+function vaseStatusNow(dec){
+  if (!dec || !(Number(dec.putId) > 0)) return 0;
+  const age = Math.floor(Date.now() / 1000) - Number(dec.placedAt || 0);
+  return age < vaseTimingOf(dec.putId).stage1 ? 1 : 2;
+}
+function vaseStageText(dec){
+  const st = vaseStatusNow(dec);
+  if (!st) return '空瓶';
+  const t = vaseTimingOf(dec.putId);
+  const age = Math.max(0, Math.floor(Date.now() / 1000) - Number(dec.placedAt || 0));
+  const left = Math.max(0, Math.floor((t.total - age) / 3600));
+  return '阶段 ' + st + ' · ' + (st === 1 ? '花苞（新鲜期）' : '开放（第二阶段）') +
+    ' · 已插 ' + Math.floor(age / 3600) + ' 小时 · 还剩约 ' + left + ' 小时';
+}
+
 /* 花瓶插花编辑：真源是 garden.plants（游戏 offline-garden.js 的 flowerpotFields()
    从 plants(draft) 重新生成 plant_list，存档里 flowerpot.plant_list 会被覆盖）。
    3 个种植位 index=1/2/3；每株 {index,id,seed,variant,stage,growth,lastAt}，id=seed*100+variant。 */
@@ -5778,6 +5803,12 @@ function decoCard(){
     '<p class="unit" style="margin:-4px 0 8px;color:var(--green)">' +
       (DATA.vaseEffects || []).map(v => '<b>' + esc(v.e) + '</b>（' + esc(v.d) + '）').join('<br>') +
       '</p>' +
+    (putId ? '<div class="row"><label>瓶中阶段</label><div class="ctl">' +
+      '<span class="unit">' + vaseStageText(dec) + '</span>' +
+      '<button class="btn sm' + (vaseStatusNow(dec) === 2 ? ' on' : '') + '" data-deco-stage ' +
+        'title="改插花时间，直接切花苞 / 开放，不改库存">' +
+        (vaseStatusNow(dec) === 1 ? '切到开放' : '切回花苞') + '</button>' +
+      '</div></div>' : '') +
     (rows || '<p class="unit">这个花瓶还没有花材，点下面按钮添加。</p>') +
     '<div class="row"><label>添加花材</label><div class="ctl">' +
       '<button class="pkbtn" data-deco-add style="min-width:220px">＋ 选一种花插进花瓶</button>' +
@@ -11464,6 +11495,22 @@ pane.addEventListener('click', e => {
     render(); dirty.add('decoration'); updateMeter();
     return;
   }
+  /* 床边花瓶：切花苞 / 开放（改 placedAt，游戏按时间算 status） */
+  const dst = e.target.closest('[data-deco-stage]');
+  if (dst) {
+    const dec = S.decoration || (S.decoration = {});
+    const id = Number(dec.putId) || 0;
+    if (!id) { toast('先选一朵插上'); return; }
+    const t = vaseTimingOf(id), now = Math.floor(Date.now() / 1000);
+    const from = vaseStatusNow(dec);
+    dec.placedAt = from === 1 ? (now - t.stage1 - 60) : now;
+    dec.moodAt = now;                       // 消气结算基准一起对齐，避免下次 tick 倒算
+    if (from === 1) dec.stage2Seen = true;  // 进第二阶段会点亮百科「插花2」，与游戏 tick 一致
+    render(); dirty.add('decoration'); updateMeter();
+    toast('瓶中已切到' + (from === 1 ? '开放' : '花苞'));
+    return;
+  }
+
   /* 床边花瓶：设为瓶中当前展示的花（putId） */
   const dp = e.target.closest('[data-deco-put]');
   if (dp) {
@@ -14864,3 +14911,4 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
 </body>
 </html>
 <!-- /* v4.17 聚会奖励速查并入友情绘本页 */ -->
+<!-- /* v4.18 床边花瓶阶段切换 -->
