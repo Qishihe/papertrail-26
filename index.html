@@ -2067,6 +2067,53 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 .pg-return{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .pg-return-t{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:700;color:var(--green);margin-bottom:8px}
 .pg-return-t::before{content:"";width:3px;height:13px;background:var(--green);border-radius:var(--r-sm)}
+/* ===== 嘟嘟商店速查 v4.23（活动与任务组独立页） ===== */
+.dd-rule{font-size:var(--fs-xs);color:var(--ink3);line-height:1.7;margin:2px 0 10px}
+.dd-sec{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.dd-sec:first-child{border-top:none;padding-top:0;margin-top:0}
+.dd-sec-t{display:flex;align-items:center;gap:7px;font-size:var(--fs-md);font-weight:700;color:var(--ink);margin:0 0 9px}
+.dd-sec-t::before{content:"";width:3px;height:15px;background:var(--green);border-radius:var(--r-sm);flex:none}
+.dd-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:0 0 4px}
+.dd-kv-i{border:1px solid var(--line);border-radius:var(--r-md);padding:9px 11px;background:var(--line2)}
+.dd-kv-i b{display:block;font-size:var(--fs-sm);color:var(--green);margin-bottom:3px}
+.dd-kv-i span{font-size:var(--fs-xs);color:var(--ink2);line-height:1.6}
+.dd-tbl{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.dd-tbl th{background:var(--line2);color:var(--ink2);font-size:var(--fs-xs);text-align:left;padding:7px 9px;border-bottom:1px solid var(--line)}
+.dd-tbl td{padding:7px 9px;border-bottom:1px solid var(--line2);vertical-align:top}
+.dd-rule-tbl th:first-child,.dd-rule-tbl td:first-child{width:132px;white-space:nowrap}
+.dd-tbl tr:last-child td{border-bottom:none}
+.dd-price{color:var(--green);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dd-low{color:var(--ink3);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
+.dd-id{color:var(--ink3);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
+.dd-flag{display:inline-block;font-size:var(--fs-xs);color:var(--ink3);background:var(--line2);border:1px solid var(--line);border-radius:var(--r-sm);padding:1px 6px;margin-left:5px;white-space:nowrap}
+.dd-grp{border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:8px;background:#fff;overflow:hidden}
+.dd-grp>summary{list-style:none;cursor:pointer;padding:9px 12px;display:flex;align-items:center;gap:9px;background:var(--panel)}
+.dd-grp>summary::-webkit-details-marker{display:none}
+.dd-grp>summary:hover{background:var(--line2)}
+.dd-grp>summary .ar{width:11px;flex:none;font-size:var(--fs-xs);color:var(--ink3);transition:transform .16s}
+.dd-grp[open]>summary .ar{transform:rotate(90deg)}
+.dd-grp>summary .nm{font-size:var(--fs-sm);font-weight:600;color:var(--ink)}
+.dd-grp>summary .meta{font-size:var(--fs-xs);color:var(--ink3)}
+.dd-grp>summary .num{margin-left:auto;font-size:var(--fs-xs);color:var(--green);font-weight:600;font-variant-numeric:tabular-nums}
+.dd-grp-body{padding:2px 12px 10px}
+.dd-hint{font-size:var(--fs-xs);color:var(--ink3);margin:7px 0 4px;line-height:1.6}
+.dd-search{width:100%;height:34px;border:1px solid var(--line);border-radius:var(--r-md);padding:0 11px;font-size:var(--fs-sm);background:#fff;color:var(--ink);margin-bottom:10px}
+.dd-cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.dd-cat{padding:4px 11px;border-radius:var(--r-full);border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:var(--fs-xs);cursor:pointer;transition:all .12s}
+.dd-cat:hover{border-color:var(--greenB);color:var(--green)}
+.dd-cat.on{background:var(--green);border-color:var(--green);color:#fff}
+.dd-empty{padding:16px;text-align:center;color:var(--ink3);font-size:var(--fs-xs)}
+@media (max-width:640px){
+  .dd-kv{grid-template-columns:1fr}
+  .dd-grp>summary .meta{display:none}
+  .dd-tbl,.dd-tbl thead,.dd-tbl tbody,.dd-tbl tr,.dd-tbl th,.dd-tbl td{display:block;width:100% !important}
+  .dd-tbl thead{display:none}
+  .dd-tbl tr{border:1px solid var(--line2);border-radius:var(--r-md);padding:7px 9px;margin-bottom:7px}
+  .dd-tbl td{border:none;padding:3px 0;display:flex;gap:8px}
+  .dd-rule-tbl th:first-child,.dd-rule-tbl td:first-child{width:auto;white-space:normal}
+  .dd-tbl td::before{content:attr(data-l);flex:none;width:58px;color:var(--ink3);font-size:var(--fs-xs)}
+}
+
 .pg-rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pg-r{margin:0;background:var(--line2);border:1px solid var(--line);border-radius:var(--r-md);padding:8px 10px}
 .pg-r b{display:block;font-size:var(--fs-xs);color:var(--green);margin-bottom:3px}
@@ -2091,7 +2138,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.22</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v4.23</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -3572,6 +3619,7 @@ const PAGES = [
   { k: 'museum',     ic: '★', t: '月度活动' },
   /* v3.89 周末选礼答案面板 */
   { k: 'lottery',    ic: '✧', t: '周末选礼' },
+  { k: 'dudu',      ic: '◈', t: '嘟嘟商店' },
   { k: 'mail',       ic: '✉', t: '邮箱 / 通知' },
   { k: 'cards',      ic: '❀', t: '节日趣闻' },
   { k: 'repair',     ic: '✚', t: '存档体检' },
@@ -3592,7 +3640,7 @@ const NAV_GROUPS = [
   { k:'home',    ic:'❁', t:'庭院户外',   items:['field'] },
   { k:'craft',   ic:'⌂', t:'屋内物件',   items:['items','furniture','desk','touch','stamp'] },
   { k:'collect', ic:'▦', t:'收藏架',     items:['collection','encyplant','note','album'] },
-  { k:'daily',   ic:'★', t:'活动与任务', items:['museum','lottery','wishpool','daily'] },
+  { k:'daily',   ic:'★', t:'活动与任务', items:['museum','lottery','wishpool','dudu','daily'] },
   { k:'travel',  ic:'✉', t:'信箱社交',   items:['story','friend','mail','cards'] },
   { k:'sys',     ic:'⚙', t:'工具',       items:['money','sync','time','repair','avatardiy','custom'] },
 ];
@@ -9201,6 +9249,7 @@ const PAGE_FNS = {
   friend: paneFriend, animpic: paneAnimpic, touch: paneTouch,
   moment: paneMoment, wish: paneWish, wishpool: paneWishPool,
   time: paneTime, museum: paneMuseum, custom: paneCustom, lottery: paneLottery,
+  dudu: paneDudu,
   repair: paneRepair, avatardiy: paneAvatarDiy
 };
 function paneFnFor(k){
@@ -9591,6 +9640,159 @@ function paneLottery(){
   return '<div class="wrap">' + head + kv + pop +
     ansRows + tips + pendHtml + '</div>';
 }
+
+/* ===== 嘟嘟商店速查 v4.23 数据与渲染 ===== */
+const DD_RULE_ROWS = [
+  ['普通材料', '7 选 4', '20', '库存 3；周末可随机 1 件半价'],
+  ['风格材料（稀有）', '8 选 2（等概率）', '200', '库存 1；节日当天全部半价 100；部分风格有 100/150 低价档'],
+  ['庭院物什材料', '4 选 1', '150 / 200', '库存 1；需先有对应图纸且还有没做出的款式'],
+  ['肥料', '6 选 1', '100 / 200 / 300', '水溶 / 缓释合成一格，库存随机 1–3'],
+  ['实用工具', '合格的全上', '750', '库存 1；需先有对应简易工具，买过不再上'],
+  ['家具图纸', '未拥有的随机 1 张', '500', '库存 1；买一次终身有效'],
+  ['朽木 / 显影液', '4 选 1', '10 / 500 / 1000 / 1500', '库存随机 1–3'],
+  ['种子 / 种球', '每天固定 1 种', '50 / 150', '库存随机 1–3；同一天多次来访不换'],
+  ['护符', '1 种', '375 / 550', '库存 1；彩叶幸运草 550 只有 5%，其余五种各 19%'],
+  ['花材', '50% 带 1 种', '88 / 288', '库存随机 1–3；野草 88 占七成，蜡梅/木槿/桂花等 288'],
+  ['地方特色便当', '50% 带 1 种', '350', '库存 1'],
+  ['特殊食物', '30% 带 1 种', '375', '库存 1；知音茶 / 枫叶糖 / 小鱼饼干 / 棒棒糖 / 伴柠伴桔'],
+  ['节气食物', '每次 1 种（当季）', '375', '库存 3；原价 300 的 10% 抽低价档'],
+  ['博物馆门票', '30% 带 1 张', '375', '库存 1；离线版新增，官服没有'],
+  ['日本旅行券', '50% 带 1 张', '500', '库存 1；20% 概率八折 400'],
+  ['成品家具', '每周 10% 抽 1 件', '999', '库存 1；买下直接进家具库，不打折'],
+  ['周年庆家具礼袋', '每周 5%', '0', '库存 1；随机开一件未拥有的家具'],
+  ['工具套装', '缺简易工具时每次必带', '0', '终身领一次，领过不再出现']
+];
+const DD_GROUPS = {"toolbag": [{"id": 5001, "name": "工具套装", "prices": [1]}], "flower": [{"id": 202101, "name": "蜡梅", "prices": [288, 300]}, {"id": 202102, "name": "木槿", "prices": [288, 300]}, {"id": 202103, "name": "狗尾草", "prices": [88]}, {"id": 202104, "name": "知风草", "prices": [88]}, {"id": 202105, "name": "蓼", "prices": [88]}, {"id": 202106, "name": "蒲公英", "prices": [88]}, {"id": 202107, "name": "兔尾草", "prices": [88]}, {"id": 202108, "name": "桂花", "prices": [288, 300]}, {"id": 202109, "name": "丁香", "prices": [288, 300]}, {"id": 202110, "name": "建兰", "prices": [288, 300]}, {"id": 202111, "name": "水仙", "prices": [288, 300]}, {"id": 202112, "name": "君子兰", "prices": [288, 300]}], "tool": [{"id": 10211, "name": "实用锯子", "prices": [750]}, {"id": 10212, "name": "实用毛刷", "prices": [750]}, {"id": 10213, "name": "实用锤子", "prices": [750]}, {"id": 10214, "name": "实用棒针", "prices": [750]}, {"id": 10215, "name": "实用小刀", "prices": [750]}], "seasonalfood": [{"id": 20, "name": "腊八粥", "prices": [375]}, {"id": 21, "name": "三鲜素春卷", "prices": [375]}, {"id": 22, "name": "银耳炖雪梨", "prices": [375]}, {"id": 23, "name": "香椿拌豆腐", "prices": [375]}, {"id": 24, "name": "蜜渍枇杷", "prices": [375]}, {"id": 25, "name": "蒜蓉蒸丝瓜", "prices": [375]}, {"id": 26, "name": "西瓜冰沙", "prices": [375]}, {"id": 27, "name": "地三鲜", "prices": [375]}, {"id": 28, "name": "野苋菜汤", "prices": [375]}, {"id": 29, "name": "蓝莓山药泥", "prices": [375]}, {"id": 30, "name": "甘蔗马蹄水", "prices": [375]}, {"id": 31, "name": "白玉蒸蛋", "prices": [375]}, {"id": 35, "name": "核桃枣泥糕", "prices": [375]}, {"id": 36, "name": "泡椒春笋", "prices": [375]}, {"id": 37, "name": "桃花酥", "prices": [375]}, {"id": 38, "name": "艾草青团", "prices": [375]}, {"id": 39, "name": "立夏饭", "prices": [375]}, {"id": 40, "name": "芒种梅", "prices": [375]}, {"id": 41, "name": "烧仙草", "prices": [375]}, {"id": 42, "name": "莲子百合糕", "prices": [375]}, {"id": 43, "name": "桂花糯米藕", "prices": [375]}, {"id": 44, "name": "冰糖葫芦", "prices": [375]}, {"id": 45, "name": "红糖糍粑", "prices": [375]}, {"id": 46, "name": "南瓜排叉素饺子", "prices": [375]}], "giftpack": [{"id": 5002, "name": "材料套装", "prices": [1]}, {"id": 5003, "name": "大袋种子", "prices": [50]}, {"id": 5101, "name": "种子盲盒", "prices": [75]}], "finished": [{"id": 201001, "name": "书桌·古琴", "prices": [999]}, {"id": 201002, "name": "衣柜·古琴", "prices": [999]}, {"id": 201003, "name": "森之国度·小鱼干", "prices": [999]}, {"id": 201004, "name": "森之国度·小鱼冻", "prices": [999]}, {"id": 201008, "name": "森之国度·猫猫帽", "prices": [999]}, {"id": 201009, "name": "迎春花盆", "prices": [998]}], "base": [{"id": 10001, "name": "松木", "prices": [20]}, {"id": 10002, "name": "楠竹", "prices": [20]}, {"id": 10003, "name": "砂石", "prices": [20]}, {"id": 10004, "name": "灯芯草", "prices": [20]}, {"id": 10005, "name": "粗布", "prices": [20]}, {"id": 10006, "name": "毛边纸", "prices": [20]}, {"id": 10007, "name": "铜块", "prices": [20]}], "rare": [{"id": 10101, "name": "岩纹石", "prices": [200]}, {"id": 10102, "name": "正丹纸", "prices": [100, 200]}, {"id": 10103, "name": "棕榈叶", "prices": [100, 200]}, {"id": 10104, "name": "海螺贝", "prices": [200]}, {"id": 10105, "name": "紫檀木", "prices": [200]}, {"id": 10106, "name": "细篷布", "prices": [200]}, {"id": 10107, "name": "秋芦荻", "prices": [150, 200]}, {"id": 10108, "name": "织彩带", "prices": [100, 200]}], "courtyard": [{"id": 11001, "name": "植物果实", "prices": [150, 200]}, {"id": 11002, "name": "彩色彩泥", "prices": [150, 200]}, {"id": 11101, "name": "手工合页", "prices": [150, 200]}, {"id": 11102, "name": "彩色编绳", "prices": [150, 200]}], "anniv": [{"id": 204001, "name": "周年庆·家具礼袋", "prices": [22]}], "paper": [{"id": 10301, "name": "墙壁粉刷图册", "prices": [500]}, {"id": 10302, "name": "地板构造指南", "prices": [500]}, {"id": 10303, "name": "阁楼选材要点", "prices": [500]}, {"id": 10304, "name": "栏杆样式大全", "prices": [500]}, {"id": 10305, "name": "窗户制作教程", "prices": [500]}, {"id": 10306, "name": "仓门制作工艺", "prices": [500]}, {"id": 10307, "name": "帘幕设计图解", "prices": [500]}, {"id": 10308, "name": "地图装饰图解", "prices": [500]}, {"id": 10309, "name": "床铺样式大全", "prices": [500]}, {"id": 10310, "name": "花瓶款式大全", "prices": [500]}, {"id": 10311, "name": "便签款式图册", "prices": [500]}, {"id": 10312, "name": "书桌设计工艺", "prices": [500]}, {"id": 10313, "name": "坐垫制作图解", "prices": [500]}, {"id": 10314, "name": "储柜收纳技巧", "prices": [500]}, {"id": 10315, "name": "装饰品工艺", "prices": [500]}, {"id": 10316, "name": "箱子款式大全", "prices": [500]}, {"id": 10317, "name": "餐桌制作工艺", "prices": [500]}, {"id": 10318, "name": "餐椅制作工艺", "prices": [500]}, {"id": 10319, "name": "地毯编织技巧", "prices": [500]}, {"id": 10320, "name": "厨房灶台构造", "prices": [500]}, {"id": 10321, "name": "厨房水缸构造", "prices": [500]}, {"id": 10322, "name": "试衣镜图册", "prices": [500]}, {"id": 10323, "name": "衣帽架选材", "prices": [500]}, {"id": 10324, "name": "屏风结构工艺", "prices": [500]}, {"id": 10325, "name": "照明装置大全", "prices": [500]}, {"id": 10326, "name": "衣柜制作工法", "prices": [500]}, {"id": 10327, "name": "杂物储藏技巧", "prices": [500]}, {"id": 10328, "name": "音乐装置图纸", "prices": [500]}], "fert": [{"id": 20001, "name": "一号水溶肥", "prices": [100]}, {"id": 20002, "name": "二号水溶肥", "prices": [200]}, {"id": 20003, "name": "三号水溶肥", "prices": [300]}, {"id": 20004, "name": "缓释肥一号", "prices": [100]}, {"id": 20005, "name": "缓释肥二号", "prices": [200]}, {"id": 20006, "name": "缓释肥三号", "prices": [300]}], "seed": [{"id": 20101, "name": "种子·角堇", "prices": [50]}, {"id": 20102, "name": "种球·葡萄风信子", "prices": [50]}, {"id": 20103, "name": "种子·拇指萝卜", "prices": [50]}, {"id": 20104, "name": "种球·风信子", "prices": [50]}, {"id": 20105, "name": "种球·网脉鸢尾", "prices": [50]}, {"id": 20106, "name": "种球·郁金香", "prices": [50]}, {"id": 20107, "name": "种子·樱桃萝卜", "prices": [50]}, {"id": 20108, "name": "种子·樱桃番茄", "prices": [50]}, {"id": 20109, "name": "种子·草莓", "prices": [50]}, {"id": 20110, "name": "种子·迷你南瓜", "prices": [50]}, {"id": 20111, "name": "种球·铃兰", "prices": [150]}], "craft": [{"id": 8001, "name": "朽木", "prices": [10]}, {"id": 8002, "name": "单色显影液", "prices": [500]}, {"id": 8003, "name": "双色显影液", "prices": [1000]}, {"id": 8004, "name": "多色显影液", "prices": [1500]}], "lunch": [{"id": 101, "name": "枣花酥", "prices": [350]}, {"id": 102, "name": "龙眼酥", "prices": [350]}, {"id": 103, "name": "土沱麻饼", "prices": [350]}, {"id": 104, "name": "糖不甩", "prices": [350]}, {"id": 105, "name": "白糤", "prices": [350]}, {"id": 106, "name": "龙井茶糕", "prices": [350]}, {"id": 107, "name": "车轮饼", "prices": [350]}, {"id": 108, "name": "驴打滚", "prices": [350]}, {"id": 109, "name": "凤梨酥", "prices": [350]}, {"id": 110, "name": "肇东烤饼", "prices": [350]}, {"id": 111, "name": "乳扇", "prices": [350]}, {"id": 112, "name": "椰子糕", "prices": [350]}, {"id": 113, "name": "九黄饼", "prices": [350]}, {"id": 114, "name": "灯芯糕", "prices": [350]}, {"id": 115, "name": "锅盔", "prices": [350]}, {"id": 116, "name": "南瓜豆沙糕", "prices": [350]}, {"id": 117, "name": "酥圈圈", "prices": [350]}, {"id": 118, "name": "糌粑", "prices": [350]}, {"id": 119, "name": "梅花糕", "prices": [350]}, {"id": 120, "name": "菠萝包", "prices": [350]}, {"id": 121, "name": "枸杞冰沙饼", "prices": [350]}, {"id": 122, "name": "碗耳糕", "prices": [350]}, {"id": 123, "name": "茯苓糕", "prices": [350]}, {"id": 124, "name": "酸枣糕", "prices": [350]}, {"id": 125, "name": "大救驾", "prices": [350]}, {"id": 126, "name": "葱花缸炉", "prices": [350]}, {"id": 127, "name": "周村烧饼", "prices": [350]}, {"id": 128, "name": "太谷饼", "prices": [350]}, {"id": 129, "name": "粘豆包", "prices": [350]}, {"id": 130, "name": "凤凰卷", "prices": [350]}, {"id": 131, "name": "焜锅馍馍", "prices": [350]}, {"id": 132, "name": "丝糕", "prices": [350]}, {"id": 133, "name": "萨木萨", "prices": [350]}, {"id": 134, "name": "蒙古果子", "prices": [350]}], "specialfood": [{"id": 17, "name": "棒棒糖", "prices": [375]}, {"id": 18, "name": "伴柠伴桔", "prices": [375]}, {"id": 34, "name": "知音茶", "prices": [375]}, {"id": 54, "name": "枫叶糖", "prices": [375]}, {"id": 56, "name": "森之国度·小鱼饼干", "prices": [325]}], "amulet": [{"id": 1012, "name": "小纸船", "prices": [375]}, {"id": 1100, "name": "心意风铃", "prices": [375]}, {"id": 1101, "name": "半成品的路标", "prices": [375]}, {"id": 1105, "name": "星星灯", "prices": [375]}, {"id": 1106, "name": "森之国度·猫猫信纸", "prices": [375]}, {"id": 1200, "name": "彩叶幸运草", "prices": [550]}], "pass": [{"id": 301050, "name": "北海道旅行券", "prices": [500]}, {"id": 301051, "name": "冲绳旅行券", "prices": [500]}], "ticket": [{"id": 1017, "name": "江西省博物馆门票", "prices": [375]}, {"id": 1018, "name": "山东博物馆门票", "prices": [375]}, {"id": 1019, "name": "南越王博物院门票", "prices": [375]}, {"id": 1020, "name": "吴文化博物馆门票", "prices": [375]}, {"id": 1021, "name": "山西博物院门票", "prices": [375]}, {"id": 1104, "name": "博物馆通票", "prices": [375]}]};
+const DD_CATNAME = {"base": "普通材料", "rare": "风格材料（稀有）", "courtyard": "庭院物什材料", "fert": "肥料", "tool": "实用工具", "paper": "家具图纸", "craft": "朽木 / 显影液", "seed": "种子 / 种球", "amulet": "护符", "flower": "花材", "lunch": "地方特色便当", "specialfood": "特殊食物", "seasonalfood": "节气食物", "ticket": "博物馆门票", "pass": "日本旅行券", "finished": "成品家具", "anniv": "周年庆家具礼袋", "toolbag": "工具套装", "giftpack": "免费礼包"};
+const DD_ORDER = ['base','rare','courtyard','fert','tool','paper','craft','seed','amulet','flower',
+  'lunch','specialfood','seasonalfood','ticket','pass','finished','anniv','toolbag','giftpack'];
+let DD_CAT = '__all__';
+let DD_Q = '';
+
+function ddPrice(it){
+  const ps = (it.prices || []).slice().sort((a,b)=>a-b);
+  const hi = ps[ps.length - 1];
+  const lo = ps.slice(0, -1);
+  return '<span class="dd-price">' + hi + '</span>' +
+    (lo.length ? '<span class="dd-low"> · 低价 ' + lo.join('/') + '</span>' : '');
+}
+function ddGroupHtml(key, items){
+  const meta = {
+    base:'7 选 4 · 20 草', rare:'8 选 2 · 200 草', courtyard:'4 选 1 · 150/200 草',
+    fert:'6 选 1 · 100–300 草', tool:'全上 · 750 草', paper:'随机 1 张 · 500 草',
+    craft:'4 选 1 · 10–1500 草', seed:'每天 1 种 · 50/150 草', amulet:'1 种 · 375/550 草',
+    flower:'50% 带 1 种 · 88/288 草', lunch:'50% 带 1 种 · 350 草', specialfood:'30% 带 1 种 · 375 草',
+    seasonalfood:'当季 1 种 · 375 草', ticket:'30% 带 1 张 · 375 草', pass:'50% 带 1 张 · 500 草',
+    finished:'每周 10% · 999 草', anniv:'每周 5% · 免费', toolbag:'免费 · 终身一次', giftpack:'每天 50% · 免费'
+  }[key] || '';
+  const rows = items.map(it =>
+    '<tr><td data-l="物品">' + esc(it.name) + '<span class="dd-id"> #' + it.id + '</span></td>' +
+    '<td data-l="单价">' + ddPrice(it) + '</td></tr>').join('');
+  return '<details class="dd-grp"' + (DD_CAT === key ? ' open' : '') + '><summary>' +
+    '<span class="ar">▸</span><span class="nm">' + esc(DD_CATNAME[key]) + '</span>' +
+    '<span class="meta">' + esc(meta) + '</span><span class="num">' + items.length + ' 项</span></summary>' +
+    '<div class="dd-grp-body"><table class="dd-tbl m-table"><thead><tr><th>物品</th><th>单价（三叶草）</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></div></details>';
+}
+function duduListHtml(){
+  const keys = DD_ORDER.filter(k => DD_GROUPS[k] && (DD_CAT === '__all__' || DD_CAT === k));
+  let out = '<input class="dd-search" id="ddSearch" type="search" placeholder="搜物品名 / 编号…" value="' + esc(DD_Q) + '" aria-label="搜索嘟嘟商店物品">';
+  const catBar = ['__all__'].concat(DD_ORDER.filter(k => DD_GROUPS[k])).map(k => {
+    const label = k === '__all__' ? '全部' : DD_CATNAME[k];
+    return '<button class="dd-cat' + (DD_CAT === k ? ' on' : '') + '" data-ddcat="' + k + '">' + esc(label) + '</button>';
+  }).join('');
+  out += '<div class="dd-cats">' + catBar + '</div>';
+  let shown = 0, html = '';
+  keys.forEach(k => {
+    const q = DD_Q.trim().toLowerCase();
+    const items = DD_GROUPS[k].filter(it => !q || it.name.toLowerCase().indexOf(q) >= 0 || String(it.id).indexOf(q) >= 0);
+    if (!items.length) return;
+    shown += items.length;
+    html += ddGroupHtml(k, items);
+  });
+  out += html || '<div class="dd-empty">没有匹配的物品，换个关键词试试。</div>';
+  out += '<p class="dd-hint">共 ' + shown + ' 项 · 价格取该物品付费货架的最高档；带「低价」的物品默认按高价出货，约 10% 的来访会改成低价档。库存「1–3」为每次抽货单时随机定、同一次来访固定。</p>';
+  return out;
+}
+function paneDudu(){
+  const ruleRows = DD_RULE_ROWS.map(r =>
+    '<tr><td data-l="类别">' + esc(r[0]) + '</td>' +
+    '<td data-l="每次带">' + esc(r[1]) + '</td>' +
+    '<td data-l="单价">' + esc(r[2]) + '</td>' +
+    '<td data-l="备注">' + esc(r[3]) + '</td></tr>').join('');
+  const head = '<div class="page-h"><h1>嘟嘟商店</h1><span class="sub">旅行青蛙 · 单机版 · 售卖规则与全部物品清单</span></div>' +
+    '<p class="page-desc">嘟嘟每天傍晚来庭院摆摊，带货每次重新随机、同一次来访固定。下面先讲清<b>规则</b>，再给出<b>完整物品清单与单价</b>。</p>';
+
+  const s1 = '<div class="dd-sec"><div class="dd-sec-t">出现时间与解锁</div>' +
+    '<div class="dd-kv">' +
+    '<div class="dd-kv-i"><b>16:00 – 22:00</b><span>每天这个时段在庭院摆摊；16:00 前打开算昨天那场（已收摊），22:00 自动离开。</span></div>' +
+    '<div class="dd-kv-i"><b>每天换一轮</b><span>16:00 换一次货单；同一次来访内货单和价格固定不变。</span></div>' +
+    '<div class="dd-kv-i"><b>解锁条件</b><span>单机版跟着教程走完就会出现；官服需旅行归来 10 次后开启。</span></div>' +
+    '</div></div>';
+
+  const s2 = '<div class="dd-sec"><div class="dd-sec-t">每次来访带什么</div>' +
+    '<div class="dd-tbl-wrap"><table class="dd-tbl dd-rule-tbl m-table"><thead><tr>' +
+    '<th>类别</th><th>每次带</th><th>单价（草）</th><th>备注</th></tr></thead><tbody>' + ruleRows + '</tbody></table></div>' +
+    '<p class="dd-hint">同一物品有多档价时默认按高价出货，约 10% 的来访改抽低价档。原版 0 草福利行不再上普通货架，全部进下面的每日免费池。</p></div>';
+
+  const s3 = '<div class="dd-sec"><div class="dd-sec-t">每天 / 每周固定项</div>' +
+    '<div class="dd-kv">' +
+    '<div class="dd-kv-i"><b>每日免费礼包</b><span>每天独立 50% 抽 1 件免费货（0 草），库存 1，当天所有来访都挂着、领走当天不补。免费池 = 材料套装 / 大袋种子 / 种子盲盒 + 肥料、种子、普通材料、朽木、花材、植物果实等的免费版本。</span></div>' +
+    '<div class="dd-kv-i"><b>每日种子</b><span>每天从 11 种种子 / 种球里固定抽 1 种，库存 1–3；同一天多次来访不换。</span></div>' +
+    '<div class="dd-kv-i"><b>每周成品家具</b><span>每周一 0 点独立 10% 抽 1 件（书桌·古琴、衣柜·古琴、小鱼干、小鱼冻、猫猫帽），999 草、库存 1；抽中后本周一直带、买走为止，不打折。</span></div>' +
+    '<div class="dd-kv-i"><b>每周周年礼袋</b><span>每周 5% 抽 1 次，0 草；买入随机开一件还没拥有的家具（不含夕拾、许愿池、成品 / 联动家具）。</span></div>' +
+    '<div class="dd-kv-i"><b>工具套装</b><span>还没领过且缺简易工具时每次必带、免费；领过一次就终身不再出现。</span></div>' +
+    '</div></div>';
+
+  const s4 = '<div class="dd-sec"><div class="dd-sec-t">打折规则</div>' +
+    '<div class="dd-kv">' +
+    '<div class="dd-kv-i"><b>节日当天</b><span>日历里的节日（含清明），嘟嘟带的稀有 / 风格材料（10101–10108）全部半价，200 → 100。</span></div>' +
+    '<div class="dd-kv-i"><b>周六 / 周日</b><span>普通材料 / 当天种子 / 食物三类里随机 1 件半价（向下取整）；0 草免费货不算。</span></div>' +
+    '<div class="dd-kv-i"><b>旅行券八折</b><span>抽到日本旅行券时有 20% 概率自带八折，500 → 400。</span></div>' +
+    '<div class="dd-kv-i"><b>不参与打折</b><span>成品家具、免费货不打折；同一次来访价格不会变。</span></div>' +
+    '</div></div>';
+
+  const s5 = '<div class="dd-sec"><div class="dd-sec-t">买东西时的判定</div>' +
+    '<ol class="dd-rule" style="padding-left:20px;margin:0">' +
+    '<li>必须在场（16:00–22:00）且属于当前这一轮货单；跨天 / 跨周的旧货单不认。</li>' +
+    '<li>前置：图纸、实用工具要求先有对应物品；多档价默认按高价。</li>' +
+    '<li>唯一物品（图纸、工具、成品）拥有到上限就不再上架；图纸买过记下来，以后不再出现。</li>' +
+    '<li>库存扣到 0 这轮就没了；每天 / 每周的货另外还扣当天、当周的次数。</li>' +
+    '<li>买完立刻生效：图纸 / 成品直接进库，并计入日历「嘟嘟商店买一次」和周年任务「商店买买买」。</li>' +
+    '</ol></div>';
+
+  const s6 = '<div class="dd-sec"><div class="dd-sec-t">知音茶的小彩蛋</div>' +
+    '<p class="dd-rule" style="margin:0">带<b>知音茶</b>出门 → 嘟嘟下一次来访<b>必多带一件免费货</b>（从免费池随机，不占当天 50% 免费礼包、不与当天种子重复、不含周年礼袋）。只在那一次有效，没领走就没；一次出门喝多壶不叠加。若出门时嘟嘟正在场，这次不算、顺延到下一次。</p></div>';
+
+  const rules = '<div class="card"><div class="card-h"><h2>售卖规则</h2>' +
+    '<span class="hint">单机版 v14.5 现行规则</span></div>' +
+    s1 + s2 + s3 + s4 + s5 + s6 + '</div>';
+  const list = '<div class="card"><div class="card-h"><h2>完整物品清单</h2>' +
+    '<span class="hint">19 类 · 173 项 · 按单价与购入条件分组</span></div>' +
+    '<div id="ddListHost">' + duduListHtml() + '</div>' + '</div>';
+
+  return '<div class="wrap">' + head + rules + list + '</div>';
+}
+
+/* v4.23 事件：分类切换 + 搜索（局部重渲染清单卡，不动整页） */
+document.addEventListener('click', function(e){
+  const c = e.target.closest && e.target.closest('[data-ddcat]');
+  if (!c) return;
+  DD_CAT = c.dataset.ddcat;
+  const host = document.getElementById('ddListHost');
+  if (host) host.innerHTML = duduListHtml();
+});
+document.addEventListener('input', function(e){
+  if (!e.target || e.target.id !== 'ddSearch') return;
+  DD_Q = e.target.value;
+  const host = document.getElementById('ddListHost');
+  if (host) {
+    host.innerHTML = duduListHtml();
+    const s = document.getElementById('ddSearch');
+    if (s) { s.focus(); s.setSelectionRange(DD_Q.length, DD_Q.length); }
+  }
+});
+
 
 function paneMuseum(){
   const m = S.museumDay;
@@ -14946,3 +15148,4 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
 <!-- /* v4.18 床边花瓶阶段切换 -->
 <!-- /* v4.19 修正花瓶阶段语义（枯萎/花谢） -->
 <!-- /* v4.22 单机版速查卡片式排版 */ -->
+<!-- /* v4.23 嘟嘟商店速查 */ -->
