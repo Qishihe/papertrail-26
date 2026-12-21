@@ -2170,7 +2170,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.07</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.08</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2245,6 +2245,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 /* v4.25 物品图片更新：112 新家具图标 + 35 款新增庭院物什（堆堆/挂兜/花盆/信箱） */
 /* v4.26 补齐 v15 更新说明速查：足迹地图看明信片 + 家具名字重写 + 新物什 */
 /* v5.07 定向照片 240px 高清图，放大预览 240px */
+/* v5.08 页内查找精准定位：只高亮不过滤，上下切换不乱跳 */
 /* v5.06 定向照片展开不跳顶：局部更新，不整页重绘 */
 /* v5.05 食物定向照片：食物介绍可查看指定食物带回的照片样子 */
 /* v5.04 分类合并只改选择器逻辑，照片原名不动；独特系列全部并入「独特」 */
@@ -15171,20 +15172,60 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
     }
   }
 
-  /* ---------- 页内查找 ---------- */
+  /* ---------- 页内查找（v5.08：只高亮不过滤，精准定位到关键词） ---------- */
   var F = { q: "", els: [], idx: -1, page: "" };
   var FIND_SEL = ".trow,.irow,.vrow,.cell,.pcard,.thing,.tb-thumb,.task-row,.slotrow," +
-                 ".pic-row,.row,tr,.album-grp,.fgroup,.card";
+                 ".pic-row,.row,tr,.album-grp,.fgroup,.card,.cdx-card,.dd-kv-i,.fp-cell";
 
   function paneEl(){ return (typeof pane !== "undefined" && pane) ? pane : document.getElementById("pane"); }
 
   function clearFind(){
     var p = paneEl(); if (!p || !p.querySelectorAll) { F.els = []; F.idx = -1; return; }
+    // 兼容旧版遗留的 data-find-hidden；新版查找不再隐藏任何内容，避免高度骤缩导致跳回顶部
     var hs = p.querySelectorAll("[data-find-hidden]");
     for (var i = 0; i < hs.length; i++) hs[i].removeAttribute("data-find-hidden");
     var fs = p.querySelectorAll(".find-hit");
     for (var j = 0; j < fs.length; j++) fs[j].classList.remove("find-hit");
     F.els = []; F.idx = -1;
+  }
+
+  // 在 el 内找出关键词所在的文本片段，返回 Range（用于精确滚动，而不是滚到大卡片中间）
+  function findKeyRange(el, key){
+    if (!key || !el || !document.createTreeWalker) return null;
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false), n;
+    while ((n = w.nextNode())){
+      var tx = (n.nodeValue || "").toLowerCase(), p = tx.indexOf(key);
+      if (p >= 0){
+        try{
+          var r = document.createRange();
+          r.setStart(n, p); r.setEnd(n, p + key.length);
+          var rc = r.getBoundingClientRect();
+          if (rc.width || rc.height) return r;
+        }catch(e){}
+      }
+    }
+    return null;
+  }
+
+  // 命中元素过高（例如整张物品速查卡）时，继续往下钻到真正包含关键词的小条目
+  function refineFindHits(list, key, p){
+    var limit = Math.min(320, Math.max(200, p.clientHeight * 0.5));
+    var out = [];
+    list.forEach(function(el){
+      if (el.getBoundingClientRect().height <= limit){ out.push(el); return; }
+      var inner = [], all = el.querySelectorAll("*");
+      for (var i = 0; i < all.length; i++){
+        var c = all[i];
+        if (c.getBoundingClientRect().height > limit) continue;
+        if ((c.textContent || "").toLowerCase().indexOf(key) >= 0) inner.push(c);
+      }
+      var leaf = inner.filter(function(c){
+        return !inner.some(function(o){ return o !== c && c.contains(o); });
+      });
+      if (leaf.length) leaf.forEach(function(x){ out.push(x); });
+      else out.push(el);
+    });
+    return out;
   }
 
   function applyFind(q){
@@ -15197,36 +15238,47 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
     try { cands = Array.prototype.slice.call(p.querySelectorAll(FIND_SEL)); } catch(e){ return 0; }
     var hit = [];
     cands.forEach(function(el){
-      var tx = (el.textContent || "").toLowerCase();
-      if (tx.indexOf(key) >= 0) hit.push(el);
+      if ((el.textContent || "").toLowerCase().indexOf(key) >= 0) hit.push(el);
     });
-    // 只保留最外层命中，避免父卡片 + 子行重复计数
+    // 只保留最内层命中，避免父卡片 + 子行重复计数
     var matched = hit.filter(function(el){
       return !hit.some(function(o){ return o !== el && el.contains(o); });
     });
-    var keep = new Set();
+    matched = refineFindHits(matched, key, p);
+    // 展开含有命中的折叠卡片
     matched.forEach(function(el){
-      var par = el.parentElement;
-      while (par && par !== p){ keep.add(par); par = par.parentElement; }
+      var d = el;
+      while (d && d !== p){
+        if (d.tagName === "DETAILS" && !d.open) d.open = true;
+        d = d.parentElement;
+      }
     });
-    // 0 命中时不要隐藏任何东西，否则整页会被掏空
-    if (matched.length){
-      cands.forEach(function(el){
-        if (matched.indexOf(el) < 0 && !keep.has(el)) el.setAttribute("data-find-hidden", "");
-      });
-      // 展开含有命中的折叠卡片
-      matched.forEach(function(el){
-        var d = el;
-        while (d && d !== p){
-          if (d.tagName === "DETAILS" && !d.open) d.open = true;
-          d = d.parentElement;
-        }
-      });
-    }
     F.els = matched; F.idx = matched.length ? 0 : -1;
     if (F.idx === 0) focusHit(0, false);
     updateFindCnt();
     return matched.length;
+  }
+
+  // 显式按关键词位置计算 #pane 的 scrollTop：扣掉吸顶工具条，瞬时滚动，绝不叠加 smooth 动画
+  function scrollToFindHit(el){
+    var p = paneEl(); if (!p || !el) return;
+    var bar = p.querySelector(".pagebar");
+    var off = bar ? Math.ceil(bar.getBoundingClientRect().height) + 10 : 10;
+    var pr = p.getBoundingClientRect();
+    var key = norm(F.q), rng = findKeyRange(el, key);
+    if (!rng && F.q) rng = findKeyRange(el, String(F.q).trim().toLowerCase());
+    var ar = rng ? rng.getBoundingClientRect() : el.getBoundingClientRect();
+    var relTop = ar.top - pr.top;
+    var target;
+    if (ar.height > (p.clientHeight - off) * 0.6){
+      // 仍是超大块：把它的顶部对齐到工具条下方
+      target = p.scrollTop + relTop - off - 12;
+    }else{
+      target = p.scrollTop + relTop - off - (p.clientHeight - off - ar.height) / 2;
+    }
+    var max = Math.max(0, p.scrollHeight - p.clientHeight);
+    target = Math.max(0, Math.min(max, target));
+    try { p.scrollTo({ top: target, behavior: "auto" }); } catch(e){ p.scrollTop = target; }
   }
 
   function focusHit(i, doScroll){
@@ -15238,11 +15290,9 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
     F.idx = i;
     var el = F.els[i];
     if (!el) return;
-    void el.offsetWidth;   // v3.99：连点同一个结果也能重播脉冲
+    void el.offsetWidth;   // 连点同一个结果也能重播脉冲
     el.classList.add("find-hit");
-    if (doScroll !== false && el.scrollIntoView){
-      try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch(e){ el.scrollIntoView(); }
-    }
+    if (doScroll !== false) scrollToFindHit(el);
     updateFindCnt();
     var prev = document.getElementById("findPrev"), next = document.getElementById("findNext");
     if (prev) prev.disabled = F.els.length <= 1;
@@ -15319,7 +15369,9 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
     if (F.q) { inp.value = F.q; applyFind(F.q); }
     else updateFindCnt();
 
-    inp.addEventListener("input", function(){ applyFind(inp.value); });
+    inp.addEventListener("input", function(){ applyFind(inp.value);
+      if (F.idx >= 0) focusHit(F.idx, true);   // v5.08：打字后直接把首个命中滚到可视区中央
+    });
     inp.addEventListener("keydown", function(ev){
       if (ev.isComposing) return;
       if (ev.key === "Enter"){ ev.preventDefault(); findNext(ev.shiftKey ? -1 : 1); }
@@ -15354,7 +15406,7 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
     best.classList.remove("find-hit");
     void best.offsetWidth;
     best.classList.add("find-hit");
-    try { best.scrollIntoView({ block: "center", behavior: "smooth" }); } catch(e){ try{ best.scrollIntoView(); }catch(e2){} }
+    scrollToFindHit(best);   // v5.08：与页内查找共用精准定位，避开吸顶条与 smooth 动画叠加
     return cnt;
   }
   window.__findSet = function(q){
