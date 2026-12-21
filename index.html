@@ -2170,7 +2170,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.08</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.09</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2246,6 +2246,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 /* v4.26 补齐 v15 更新说明速查：足迹地图看明信片 + 家具名字重写 + 新物什 */
 /* v5.07 定向照片 240px 高清图，放大预览 240px */
 /* v5.08 页内查找精准定位：只高亮不过滤，上下切换不乱跳 */
+/* v5.09 食物获取补料理配方，页内查找不展开折叠卡 */
 /* v5.06 定向照片展开不跳顶：局部更新，不整页重绘 */
 /* v5.05 食物定向照片：食物介绍可查看指定食物带回的照片样子 */
 /* v5.04 分类合并只改选择器逻辑，照片原名不动；独特系列全部并入「独特」 */
@@ -7029,6 +7030,16 @@ function paneEncy(kind){
    - decoration（庭院装饰）、provFlowers（省花）—— 各自带 d 说明；家具按部位汇总
    不写存档、不改任何核心数据逻辑。 */
 let CODEX_Q = '', CODEX_KIND = '', CODEX_FX_ONLY = false;
+/* 食物 id → 料理配方（成品来自 COOK_RECIPES，材料名统一走 cookMatName） */
+function cookRecipeOf(id){
+  if (typeof COOK_RECIPES === 'undefined') return null;
+  const key = String(id);
+  for (const g of Object.keys(COOK_GROUP_NAME)){
+    const pair = COOK_RECIPES[g] && COOK_RECIPES[g][key];
+    if (pair) return { group: COOK_GROUP_NAME[g], a: cookMatName(pair[0]), b: cookMatName(pair[1]) };
+  }
+  return null;
+}
 function codexEntries(){
   const out = [];
   const add = (kind, id, name, desc, icon, extra, how, fx, note) => {
@@ -7049,8 +7060,14 @@ function codexEntries(){
     if (!ic && fx) { const t = 'touch:' + Number(fx[1]); if (ICONS[t]) ic = t; }
     if (!ic && id === '305000' && ICONS['fur:1028']) ic = 'fur:1028';   // 收音机
     if (!ic && id === '10128' && ICONS['fur:10128']) ic = 'fur:10128';  // 星云播放器
+    /* v5.09：食物「获取」补上料理配方（76 道），搜索也能按材料名命中 */
+    let _how = x.how || '';
+    if (x.l === '食物') {
+      const _rec = cookRecipeOf(x.id);
+      if (_rec) _how += (_how ? '；' : '') + '料理配方：' + _rec.a + ' + ' + _rec.b + '（' + _rec.group + '）';
+    }
     add(x.l || '其他', x.id, x.n, x.d || x.desc || '', ic, x.w ? '日本' : '',
-      x.how || '', x.fx || '', x.note || '');
+      _how, x.fx || '', x.note || '');
   });
   (DATA.decoration || []).forEach(x => {
     const id = String(x.id);
@@ -15238,6 +15255,8 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
     try { cands = Array.prototype.slice.call(p.querySelectorAll(FIND_SEL)); } catch(e){ return 0; }
     var hit = [];
     cands.forEach(function(el){
+      // v5.09：只搜当前可见内容，不展开折叠卡（否则搜「米」会把「料理配方」硬展开并抢走焦点）
+      if (!el.getClientRects || !el.getClientRects().length) return;
       if ((el.textContent || "").toLowerCase().indexOf(key) >= 0) hit.push(el);
     });
     // 只保留最内层命中，避免父卡片 + 子行重复计数
@@ -15245,14 +15264,6 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
       return !hit.some(function(o){ return o !== el && el.contains(o); });
     });
     matched = refineFindHits(matched, key, p);
-    // 展开含有命中的折叠卡片
-    matched.forEach(function(el){
-      var d = el;
-      while (d && d !== p){
-        if (d.tagName === "DETAILS" && !d.open) d.open = true;
-        d = d.parentElement;
-      }
-    });
     F.els = matched; F.idx = matched.length ? 0 : -1;
     if (F.idx === 0) focusHit(0, false);
     updateFindCnt();
