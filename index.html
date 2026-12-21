@@ -1101,6 +1101,11 @@ details.card>.fold-body{padding:0 20px 16px}
 @media (max-width:720px){
   .recipe-box>summary h2{font-size:13px}
   .recipe-box>summary{padding:10px 12px}
+  /* v5.10 配方标题单行：收起副标题提示，杜绝最后 1 个字掉到第二行 */
+  details.card>summary{flex-wrap:nowrap}
+  details.card>summary .hint,
+  .recipe-box>summary .hint{display:none}
+  .recipe-box>summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 
 /* 按钮：统一高度 / 圆角 / 焦点环 / 按压反馈 */
@@ -2170,7 +2175,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.09</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.10</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2247,6 +2252,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 /* v5.07 定向照片 240px 高清图，放大预览 240px */
 /* v5.08 页内查找精准定位：只高亮不过滤，上下切换不乱跳 */
 /* v5.09 食物获取补料理配方，页内查找不展开折叠卡 */
+/* v5.10 配方标题单行不换行，风格特殊材料入配方表 */
 /* v5.06 定向照片展开不跳顶：局部更新，不整页重绘 */
 /* v5.05 食物定向照片：食物介绍可查看指定食物带回的照片样子 */
 /* v5.04 分类合并只改选择器逻辑，照片原名不动；独特系列全部并入「独特」 */
@@ -4992,8 +4998,10 @@ const CRAFT = {
     25: [0, 0, 0, 2, 0, 0, 2], 26: [2, 2, 0, 2, 0, 0, 0], 27: [1, 1, 1, 1, 1, 1, 0],
     28: [1, 1, 0, 0, 0, 0, 2]
   },
+  /* v15 STYLE_SPECIAL_MATERIAL：103 拾贝 / 104 茶舍·梅间 / 105 启程 / 106 蒹葭 也各有特殊材料 */
   styleSpecial: { 2: 10101, 3: 10102, 4: 10103, 5: 10104, 6: 10105, 7: 10106, 8: 10107,
-                  9: 10108, 10: 10102, 11: 10108, 12: 10102, 13: 10103, 14: 10108, 102: 10101 },
+                  9: 10108, 10: 10102, 11: 10108, 12: 10102, 13: 10103, 14: 10108, 102: 10101,
+                  103: 10104, 104: 10105, 105: 10106, 106: 10107 },
   hours: [6, 8],   /* 已失效：源码只有定义没有引用，保留只为对照，别拿它算时长 */
   stepMinutes: [90, 150],
   speedTier: { 1: 1, 2: 0.7, 3: 0.7 },
@@ -5067,6 +5075,16 @@ function furRecipeRows(q){
   }).filter(Boolean);
   return rows.join('') || '<tr><td colspan="4" class="unit">没有匹配的部位</td></tr>';
 }
+/* v5.10：风格 → 特殊材料对照行（按 DATA.furStyles 排序，带图标） */
+function craftStyleRows(){
+  const names = DATA.furStyles || {};
+  return Object.keys(CRAFT.styleSpecial).map(k => {
+    const sid = Number(k), mid = CRAFT.styleSpecial[k];
+    return '<tr><td class="cook-dish">' + esc(names[String(sid)] || ('风格 ' + sid)) +
+      ' <span class="raw-detail">#' + sid + '</span></td><td class="rp-cell">' +
+      craftIco('it', mid) + esc(itemName(mid)) + ' <span class="raw-detail">#' + mid + '</span></td></tr>';
+  }).join('');
+}
 /* 家具配方表：sub=true 作为百科里的子卡，否则是独立卡 */
 function furRecipeHtml(q, sub){
   const cls = sub ? 'recipe-box' : 'card', tc = sub ? '' : ' data-tc="家具|制作配方"';
@@ -5079,8 +5097,10 @@ function furRecipeHtml(q, sub){
     '<div class="recipe-box"><table class="kvf m-table recipe-table">' +
     '<tr><th>部位（成品）</th><th>普通材料</th><th>工具</th><th>工序</th></tr>' +
     '<tbody class="furRecipeGrid">' + furRecipeRows(q || FUR_Q) + '</tbody></table></div>' +
-    '<p class="unit" style="margin:8px 0 0">风格材料：岩纹石 / 正丹纸 / 棕榈叶 / 海螺贝 / 紫檀木 / 细篷布 / 秋芦荻 / 织彩带。' +
-    '素 / 夕拾 / 许愿款不用风格材料。</p></div></div></details>';
+    '<details class="recipe-box"><summary>风格 → 特殊材料对照 · ' + Object.keys(CRAFT.styleSpecial).length + ' 组</summary>' +
+    '<table class="kvf m-table"><tr><th>风格</th><th>特殊材料</th></tr>' + craftStyleRows() + '</table></details>' +
+    '<p class="unit" style="margin:8px 0 0">风格款在普通材料之外再加 1 件对应特殊材料，不占工序；' +
+    '素 / 日和 / 夕拾 / 许愿款不用特殊材料。</p></div></div></details>';
 }
 /* 时间记录页原入口保留，改为带图版本 */
 function furRecipeTableHtml(){
