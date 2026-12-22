@@ -2175,7 +2175,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.12</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.13</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2254,6 +2254,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 /* v5.09 食物获取补料理配方，页内查找不展开折叠卡 */
 /* v5.10 配方标题单行不换行，风格特殊材料入配方表 */
 /* v5.12 百科效果与获取补全 */
+/* v5.13 删除重复的风格特殊材料成品表 */
 /* v5.11 风格特殊材料配方独立并列 */
 /* v5.06 定向照片展开不跳顶：局部更新，不整页重绘 */
 /* v5.05 食物定向照片：食物介绍可查看指定食物带回的照片样子 */
@@ -5089,31 +5090,16 @@ function craftStyleRows(){
 }
 /* v5.11：风格特殊材料配方独立成卡，与家具 / 不倒翁 / 庭院物什三套并列。
    合并原家具配方底部的「风格 → 特殊材料对照」与物什配方底部的「风格材料 → 成品对照」。 */
-function styleRecipeRows(){
-  return YARD_KIND_ORDER.filter(k => YARD_STYLE[k]).map(k => {
-    const items = YARD_STYLE[k];
-    return Object.keys(items).map(ex => {
-      const pid = items[ex];
-      return '<tr><td class="rp-cell">' + craftIco('it', ex) + esc(itemName(ex)) +
-        ' <span class="raw-detail">#' + ex + '</span></td><td class="rp-cell">' +
-        craftIco('yard', pid) + esc(yardProductName(k, pid)) +
-        ' <span class="raw-detail">#' + pid + '</span></td></tr>';
-    }).join('');
-  }).join('');
-}
 function styleRecipeHtml(sub){
   const cls = sub ? 'recipe-box' : 'card', tc = sub ? '' : ' data-tc="风格特殊材料配方"';
   const nStyle = Object.keys(CRAFT.styleSpecial || {}).length;
-  const nYard = (styleRecipeRows().match(/<tr>/g) || []).length;
   return '<details class="' + cls + '"' + tc + '><summary><h2>风格特殊材料 · 制作配方</h2>' +
-    '<span class="fold-cnt">' + nStyle + ' 组</span><span class="hint">风格 → 特殊材料 → 物什成品</span></summary>' +
+    '<span class="fold-cnt">' + nStyle + ' 组</span><span class="hint">风格 → 特殊材料</span></summary>' +
     '<div class="fold-body"><div class="cook-box">' +
     '<p class="unit" style="margin:0 0 8px">风格款在普通材料之外再加 1 件对应特殊材料，不占工序；' +
     '素 / 日和 / 夕拾 / 许愿款不用特殊材料。风格款是「基础特殊材料 + 风格材料」另外配出来的皮肤。</p>' +
     '<details class="recipe-box"><summary>风格 → 特殊材料对照 · ' + nStyle + ' 组</summary>' +
     '<table class="kvf m-table"><tr><th>风格</th><th>特殊材料</th></tr>' + craftStyleRows() + '</table></details>' +
-    '<details class="recipe-box"><summary>风格特殊材料 → 庭院物什成品 · ' + nYard + ' 款</summary>' +
-    '<table class="kvf m-table"><tr><th>风格特殊材料</th><th>成品</th></tr>' + styleRecipeRows() + '</table></details>' +
     '</div></div></details>';
 }
 /* 家具配方表：sub=true 作为百科里的子卡，否则是独立卡 */
