@@ -1377,6 +1377,12 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
   border:1px solid var(--line);border-radius:var(--r-md);background:#fff}
 .cdx-card:hover{border-color:var(--greenB);background:var(--greenL)}
 .cdx-top{display:flex;align-items:center;gap:10px}
+.cdx-top .cdx-txt{flex:1;min-width:0}
+.cdx-share{flex:0 0 auto;align-self:flex-start;width:26px;height:26px;display:inline-flex;
+  align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--r-sm);
+  background:var(--panel);color:var(--ink3);padding:0}
+.cdx-share:hover{border-color:var(--greenB);background:var(--greenL);color:var(--green)}
+.cdx-share:active{transform:scale(.94)}
 .cdx-top img.cdx-ico{width:40px;height:40px;flex:0 0 40px;object-fit:contain}
 .cdx-top .cdx-ph{width:40px;height:40px;flex:0 0 40px;border-radius:8px;background:var(--line2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:16px}
 .cdx-name{font-size:var(--fs-sm);font-weight:650;line-height:1.3;color:var(--ink)}
@@ -2175,7 +2181,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.13</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.14</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2255,6 +2261,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 /* v5.10 配方标题单行不换行，风格特殊材料入配方表 */
 /* v5.12 百科效果与获取补全 */
 /* v5.13 删除重复的风格特殊材料成品表 */
+/* v5.14 百科物品分享卡片 */
 /* v5.11 风格特殊材料配方独立并列 */
 /* v5.06 定向照片展开不跳顶：局部更新，不整页重绘 */
 /* v5.05 食物定向照片：食物介绍可查看指定食物带回的照片样子 */
@@ -7128,18 +7135,160 @@ function codexFiltered(){
       .toLowerCase().indexOf(q) >= 0;
   });
 }
-function codexCardHtml(x){
+/* ===== v5.14 百科物品分享卡片（纯 Canvas，离线可用） ===== */
+function __cdxImg(src){
+  return new Promise(res => {
+    if (!src) return res(null);
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = src;
+  });
+}
+function __cdxRr(c, x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  c.beginPath();
+  c.moveTo(x+r, y); c.arcTo(x+w, y, x+w, y+h, r);
+  c.arcTo(x+w, y+h, x, y+h, r); c.arcTo(x, y+h, x, y, r);
+  c.arcTo(x, y, x+w, y, r); c.closePath();
+}
+function __cdxWrap(c, txt, maxW){
+  const out = [];
+  String(txt || '').split('\n').forEach(para => {
+    let line = '';
+    for (const ch of para) {
+      if (line && c.measureText(line + ch).width > maxW) { out.push(line); line = ch; }
+      else line += ch;
+    }
+    out.push(line);
+  });
+  return out;
+}
+async function saveCodexCardImage(x){
+  const W = 440, PAD = 24, CW = W - PAD*2, S = 2, LH = 21;
+  const F = '"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif';
+  const fp = (x.kind === '食物' || x.kind === '护身符') && !x.ex ? FOOD_PIC_MAP[x.id] : null;
+  const pidList = fp ? fp.list.slice(0, 4) : [];
+  const imgs = await Promise.all([__cdxImg(x.ic ? ICONS[x.ic] : '')]
+    .concat(pidList.map(pid => __cdxImg(ICONS['pc:' + pid]))));
+  const ico = imgs[0], pics = imgs.slice(1).filter(Boolean);
+  const cv = document.createElement('canvas'), c = cv.getContext('2d');
+  c.font = '14px ' + F;
+  const nameLines = __cdxWrap(c, x.n, CW - 98).slice(0, 2);
+  const dLines = x.d ? __cdxWrap(c, x.d, CW) : [];
+  const fxLines = x.fx ? __cdxWrap(c, x.fx, CW - 22) : [];
+  const howLines = x.how ? __cdxWrap(c, x.how, CW - 22) : [];
+  const hMain = Math.max(84, 22 + nameLines.length*30 + 24) + 16;
+  const hDesc = dLines.length ? dLines.length*LH + 10 : 0;
+  const hFx = fxLines.length ? fxLines.length*LH + 24 : 0;
+  const hHow = howLines.length ? howLines.length*LH + 24 : 0;
+  const hPics = pics.length ? 108 : 0;
+  const H = 52 + hMain + hDesc + hFx + hHow + hPics + 60;
+  cv.width = W*S; cv.height = H*S;
+  c.scale(S, S);
+  c.fillStyle = '#eef4ef'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#fff'; __cdxRr(c, 8, 8, W-16, H-16, 14); c.fill();
+  c.save(); __cdxRr(c, 8, 8, W-16, H-16, 14); c.clip();
+  c.fillStyle = '#e8f4ec'; c.fillRect(8, 8, W-16, 44);
+  c.restore();
+  c.fillStyle = '#4fa676'; c.beginPath(); c.arc(PAD+5, 30, 5, 0, 6.2832); c.fill();
+  c.fillStyle = '#3f8f63'; c.font = '700 14px ' + F; c.textAlign = 'left';
+  c.fillText('旅行青蛙 · 百科图鉴', PAD+18, 35);
+  c.fillStyle = '#7b8a80'; c.font = '12px ' + F; c.textAlign = 'right';
+  c.fillText('#' + x.id, W - PAD, 35);
+  c.textAlign = 'left';
+  /* 图标 + 名称 + 分类 */
+  let y = 66;
+  c.fillStyle = '#f4f7f4'; __cdxRr(c, PAD, y, 84, 84, 12); c.fill();
+  if (ico) {
+    const sc = Math.min(68/ico.width, 68/ico.height);
+    const iw = ico.width*sc, ih = ico.height*sc;
+    c.drawImage(ico, PAD+(84-iw)/2, y+(84-ih)/2, iw, ih);
+  } else {
+    c.fillStyle = '#8b9a90'; c.font = '700 34px ' + F; c.textAlign = 'center';
+    c.fillText(String(x.n || '?').slice(0, 1), PAD+42, y+53); c.textAlign = 'left';
+  }
+  const tx = PAD + 98;
+  c.fillStyle = '#1f2d24'; c.font = '700 26px ' + F;
+  nameLines.forEach((t, i) => c.fillText(t, tx, y + 27 + i*30));
+  let my = y + 27 + nameLines.length*30 + 2;
+  c.font = '13px ' + F;
+  const tags = [x.kind || '其他', (/^fx-(\d+)$/.test(String(x.id)) ? '特效 ' + String(x.id).slice(3) : '#' + x.id)];
+  if (x.ex) tags.push(x.ex);
+  let bx = tx;
+  tags.forEach(t => {
+    c.font = '12px ' + F;
+    const tw = c.measureText(t).width + 14;
+    if (bx + tw > W - PAD) return;
+    c.fillStyle = '#eef4ef'; __cdxRr(c, bx, my - 14, tw, 20, 10); c.fill();
+    c.fillStyle = '#3f8f63'; c.fillText(t, bx + 7, my);
+    bx += tw + 6;
+  });
+  y += hMain;
+  if (dLines.length) {
+    c.fillStyle = '#4b5b50'; c.font = '14px ' + F;
+    dLines.forEach((t, i) => c.fillText(t, PAD, y + 16 + i*LH));
+    y += hDesc;
+  }
+  const box = (lines, label, bg, bar, fg) => {
+    if (!lines.length) return;
+    const bh = lines.length*LH + 24;
+    c.fillStyle = bg; __cdxRr(c, PAD, y, CW, bh, 8); c.fill();
+    c.fillStyle = bar; c.fillRect(PAD, y, 3, bh);
+    c.font = '700 13px ' + F; c.fillStyle = fg;
+    c.fillText(label, PAD + 11, y + 18);
+    const lw = c.measureText(label).width + 8;
+    c.font = '13px ' + F; c.fillStyle = '#3b4a40';
+    lines.forEach((t, i) => c.fillText(t, PAD + 11 + (i ? 0 : lw), y + 18 + i*LH));
+    y += bh;
+  };
+  box(fxLines, '效果', '#e8f4ec', '#4fa676', '#2e7a50');
+  box(howLines, '获取', '#f2f5f2', '#c5d3c9', '#4b5b50');
+  if (pics.length) {
+    c.fillStyle = '#7b8a80'; c.font = '12px ' + F;
+    c.fillText((fp.amulet ? '护符「' + x.n + '」专属照片' : '携带「' + x.n + '」可遇见的定向照片')
+      + (fp.list.length > 4 ? '（共 ' + fp.list.length + ' 张）' : ''), PAD, y + 16);
+    const pw = 68, gap = 10, py = y + 28;
+    pics.forEach((im, i) => {
+      const px = PAD + i*(pw + gap);
+      c.fillStyle = '#eef4ef'; __cdxRr(c, px, py, pw, pw, 8); c.fill();
+      c.save(); __cdxRr(c, px, py, pw, pw, 8); c.clip();
+      const sc = Math.max(pw/im.width, pw/im.height);
+      const iw = im.width*sc, ih = im.height*sc;
+      c.drawImage(im, px+(pw-iw)/2, py+(pw-ih)/2, iw, ih);
+      c.restore();
+    });
+    y += hPics;
+  }
+  c.strokeStyle = '#e5ece6'; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(PAD, H - 42); c.lineTo(W - PAD, H - 42); c.stroke();
+  c.fillStyle = '#8b9a90'; c.font = '11px ' + F; c.textAlign = 'left';
+  c.fillText('旅行青蛙存档编辑器 · 百科全书', PAD, H - 22);
+  c.textAlign = 'right'; c.fillText('资料整理 · 仅供查阅', W - PAD, H - 22);
+  const url = cv.toDataURL('image/png');
+  const safe = String(x.n).replace(/[\\/:*?"<>|]/g, '_');
+  const name = '百科_' + safe + '_' + x.id + '.png';
+  saveImageFile(url, name);
+  toast('已保存「' + name + '」');
+}
+function codexCardHtml(x, i){
   const raw = x.ic ? ICONS[x.ic] : '';
   const icoHtml = raw ? '<img class="cdx-ico" src="' + raw + '" alt="" draggable="false">'
                       : '<span class="cdx-ph">' + esc(String(x.n || '?').slice(0, 1)) + '</span>';
   const fp = (x.kind === '食物' || x.kind === '护身符') && !x.ex ? FOOD_PIC_MAP[x.id] : null;
   return '<div class="cdx-card" id="cdxCard-' + esc(x.id) + '">' +
     '<div class="cdx-top">' + icoHtml +
-      '<div><div class="cdx-name">' + esc(x.n) + '</div>' +
+      '<div class="cdx-txt"><div class="cdx-name">' + esc(x.n) + '</div>' +
       '<div class="cdx-meta"><span class="cdx-kind">' + esc(x.kind) + '</span>' +
         ' <span>' + (/^fx-(\d+)$/.test(String(x.id))
           ? ('特效 ' + String(x.id).slice(3)) : ('#' + esc(x.id))) + '</span>' +
         (x.ex ? ' · ' + esc(x.ex) : '') + '</div></div>' +
+      '<button type="button" class="cdx-share" data-act="codex-share" data-ci="' + esc(i) +
+      '" title="保存为图片" aria-label="保存为图片">' +
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>' +
+      '</svg></button>' +
     '</div>' +
     (x.d ? '<div class="cdx-desc">' + esc(x.d) + '</div>' : '') +
     (x.fx ? '<div class="cdx-fx"><b>效果</b> ' + esc(x.fx) + '</div>' : '') +
@@ -7222,7 +7371,7 @@ function paneCodex(){
         (CODEX_Q || CODEX_KIND || CODEX_FX_ONLY ? '<button class="chip" data-act="codex-clear">清空</button>' : '') +
       '</div>' +
       '<div id="codexGrid" class="cdx-grid">' +
-        (list.length ? list.map(codexCardHtml).join('') : '<div class="cdx-empty">没有符合条件的物品，换个词试试</div>') +
+        (list.length ? list.map((x, i) => codexCardHtml(x, i)).join('') : '<div class="cdx-empty">没有符合条件的物品，换个词试试</div>') +
       '</div>' +
     '</div>' +
   '</div>';
@@ -7231,7 +7380,7 @@ function refreshCodex(){
   const grid = document.getElementById('codexGrid'), cnt = document.getElementById('codexCnt');
   if (!grid) return;
   const list = codexFiltered();
-  grid.innerHTML = list.length ? list.map(codexCardHtml).join('') : '<div class="cdx-empty">没有符合条件的物品，换个词试试</div>';
+  grid.innerHTML = list.length ? list.map((x, i) => codexCardHtml(x, i)).join('') : '<div class="cdx-empty">没有符合条件的物品，换个词试试</div>';
   if (cnt) cnt.textContent = list.length + ' / ' + codexEntries().length + ' 项';
 }
 
@@ -12814,6 +12963,11 @@ function doAction(name, btn){
     return;
   }
   if (name === 'save-avatar') { saveAvatarImage(); return; }
+  if (name === 'codex-share') {
+    const x = codexFiltered()[Number(btn.dataset.ci)];
+    if (x) saveCodexCardImage(x);
+    return;
+  }
   if (name === 'foodpics-toggle') {
     const id = Number(btn.dataset.fp), on = !FOODPICS_OPEN.has(id);
     if (on) FOODPICS_OPEN.add(id); else FOODPICS_OPEN.delete(id);
