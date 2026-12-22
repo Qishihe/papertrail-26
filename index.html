@@ -2181,7 +2181,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.14</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.15</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2262,6 +2262,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 /* v5.12 百科效果与获取补全 */
 /* v5.13 删除重复的风格特殊材料成品表 */
 /* v5.14 百科物品分享卡片 */
+/* v5.15 分享图效果/获取间距与页脚优化 */
 /* v5.11 风格特殊材料配方独立并列 */
 /* v5.06 定向照片展开不跳顶：局部更新，不整页重绘 */
 /* v5.05 食物定向照片：食物介绍可查看指定食物带回的照片样子 */
@@ -7166,6 +7167,7 @@ function __cdxWrap(c, txt, maxW){
 }
 async function saveCodexCardImage(x){
   const W = 440, PAD = 24, CW = W - PAD*2, S = 2, LH = 21;
+  const BOX_GAP = 12, PIC_GAP = 14;
   const F = '"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif';
   const fp = (x.kind === '食物' || x.kind === '护身符') && !x.ex ? FOOD_PIC_MAP[x.id] : null;
   const pidList = fp ? fp.list.slice(0, 4) : [];
@@ -7182,8 +7184,9 @@ async function saveCodexCardImage(x){
   const hDesc = dLines.length ? dLines.length*LH + 10 : 0;
   const hFx = fxLines.length ? fxLines.length*LH + 24 : 0;
   const hHow = howLines.length ? howLines.length*LH + 24 : 0;
-  const hPics = pics.length ? 108 : 0;
-  const H = 52 + hMain + hDesc + hFx + hHow + hPics + 60;
+  const hPics = pics.length ? 96 : 0;  /* 标题 28 + 缩略图 68 */
+  const H = 66 + hMain + hDesc + (fxLines.length ? BOX_GAP + hFx : 0)
+    + (howLines.length ? BOX_GAP + hHow : 0) + (pics.length ? PIC_GAP + hPics : 0) + 26;
   cv.width = W*S; cv.height = H*S;
   c.scale(S, S);
   c.fillStyle = '#eef4ef'; c.fillRect(0, 0, W, H);
@@ -7230,21 +7233,30 @@ async function saveCodexCardImage(x){
     dLines.forEach((t, i) => c.fillText(t, PAD, y + 16 + i*LH));
     y += hDesc;
   }
-  const box = (lines, label, bg, bar, fg) => {
+  const box = (lines, label, bg, bar, fg, border) => {
     if (!lines.length) return;
+    y += BOX_GAP;
     const bh = lines.length*LH + 24;
     c.fillStyle = bg; __cdxRr(c, PAD, y, CW, bh, 8); c.fill();
+    if (border) {
+      c.strokeStyle = border; c.lineWidth = 1;
+      __cdxRr(c, PAD + .5, y + .5, CW - 1, bh - 1, 8); c.stroke();
+    }
+    /* 左侧色条按圆角裁切，避免顶破卡片圆角、两块相连时连成一根竖条 */
+    c.save(); __cdxRr(c, PAD, y, CW, bh, 8); c.clip();
     c.fillStyle = bar; c.fillRect(PAD, y, 3, bh);
+    c.restore();
     c.font = '700 13px ' + F; c.fillStyle = fg;
-    c.fillText(label, PAD + 11, y + 18);
+    c.fillText(label, PAD + 12, y + 18);
     const lw = c.measureText(label).width + 8;
     c.font = '13px ' + F; c.fillStyle = '#3b4a40';
-    lines.forEach((t, i) => c.fillText(t, PAD + 11 + (i ? 0 : lw), y + 18 + i*LH));
+    lines.forEach((t, i) => c.fillText(t, PAD + 12 + (i ? 0 : lw), y + 18 + i*LH));
     y += bh;
   };
   box(fxLines, '效果', '#e8f4ec', '#4fa676', '#2e7a50');
-  box(howLines, '获取', '#f2f5f2', '#c5d3c9', '#4b5b50');
+  box(howLines, '获取', '#f6f8f6', '#c5d3c9', '#4b5b50', '#e4ebe5');
   if (pics.length) {
+    y += PIC_GAP;
     c.fillStyle = '#7b8a80'; c.font = '12px ' + F;
     c.fillText((fp.amulet ? '护符「' + x.n + '」专属照片' : '携带「' + x.n + '」可遇见的定向照片')
       + (fp.list.length > 4 ? '（共 ' + fp.list.length + ' 张）' : ''), PAD, y + 16);
@@ -7260,11 +7272,6 @@ async function saveCodexCardImage(x){
     });
     y += hPics;
   }
-  c.strokeStyle = '#e5ece6'; c.lineWidth = 1;
-  c.beginPath(); c.moveTo(PAD, H - 42); c.lineTo(W - PAD, H - 42); c.stroke();
-  c.fillStyle = '#8b9a90'; c.font = '11px ' + F; c.textAlign = 'left';
-  c.fillText('旅行青蛙存档编辑器 · 百科全书', PAD, H - 22);
-  c.textAlign = 'right'; c.fillText('资料整理 · 仅供查阅', W - PAD, H - 22);
   const url = cv.toDataURL('image/png');
   const safe = String(x.n).replace(/[\\/:*?"<>|]/g, '_');
   const name = '百科_' + safe + '_' + x.id + '.png';
