@@ -2304,6 +2304,7 @@ details.card>summary:hover,details.dd-grp>summary:hover{background:none!importan
 /* v5.21 庭院摆件与肥料格拆开 */
 /* v5.21 庭院摆件页内切换 */
 /* v5.21 物什同步与庭院加不倒翁 */
+/* v5.21 不倒翁界面与乱跳修复 */
 
 /* v5.21 已领邮件记录与模板重发 */
 .mcl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
@@ -2336,6 +2337,57 @@ html[data-theme="dark"] .mcl-row{background:rgba(255,255,255,.03)}
 .pd-more{display:inline-block!important;margin:-4px 0 10px!important;padding:2px 8px!important;
   border:1px solid var(--line)!important;border-radius:6px!important;background:var(--panel)!important;
   color:var(--ink2)!important;font-size:var(--fs-xs)!important;cursor:pointer!important}
+
+/* v5.21 不倒翁界面与乱跳修复 */
+#pane{scrollbar-gutter:stable}
+/* 一行四个：缩略图固定四列，预览随容器等比缩放 */
+.tb-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tb-thumb{padding:6px 5px 7px;gap:4px;border-radius:var(--r-md)}
+.tb-thumb .tb-preview{width:100%!important;height:auto!important;aspect-ratio:1;
+  flex:0 0 auto!important;border-radius:var(--r-sm)}
+.tb-thumb .tb-cap{font-size:11px;line-height:1.3;max-width:100%}
+.tb-thumb .tb-cap b{font-variant-numeric:tabular-nums}
+/* 收藏卡：加一个 / 随机生成并排常显，不进「更多」 */
+.tb-own .card-h .btn[data-nofold]{white-space:nowrap}
+/* 编辑卡：贴片 + 删同一行，x/y/旋转/镜像 另一行 */
+.tb-card .card-h{flex-wrap:wrap;gap:6px 8px}
+.tb-card .card-h h2{flex:1 1 auto;min-width:0}
+.tb-card .card-h .hint{margin-left:0}
+.tb-card .card-h .btn[data-nofold]{flex:0 0 auto;white-space:nowrap}
+.tb-layer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.tb-layer-head{display:flex;align-items:center;gap:6px;flex:1 1 210px;min-width:0}
+.tb-layer-head .pkbtn{flex:1 1 auto;min-width:0;width:auto!important}
+.tb-layer-head .sdel{flex:0 0 auto}
+.tb-layer-nums{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tb-prevcol>.tb-preview{width:120px;height:120px;flex:0 0 120px;aspect-ratio:1}
+.tb-prevcol .unit{max-width:160px}
+@media (max-width:720px){
+  .tb-grid{gap:6px}
+  .tb-thumb{padding:5px 3px 6px}
+  .tb-thumb .tb-cap{font-size:10.5px}
+  .tb-own .card-h{gap:6px}
+  .tb-own .card-h h2{flex:0 0 auto;margin-right:auto}
+  .tb-own .card-h .hint{display:none}
+  .tb-card .card-h h2{flex:1 1 100%}
+  .tb-card .card-h .hint{flex:0 0 auto;margin-left:auto}
+  .tb-card .card-h .tb-brk{display:block;flex:0 0 100%;height:0;margin:0}
+  .tb-card .card-h .btn[data-nofold]{flex:1 1 0;min-width:0;padding:0 4px}
+  .tb-layer{flex-direction:column;align-items:stretch;gap:5px}
+  .tb-layer-head{flex:1 1 auto;width:100%}
+  .tb-layer-nums{gap:4px}
+  .tb-layer-nums .tb-numwrap{display:flex;align-items:center;gap:3px;width:auto!important;
+    flex:1 1 46px;min-width:44px;white-space:nowrap}
+  .tb-layer-nums .tb-numwrap input{flex:1 1 auto;width:0!important;min-width:22px;margin-left:0!important;
+    padding:0 3px;text-align:center;height:30px}
+  .tb-layer-nums>label.unit:not(.tb-numwrap){display:flex;align-items:center;gap:3px;
+    width:auto!important;flex:0 0 auto;white-space:nowrap}
+  .tb-layer-nums>label.unit select{width:46px!important;flex:0 0 auto;height:30px;padding:0 1px}
+  .tb-card>.tb-editwrap .row>label:not(.tb-numwrap){width:auto;flex:0 0 auto}
+  .tb-card>.tb-editwrap .row .ctl{width:auto;flex:1 1 auto;min-width:0}
+  .tb-card .tb-prevcol{flex-direction:column;align-items:center;text-align:center}
+  .tb-card .tb-prevcol .unit{max-width:100%;text-align:center;margin-top:0!important}
+}
+html[data-theme="dark"] .tb-preview{background:repeating-conic-gradient(#2a2f2c 0 25%,#323834 0 50%) 50%/16px 16px}
 
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
@@ -4361,9 +4413,10 @@ function render(keepScroll){
   fitDescs();
   fitCardHeads();
   flattenAllFolds();
-  if (onPage('tumbler')) { try { hydrateTumblerPreviews(); } catch (e) {} }
+  selScanAll();   // 同步套 select 门面，别等 rAF 异步插 DOM 引发滚动锚定跳动
   if (window.mountPageBar) { try { window.mountPageBar(); } catch (e) {} }
   pane.scrollTop = top;   // 关键：赋值后恢复，原地刷新不再把人踹回顶部
+  if (onPage('tumbler')) { try { hydrateTumblerPreviews(); } catch (e) {} }
   if (keepScroll) pane.scrollLeft = 0;  // 换页签回到最左，别沿用上一页的横向滚动
 }
 
@@ -4415,7 +4468,7 @@ function fitCardHeads(){
     /* 从右往左收：先收最末尾那颗（通常是这页最少用的），收一颗量一次，够了就停 */
     for (var i = btns.length - 1; i >= 0; i--) {
       var b = btns[i];
-      if (b.classList.contains('primary')) continue;      // 主操作不收
+      if (b.classList.contains('primary') || b.hasAttribute('data-nofold')) continue;  // 主操作与常显按钮不收
       if (btns.length - fold.length <= 1) break;          // 至少留一颗在外面
       b.classList.add('bulk-hide');
       fold.unshift(b);
@@ -4721,7 +4774,7 @@ function slotInner(kind, id, empt){
 }
 
 /* ==================== 选择器：所有 id 都从分类里点，不用手填 ==================== */
-let PK = null;
+let PK = null, PK_ONCAT = null;
 const PK_EL = document.getElementById('picker');
 /* 弹窗打开时锁住底层 #pane 的滚动；顺手记下手势，避免滑动误触遮罩把弹窗关掉（「一闪」） */
 let PK_LOCK = null, PK_OPEN_AT = 0, PK_TOUCH = null, PK_MOVED = false;
@@ -4938,17 +4991,19 @@ function openPicker(cfg){
     sel: new Set((cfg.cur == null ? [] : [].concat(cfg.cur)).map(Number).filter(v => v > 0)),
     onOk: cfg.onOk,
     texts: cfg.texts || null,
+    onCat: cfg.onCat || null,
     emptyText: cfg.emptyText === undefined ? '清空（-1）' : cfg.emptyText
   };
   PK_OPEN_AT = Date.now(); PK_MOVED = false;
   pkLock();
   pkRender();
 }
-function closePicker(){ PK = null; pkUnlock(); PK_EL.classList.remove('on'); PK_EL.innerHTML = ''; }
+function closePicker(){ PK = null; PK_ONCAT = null; pkUnlock(); PK_EL.classList.remove('on'); PK_EL.innerHTML = ''; }
 /* 回调前把 texts 固定下来，避免 closePicker 之后拿不到映射 */
 function pkFire(sel){
-  const cb = PK.onOk, texts = PK.texts;
+  const cb = PK.onOk, texts = PK.texts, cat = PK.cat, onCat = PK_ONCAT;
   closePicker();
+  if (onCat) onCat(cat);
   cb(sel, id => texts && texts[id] !== undefined ? texts[id] : id);
 }
 function pkList(){
@@ -5012,7 +5067,7 @@ PK_EL.addEventListener('click', e => {
     closePicker(); return;
   }
   const cat = e.target.closest('[data-pkcat]');
-  if (cat) { PK.cat = +cat.dataset.pkcat; pkRender(); return; }
+  if (cat) { PK.cat = +cat.dataset.pkcat; if (PK_ONCAT) PK_ONCAT(PK.cat); pkRender(); return; }
   const pick = e.target.closest('[data-pk]');
   if (pick) {
     const id = +pick.dataset.pk;
@@ -6478,6 +6533,13 @@ function tumblerState(){
 }
 function tumblerBase(id){ return ((DATA.tumbler || {}).list || []).find(x => x.id === Number(id)) || null; }
 function tumblerLayerMeta(id){ return ((DATA.tumbler || {}).layers || []).find(x => x.id === Number(id)) || null; }
+function tumblerGroupIndexOf(id){
+  const groups = tumblerLayerGroups();
+  for (let i = 0; i < groups.length; i++)
+    if (groups[i].l.some(x => x.id === Number(id))) return i;
+  return 0;
+}
+let TB_LAST_GROUP = 0;
 function tumblerLayerGroups(){
   const ls = (DATA.tumbler || {}).layers || [];
   const by = {};
@@ -6567,7 +6629,9 @@ function randomTumbler(owned, haveSet){
 function tumblerPreview(e, size){
   const base = tumblerBase(e.id);
   if (!base) return '<div class="unit">未知底座 #' + esc(e.id) + '</div>';
-  const px = size || 120, k = px / 120;
+  const fixed = Number(size) || 0, k = fixed ? fixed / 120 : 0;
+  const boxSt = fixed ? 'width:' + fixed + 'px;height:' + fixed + 'px;flex:0 0 ' + fixed + 'px;' : '';
+  const imgSize = fixed ? (fixed + 'px') : '100%';
   const bg = ICONS['bdw:' + e.id] || '';
   const groups = { back: [], path: [], front: [] };
   (e.layers || []).forEach(L => {
@@ -6576,17 +6640,20 @@ function tumblerPreview(e, size){
     if (!src) return;
     const meta = tumblerLayerMeta(a[0]);
     const where = meta && meta.a === 2 ? 'back' : (meta && meta.a === 1 ? 'front' : 'path');
-    /* 贴片以自身中心为锚点：left/top 50% + translate(-50%,-50%)，再按存档 x/y 微调 */
-    const st = 'position:absolute;left:50%;top:50%;width:' + px + 'px;height:' + px + 'px;' +
-      'transform:translate(-50%,-50%) translate(' + ((a[1] || 0) * k) + 'px,' + ((a[2] || 0) * k) + 'px)' +
+    /* 贴片以自身中心为锚点；百分比位移随预览等比缩放，不写死像素 */
+    const off = fixed
+      ? 'translate(' + ((a[1] || 0) * k) + 'px,' + ((a[2] || 0) * k) + 'px)'
+      : 'translate(' + ((a[1] || 0) / 120 * 100) + '%,' + ((a[2] || 0) / 120 * 100) + '%)';
+    const st = 'position:absolute;left:50%;top:50%;width:' + imgSize + ';height:' + imgSize + ';' +
+      'transform:translate(-50%,-50%) ' + off +
       ' rotate(' + (a[3] || 0) + 'deg) scaleX(' + (a[4] === 1 ? -1 : 1) + ');';
     groups[where].push('<img src="' + src + '" style="' + st + '" alt="">');
   });
-  return '<div class="tb-preview" style="position:relative;width:' + px + 'px;height:' + px + 'px;flex:0 0 ' + px + 'px;' +
+  return '<div class="tb-preview" style="position:relative;' + boxSt +
       'background:repeating-conic-gradient(#f1f1f1 0 25%,#fff 0 50%) 50%/16px 16px;' +
       'border:1px solid var(--line);border-radius:8px;overflow:hidden">' +
     groups.back.join('') +
-    (bg ? '<img src="' + bg + '" style="position:absolute;left:0;top:0;width:' + px + 'px;height:' + px + '" alt="">' : '') +
+    (bg ? '<img src="' + bg + '" style="position:absolute;left:0;top:0;width:' + imgSize + ';height:' + imgSize + '" alt="">' : '') +
     groups.path.join('') +
     groups.front.join('') +
     '</div>';
@@ -6600,26 +6667,29 @@ function tumblerCard(e, i){
     const num = (k, label, w) => '<label class="unit tb-numwrap" style="width:' + w + 'px">' + label +
       '<input type="number" class="tb-num" data-tb="' + i + ':' + j + ':' + k +
       '" value="' + a[k] + '" step="1" style="width:' + (w - 34) + 'px;margin-left:3px"></label>';
-    return '<div class="row tb-layer" style="align-items:center;gap:6px;flex-wrap:wrap">' +
-      '<button class="pkbtn" data-tblayer="' + i + ':' + j + '" style="width:210px" title="点一下换贴片">' +
-        (src ? '<img class="ico sm" src="' + src + '" alt="">' : '') +
-        '<span class="pn">' + esc(meta ? meta.n : ('未知 #' + a[0])) + '</span>' +
-        '<span class="pi">#' + a[0] + '</span></button>' +
-      num(1, 'x', 70) + num(2, 'y', 70) + num(3, '旋转', 92) +
-      '<label class="unit">镜像<select class="tb-num" data-tb="' + i + ':' + j + ':4">' +
-        '<option value="0"' + (a[4] === 1 ? '' : ' selected') + '>否</option>' +
-        '<option value="1"' + (a[4] === 1 ? ' selected' : '') + '>是</option></select></label>' +
-      '<button class="btn sm sdel" data-tbldel="' + i + ':' + j + '" title="删掉这个贴片">删</button>' +
-      '</div>';
+    return '<div class="row tb-layer">' +
+      '<div class="tb-layer-head">' +
+        '<button class="pkbtn" data-tblayer="' + i + ':' + j + '" title="点一下换贴片">' +
+          (src ? '<img class="ico sm" src="' + src + '" alt="">' : '') +
+          '<span class="pn">' + esc(meta ? meta.n : ('未知 #' + a[0])) + '</span>' +
+          '<span class="pi">#' + a[0] + '</span></button>' +
+        '<button class="btn sm sdel" data-tbldel="' + i + ':' + j + '" title="删掉这个贴片">删</button>' +
+      '</div>' +
+      '<div class="tb-layer-nums">' +
+        num(1, 'x', 70) + num(2, 'y', 70) + num(3, '旋转', 92) +
+        '<label class="unit">镜像<select class="tb-num" data-tb="' + i + ':' + j + ':4">' +
+          '<option value="0"' + (a[4] === 1 ? '' : ' selected') + '>否</option>' +
+          '<option value="1"' + (a[4] === 1 ? ' selected' : '') + '>是</option></select></label>' +
+      '</div></div>';
   }).join('');
   return '<div class="card tb-card" data-tbcard="' + i + '">' +
     '<div class="card-h"><h2>#' + (i + 1) + '　' + esc(base ? base.n : ('未知底座 #' + e.id)) + '</h2>' +
       '<span class="hint">#' + e.id + ' · ' + layers.length + ' 个贴片</span>' +
       '<i class="tb-brk"></i>' +
-      '<button class="btn sm" data-tbshow="' + i + '">设为展示</button>' +
-      '<button class="btn sm" data-tbrep="' + i + '">设为替换</button>' +
-      '<button class="btn sm" data-tbcopy="' + i + '">复制</button>' +
-      '<button class="btn sm sdel" data-tbdel="' + i + '">删</button></div>' +
+      '<button class="btn sm" data-nofold data-tbshow="' + i + '">设为展示</button>' +
+      '<button class="btn sm" data-nofold data-tbrep="' + i + '">设为替换</button>' +
+      '<button class="btn sm" data-nofold data-tbcopy="' + i + '">复制</button>' +
+      '<button class="btn sm sdel" data-nofold data-tbdel="' + i + '">删</button></div>' +
     '<div class="tb-editwrap" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">' +
       '<div class="tb-prevcol">' + tumblerPreview(e) +
         '<div class="unit" style="margin-top:6px;text-align:center">' + esc(base ? base.d : '') + '</div></div>' +
@@ -6639,10 +6709,7 @@ function tumblerCard(e, i){
 const TB_CARD_STEP = 20;
 let tbCardLimit = TB_CARD_STEP;
 function tumblerPreviewSlot(i, e, size){
-  const px = size || 104;
-  return '<div class="tb-preview tb-lazy" data-tbprev="' + i + '" style="position:relative;width:' + px +
-    'px;height:' + px + 'px;flex:0 0 ' + px + 'px;border:1px solid var(--line);' +
-    'border-radius:8px;overflow:hidden;background:#fafafa"></div>';
+  return '<div class="tb-preview tb-lazy" data-tbprev="' + i + '" style="background:#fafafa;border:1px solid var(--line)"></div>';
 }
 function hydrateTumblerPreviews(){
   if (!S || !onPage('tumbler')) return;
@@ -6659,7 +6726,7 @@ function hydrateTumblerPreviews(){
     const i = Number(n.dataset.tbprev), e = list[i];
     if (!e || n.dataset.tbDone) return;
     n.dataset.tbDone = '1';
-    n.outerHTML = tumblerPreview(e, 104);
+    n.outerHTML = tumblerPreview(e);
   });
 }
 let tbHydrateRaf = 0;
@@ -6696,8 +6763,8 @@ function paneTumbler(){
       '组合不与已有重复。庭院里展示第几个从第 1 个开始数，填 0 或超出总数就不显示。</p>' +
     '<div class="card tb-own">' +
       '<div class="card-h"><h2>收藏</h2>' +
-        '<button class="btn sm primary" id="tbAdd">＋ 加一个不倒翁</button>' +
-        '<button class="btn sm" id="tbRandom" title="按游戏内置规则随机：1 张脸 + 可选装饰/壳/爱心/侧饰，组合不与已有重复">🎲 随机生成</button>' +
+        '<button class="btn sm primary" data-nofold id="tbAdd" title="＋ 加一个不倒翁">＋ 加一个</button>' +
+        '<button class="btn sm" data-nofold id="tbRandom" title="按游戏内置规则随机：1 张脸 + 可选装饰/壳/爱心/侧饰，组合不与已有重复">🎲 随机生成</button>' +
         '<button class="btn sm sdel" id="tbClear">清空</button>' +
         '<span class="hint">共 ' + list.length + ' 个，点缩略图定位 / 卡片按钮设展示替换</span></div>' +
       '<div class="row"><label>展示序号</label><div class="ctl">' +
@@ -6759,7 +6826,12 @@ pane.addEventListener('click', e => {
     const idx = Number(tj.dataset.tbjump);
     if (idx >= tbCardLimit) { tbCardLimit = Math.min(list.length, idx + 1); render(); }
     const card = document.querySelector('[data-tbcard="' + idx + '"]');
-    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (card) {
+      card.scrollIntoView({ behavior: 'auto', block: 'start' });
+      card.classList.remove('tm-flash'); void card.offsetWidth;
+      card.classList.add('tm-flash');
+      setTimeout(() => card.classList.remove('tm-flash'), 1100);
+    }
     return;
   }
   if (e.target.id === 'tbClear') {
@@ -6784,9 +6856,11 @@ pane.addEventListener('click', e => {
   if (la) {
     const p = la.dataset.tblayer.split(':'), e0 = list[+p[0]], L = e0 && e0.layers[+p[1]];
     if (!L) return;
+    const cat0 = tumblerGroupIndexOf(L.layer[0]);
     openPicker({
       title: '换贴片 · 第 ' + (+p[1] + 1) + ' 层',
-      groups: tumblerLayerGroups(), cur: L.layer[0],
+      groups: tumblerLayerGroups(), cur: L.layer[0], cat: cat0,
+      onCat: c => { TB_LAST_GROUP = c; },
       onOk: sel => { if (sel.length) L.layer[0] = sel[0]; dirty.add('furniture'); updateMeter(); render(); }
     });
     return;
@@ -6796,7 +6870,8 @@ pane.addEventListener('click', e => {
     const i = +add.dataset.tbladd, e0 = list[i]; if (!e0) return;
     openPicker({
       title: '加贴片 · 第 ' + (i + 1) + ' 个不倒翁',
-      groups: tumblerLayerGroups(),
+      groups: tumblerLayerGroups(), cat: TB_LAST_GROUP,
+      onCat: c => { TB_LAST_GROUP = c; },
       onOk: sel => {
         if (!sel.length) return;
         e0.layers = e0.layers || [];
