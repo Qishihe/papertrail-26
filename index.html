@@ -2278,6 +2278,22 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 .pcx-how-t{display:inline-block;font-size:10px;font-weight:700;color:var(--green)}
 .pcx-how-c{margin-top:3px;font-size:var(--fs-xs);color:var(--ink);line-height:1.55}
 /* v5.21 照片图鉴彩色预览与获取方法 */
+
+/* ===== v5.21 取消点击展开：所有折叠卡内容直接可见，标题只作卡片头 ===== */
+details.card>summary::before,details.recipe-box>summary::before,
+details.cook-inline>summary::before,details.dd-grp>summary::before{display:none!important}
+details.card>summary,details.recipe-box>summary,details.cook-inline>summary,details.dd-grp>summary{
+  cursor:default!important;list-style:none!important
+}
+details.card>summary:hover,details.dd-grp>summary:hover{background:none!important}
+.fgroup-h{cursor:default!important}
+.fgroup-h .arrow{display:none!important}
+.pd-more,#furExpand,#furCollapse,#itemExpand,#itemCollapse{display:none!important}
+.page-desc.pd-clamp{
+  -webkit-line-clamp:unset!important;display:block!important;
+  max-height:none!important;overflow:visible!important;
+}
+/* v5.21 去折叠与家具物什分栏 */
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
 (function(){try{
@@ -3920,7 +3936,9 @@ const PAGE_TABS = {
       { k:'encyplant',  t:'道具', d:'图鉴百科：按物种整体开关' },
       { k:'encyflower', t:'花卉', d:'花卉明细：品种 × 成长阶段逐张点亮' },
       { k:'encytravel', t:'旅行', d:'旅行百科：按物种整体开关' },
-      { k:'codex',      t:'全书', d:'百科全书：所有物品与作用说明，只读' }
+      { k:'codex',          t:'全书速查', d:'所有物品与作用说明，打开就在这一屏，只读' },
+      { k:'codex-recipes',  t:'配方',     d:'料理配方与制作配方，直接展开' },
+      { k:'codex-v15',      t:'v15速查',  d:'回礼 · 聚会 · 结伴 · 访客 · 提醒' }
     ]
   },
   /* E · 图片类收藏 */
@@ -3985,13 +4003,15 @@ const PAGE_TABS = {
       { k: 'time-wish',   t: '祈愿时间', d: '每张祈愿物的做好 / 盖章时刻' }
     ]
   },
-  /* K · 家具 + 工坊 + 不倒翁：都算「物什」 */
+  /* K · 家具与物什分栏：家具 / 物什 / 制作配方 / 家具工坊 / 不倒翁 */
   furniture: {
-    t: '家具', ic: '⌂', sub: '家具收藏 · 家具工坊 · 不倒翁',
+    t: '家具', ic: '⌂', sub: '家具与物什分开 · 配方 · 工坊 · 不倒翁',
     tabs: [
-      { k: 'furniture', t: '家具',     d: '拥有哪些家具、配方速查' },
-      { k: 'time-fur',  t: '家具工坊', d: '工坊正在做的这件、做到第几道' },
-      { k: 'tumbler',   t: '不倒翁',   d: '底座本体、贴片层次、展示位' }
+      { k: 'furniture',  t: '家具',     d: '拥有哪些家具、批量操作与摆放展示' },
+      { k: 'fthings',    t: '物什',     d: '不倒翁 / 堆肥箱 / 挂兜 / 花盆 / 信箱与物什配方' },
+      { k: 'fur-recipe', t: '制作配方', d: '家具制作配方与风格特殊材料配方' },
+      { k: 'time-fur',   t: '家具工坊', d: '工坊正在做的这件、做到第几道' },
+      { k: 'tumbler',    t: '不倒翁',   d: '底座本体、贴片层次、展示位' }
     ]
   }
 };
@@ -4289,6 +4309,7 @@ function render(keepScroll){
   decorateTables();
   fitDescs();
   fitCardHeads();
+  flattenAllFolds();
   if (onPage('tumbler')) { try { hydrateTumblerPreviews(); } catch (e) {} }
   if (window.mountPageBar) { try { window.mountPageBar(); } catch (e) {} }
   pane.scrollTop = top;   // 关键：赋值后恢复，原地刷新不再把人踹回顶部
@@ -4355,6 +4376,22 @@ function fitCardHeads(){
     }
   });
 }
+/* v5.21：全站取消点击展开——details 全部展开并禁止 summary 收起；
+   分组标题 / 说明截断 / 展开收起按钮一并失效，想看的内容直接可见。 */
+function flattenAllFolds(){
+  document.querySelectorAll('details').forEach(function(d){
+    if (!d.open) d.open = true;
+    var sm = d.querySelector(':scope > summary');
+    if (sm && !sm.dataset.noFold) { sm.dataset.noFold = '1';
+      sm.addEventListener('click', function(e){ e.preventDefault(); }); }
+  });
+  document.querySelectorAll('.fgroup').forEach(function(g){ g.classList.remove('closed'); });
+  document.querySelectorAll('.page-desc').forEach(function(p){ p.classList.remove('pd-clamp'); });
+  document.querySelectorAll('.pd-more').forEach(function(b){ b.remove(); });
+}
+pane.addEventListener('click', function(e){
+  if (e.target.closest('summary')) e.preventDefault();
+}, true);
 /* 横滑导航条：按滚动位置挂 cut-l / cut-r，CSS 用渐隐遮罩表示「两边还有内容」 */
 function navEdges(){
   var max = nav.scrollWidth - nav.clientWidth;
@@ -6174,8 +6211,6 @@ function paneYard(){
     '<p class="page-desc">堆肥堆 / 收纳口袋 / 花盆是<b>已拥有的款式</b>集合；<b>肥料格</b>放庭院肥料（水溶肥 / 缓释肥），-1 是空格。' +
       '三叶草田地与催熟在上面「田地」页签；床边花瓶和花盆种植在「花瓶」页；背包 / 桌面在「桌面 / 背包」页。' +
       '摆件款式删少了游戏会自己补回。</p>' +
-    yardRecipeHtml(false) +
-    styleRecipeHtml(false) +
     yardCard() +
   '</div>';
 }
@@ -6238,7 +6273,49 @@ function paneFurniture(){
       ).join('') + '</div></div>';
   }).join('');
 
+  const tab = (k, t) => '<button class="btn sm' + (!byStyle === (k === 'type') ? ' on' : '') +
+    '" data-furview="' + k + '">' + t + '</button>';
+
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>家具</h1><span class="sub">' + have.size + ' / ' + DATA.furniture.length + ' 已拥有</span></div>' +
+    '<p class="page-desc">拥有 = 能在仓库里看到并摆放。摆放到房间还需要额外设置，这里只改「拥有」。</p>' +
+    '<div class="card">' +
+      '<div class="card-h"><h2>批量</h2>' +
+        '<button class="btn sm" data-bulk="fur" data-mode="all">全部拥有</button>' +
+        '<button class="btn sm" data-bulk="fur" data-mode="none">全部清空</button>' +
+        '<button class="btn sm" data-bulk="fur" data-mode="invert">反选</button>' +
+        '<span class="hint" id="furCnt">' + have.size + '</span>' +
+      '</div>' +
+      '<div class="row"><label>搜索</label><div class="ctl">' +
+        '<input type="text" class="wide" id="furSearch" placeholder="家具名或 id，例如 小铁蛙 / 10001">' +
+      '</div></div>' +
+    '</div>' +
+
+    '<div class="card">' +
+      '<div class="card-h"><h2>家具列表</h2>' +
+        '<span style="flex:1"></span>' + tab('type', '按种类') + tab('style', '按风格') +
+      '</div>' +
+      '<div id="furList">' + body + '</div>' +
+    '</div>' +
+
+    '<div class="card">' +
+      '<div class="card-h"><h2>摆放与展示</h2></div>' +
+      '<div class="kv">' +
+        '<span>已摆放 <b>' + ((f.put_fur || []).length) + '</b> 件</span>' +
+        '<span>展示台 <b>' + ((f.bench || []).length) + '</b> 格</span>' +
+        '<span>商店在售 <b>' + (((f.shop || {}).shop_list || []).length) + '</b> 件</span>' +
+      '</div>' +
+      '<div class="row" style="margin-top:10px"><label>展示台</label><div class="ctl">' +
+        '<span class="unit">' + (f.bench || []).map(x => x === -1 ? '空' : x).join(' · ') + '</span>' +
+      '</div></div>' +
+    '</div>' +
+  '</div>';
+}
+
+/* 独立胶囊：物什（与家具彻底分开）——庭院陈设入口 + 庭院物什制作配方 */
+function paneFthings(){
   /* 物什汇总：四类庭院陈设，各自的数量来自不同存档字段，点条目跳到对应编辑页 */
+  const f = S.furniture || {};
   const ex = f.extras || {};
   const tum = ex.tumbler || {};
   const nTum = (tum.tumbler_list || []).length;
@@ -6276,55 +6353,24 @@ function paneFurniture(){
       '<span class="tc">' + cnt + '</span><span class="tg">→</span></button>'
   ).join('');
 
-  const tab = (k, t) => '<button class="btn sm' + (!byStyle === (k === 'type') ? ' on' : '') +
-    '" data-furview="' + k + '">' + t + '</button>';
-
   return '<div class="wrap">' +
-    '<div class="page-h"><h1>家具</h1><span class="sub">' + have.size + ' / ' + DATA.furniture.length + ' 已拥有</span></div>' +
-    '<p class="page-desc">拥有 = 能在仓库里看到并摆放。摆放到房间还需要额外设置，这里只改「拥有」。</p>' +
-    furRecipeHtml(FUR_Q, false) +
-    styleRecipeHtml(false) +
-
+    '<div class="page-h"><h1>物什</h1><span class="sub">庭院陈设与制作配方</span></div>' +
+    '<p class="page-desc">这里是庭院里的摆件与设施，和房间家具不是一回事。点条目跳到对应编辑页。</p>' +
     '<div class="card">' +
-      '<div class="card-h"><h2>物什</h2><span class="hint">庭院陈设，点条目跳到编辑页</span></div>' +
+      '<div class="card-h"><h2>庭院陈设</h2><span class="hint">点条目跳到编辑页</span></div>' +
       '<div class="things">' + thingsHtml + '</div>' +
     '</div>' +
-
-    '<div class="card">' +
-      '<div class="card-h"><h2>批量</h2>' +
-        '<button class="btn sm" data-bulk="fur" data-mode="all">全部拥有</button>' +
-        '<button class="btn sm" data-bulk="fur" data-mode="none">全部清空</button>' +
-        '<button class="btn sm" data-bulk="fur" data-mode="invert">反选</button>' +
-        '<span class="hint" id="furCnt">' + have.size + '</span>' +
-      '</div>' +
-      '<div class="row"><label>搜索</label><div class="ctl">' +
-        '<input type="text" class="wide" id="furSearch" placeholder="家具名或 id，例如 小铁蛙 / 10001">' +
-        '<button class="btn sm" id="furExpand">全部展开</button>' +
-        '<button class="btn sm" id="furCollapse">全部收起</button>' +
-      '</div></div>' +
-    '</div>' +
-
-    '<div class="card">' +
-      '<div class="card-h"><h2>家具列表</h2>' +
-        '<span style="flex:1"></span>' + tab('type', '按种类') + tab('style', '按风格') +
-        '<span class="hint">点分组标题可折叠</span></div>' +
-      '<div id="furList">' + body + '</div>' +
-    '</div>' +
-
-    '<div class="card">' +
-      '<div class="card-h"><h2>摆放与展示</h2></div>' +
-      '<div class="kv">' +
-        '<span>已摆放 <b>' + ((f.put_fur || []).length) + '</b> 件</span>' +
-        '<span>展示台 <b>' + ((f.bench || []).length) + '</b> 格</span>' +
-        '<span>商店在售 <b>' + (((f.shop || {}).shop_list || []).length) + '</b> 件</span>' +
-      '</div>' +
-      '<div class="row" style="margin-top:10px"><label>展示台</label><div class="ctl">' +
-        '<span class="unit">' + (f.bench || []).map(x => x === -1 ? '空' : x).join(' · ') + '</span>' +
-      '</div></div>' +
-    '</div>' +
+    yardRecipeHtml(false) +
   '</div>';
 }
-
+/* 独立胶囊：制作配方——家具制作配方 + 风格特殊材料配方，直接可见不折叠 */
+function paneFurRecipes(){
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>制作配方</h1><span class="sub">家具 · 风格特殊材料</span></div>' +
+    furRecipeHtml(FUR_Q, false) +
+    styleRecipeHtml(false) +
+  '</div>';
+}
 /* ==================== 页：不倒翁 ====================
    存档字段：furniture.extras.tumbler = { tumbler_list, show_index, replace_index }
    每条：{ id: 底座编号, layers: [{ layer: [贴片id, x, y, 旋转角度, 镜像0/1] }] }
@@ -7444,6 +7490,38 @@ function paneCodex(){
       '说明来自游戏自带配置（食物影响旅行远近与地点、材料用于家具与手工、护身符影响旅行收获等）；' +
       '「获取 / 效果」来自官方旅行百科与游戏源码。点「✦ 有特殊效果」可只看带特效的物品。' +
       '这一页<b>只读不改存档</b>，要看自己仓库里有什么去「仓库」页。</p>' +
+    '<div class="card">' +
+      '<div class="card-h"><h2>物品速查</h2><span class="hint" id="codexCnt">' + list.length + ' / ' + all.length + ' 项</span></div>' +
+      '<div class="cdx-filters">' +
+        '<input id="codexSearch" class="cdx-search" placeholder="搜名字 / 编号 / 作用，例：砂石、旅行、彩色彩泥" value="' + esc(CODEX_Q) + '">' +
+        chip('', '全部') + kinds.map(k => chip(k, k)).join('') +
+        '<button class="chip' + (CODEX_FX_ONLY ? ' on' : '') + '" data-act="codex-fxonly">✦ 有特殊效果</button>' +
+        (CODEX_Q || CODEX_KIND || CODEX_FX_ONLY ? '<button class="chip" data-act="codex-clear">清空</button>' : '') +
+      '</div>' +
+      '<div id="codexGrid" class="cdx-grid">' +
+        (list.length ? list.map((x, i) => codexCardHtml(x, i)).join('') : '<div class="cdx-empty">没有符合条件的物品，换个词试试</div>') +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+/* 独立胶囊：百科全书 · 配方（料理 + 制作，直接可见） */
+function paneCodexRecipes(){
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>配方</h1><span class="sub">料理配方 · 制作配方</span></div>' +
+    '<details class="card cook-codex" data-tc="百科全书|料理配方"><summary><h2>料理配方</h2>' +
+      '<span class="fold-cnt">76 道</span><span class="hint">两件材料 → 成品，可搜索</span></summary>' +
+      '<div class="fold-body"><p class="unit">从游戏厨房代码里抄出来的完整配方：普通 3 / 节气 24 / 珍馐 15 / 地方便当 34。' +
+      '「可制作」按当前仓库判断，改仓库后回这一页重新看即可。</p>' +
+      '<input id="cookSearch" class="cdx-search" placeholder="搜成品或材料，例：双皮奶、米、腊八粥" value="' + esc(COOK_Q) + '">' +
+      '<div id="cookGrid">' + cookRecipeHtml(COOK_Q, true) + '</div></div></details>' +
+
+    craftRecipeCodexHtml() +
+  '</div>';
+}
+/* 独立胶囊：百科全书 · v15 机制速查（直接可见） */
+function paneCodexV15(){
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>v15 机制速查</h1><span class="sub">回礼 · 聚会 · 结伴 · 访客 · 提醒</span></div>' +
     '<details class="card cook-codex" data-tc="百科全书|v15 机制速查"><summary><h2>v15 机制速查</h2>' +
       '<span class="hint">回礼 · 聚会 · 结伴 · 访客 · 提醒</span></summary>' +
       '<div class="fold-body">' +
@@ -7485,26 +7563,6 @@ function paneCodex(){
       '<div class="dd-sec"><div class="dd-sec-t">足迹地图点看明信片</div>' +
       '<p class="dd-rule" style="margin:0">旅行足迹地图上，去过的地方放大后能点开：里面列出这个地方能收到的全部明信片，已收到的显示收藏那张、点一下可放大，没收到的只显示青蛙脸，不提前透露图案。</p></div>' +
       '</div></details>' +
-
-    '<details class="card cook-codex" data-tc="百科全书|料理配方"><summary><h2>料理配方</h2>' +
-      '<span class="fold-cnt">76 道</span><span class="hint">两件材料 → 成品，可搜索</span></summary>' +
-      '<div class="fold-body"><p class="unit">从游戏厨房代码里抄出来的完整配方：普通 3 / 节气 24 / 珍馐 15 / 地方便当 34。' +
-      '「可制作」按当前仓库判断，改仓库后回这一页重新看即可。</p>' +
-      '<input id="cookSearch" class="cdx-search" placeholder="搜成品或材料，例：双皮奶、米、腊八粥" value="' + esc(COOK_Q) + '">' +
-      '<div id="cookGrid">' + cookRecipeHtml(COOK_Q, true) + '</div></div></details>' +
-    craftRecipeCodexHtml() +
-    '<div class="card">' +
-      '<div class="card-h"><h2>物品速查</h2><span class="hint" id="codexCnt">' + list.length + ' / ' + all.length + ' 项</span></div>' +
-      '<div class="cdx-filters">' +
-        '<input id="codexSearch" class="cdx-search" placeholder="搜名字 / 编号 / 作用，例：砂石、旅行、彩色彩泥" value="' + esc(CODEX_Q) + '">' +
-        chip('', '全部') + kinds.map(k => chip(k, k)).join('') +
-        '<button class="chip' + (CODEX_FX_ONLY ? ' on' : '') + '" data-act="codex-fxonly">✦ 有特殊效果</button>' +
-        (CODEX_Q || CODEX_KIND || CODEX_FX_ONLY ? '<button class="chip" data-act="codex-clear">清空</button>' : '') +
-      '</div>' +
-      '<div id="codexGrid" class="cdx-grid">' +
-        (list.length ? list.map((x, i) => codexCardHtml(x, i)).join('') : '<div class="cdx-empty">没有符合条件的物品，换个词试试</div>') +
-      '</div>' +
-    '</div>' +
   '</div>';
 }
 function refreshCodex(){
@@ -9952,7 +10010,9 @@ function paneTime(){
 const PAGE_FNS = {
   money: paneMoney, sync: paneSync, specialty: paneSpecialty,
   items: paneItems, additems: paneAddItems, collection: paneCollection, flowerbook: paneFlowerBook,
-  furniture: paneFurniture, tumbler: paneTumbler, story: paneStory,
+  furniture: paneFurniture, fthings: paneFthings, 'fur-recipe': paneFurRecipes,
+  'codex-recipes': paneCodexRecipes, 'codex-v15': paneCodexV15,
+  tumbler: paneTumbler, story: paneStory,
   achieve: paneAchieve, raw: paneRaw,
   field: paneField, yard: paneYard, vase: paneVase, ency: paneEncy,
   encyplant: function(){ return paneEncy('plant'); },
@@ -14159,9 +14219,7 @@ function bindFurniture(){
       if (q && shown) g.classList.remove('closed');
     });
   };
-  const ex = $('#furExpand'), co = $('#furCollapse');
-  if (ex) ex.onclick = () => document.querySelectorAll('.fgroup').forEach(g => g.classList.remove('closed'));
-  if (co) co.onclick = () => document.querySelectorAll('.fgroup').forEach(g => g.classList.add('closed'));
+  /* v5.21 取消家具展开 / 收起按钮 */
 }
 document.addEventListener('click', e => {
   /* v4.05 大列表分批追加 */
@@ -14232,8 +14290,7 @@ document.addEventListener('click', e => {
     }
     return;
   }
-  const h = e.target.closest('.fgroup-h');
-  if (h && !e.target.closest('[data-bulk]')) h.closest('.fgroup').classList.toggle('closed');
+  /* v5.21 取消分组标题点击折叠 */
   if (e.target.id === 'stFill') fillStories();
   const del = e.target.closest('.sdel');
   if (del) {
@@ -14319,8 +14376,7 @@ document.addEventListener('click', e => {
     refreshWarehouse();
     return;
   }
-  if (e.target.id === 'itemExpand') document.querySelectorAll('#pane .fgroup').forEach(g => g.classList.remove('closed'));
-  if (e.target.id === 'itemCollapse') document.querySelectorAll('#pane .fgroup').forEach(g => g.classList.add('closed'));
+  /* v5.21 取消分组展开 / 收起按钮 */
 });
 
 function addItem(id, cell){ addItemN(id, 1, cell); }
