@@ -2334,6 +2334,11 @@ html[data-theme="dark"] .mcl-row{background:rgba(255,255,255,.03)}
   display:-webkit-box!important;-webkit-box-orient:vertical!important;
   -webkit-line-clamp:2!important;overflow:hidden!important;
 }
+.pd-whole{overflow:hidden!important;max-height:48px!important}
+.pd-whole.pd-open{max-height:none!important;overflow:visible!important}
+.slot-grid .pkbtn{min-width:0;gap:6px;padding:5px 7px}
+.slot-grid .pkbtn .ico{width:22px;height:22px;flex:0 0 22px}
+.slot-grid .pkbtn .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pd-more{display:inline-block!important;margin:-4px 0 10px!important;padding:2px 8px!important;
   border:1px solid var(--line)!important;border-radius:6px!important;background:var(--panel)!important;
   color:var(--ink2)!important;font-size:var(--fs-xs)!important;cursor:pointer!important}
@@ -4487,6 +4492,20 @@ function fitDescGroup(anchor, ps){
   });
   anchor.insertAdjacentElement('afterend', b);
 }
+/* v5.21 长文字整体折叠 */
+/* v5.21 桌面背包两列 */
+function fitDescWhole(scope, ps){
+  /* 整块收起：不逐段截断，只露开头两行左右，一个按钮展开/收起全块 */
+  ps.forEach(function(p){ p.classList.remove('pd-clamp'); });
+  scope.classList.add('pd-whole');
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'pd-more'; b.textContent = '展开说明';
+  b.addEventListener('click', function(){
+    var on = scope.classList.toggle('pd-open');
+    b.textContent = on ? '收起说明' : '展开说明';
+  });
+  scope.insertAdjacentElement('afterend', b);
+}
 function fitDescs(){
   var groups = new Map();
   pane.querySelectorAll('.page-desc, p.unit').forEach(function(p){
@@ -4504,7 +4523,14 @@ function fitDescs(){
       fitDescGroup(p, [p]);
     }
   });
-  groups.forEach(function(ps){ fitDescGroup(ps[ps.length - 1], ps); });
+  groups.forEach(function(ps, scope){
+    if (ps.length > 1 && scope.classList.contains('fold-body') &&
+        !scope.querySelector('table,button,input,select,textarea,a,img')) {
+      fitDescWhole(scope, ps);
+    } else {
+      fitDescGroup(ps[ps.length - 1], ps);
+    }
+  });
 }
 function fitCardHeads(){
   if (!window.matchMedia || !matchMedia('(max-width:720px)').matches) return;
@@ -8521,7 +8547,7 @@ function paneDesk(){
     }
     return '<div class="card"><div class="card-h"><h2>' + label + '</h2>' +
       '<span class="hint">点格子从分类里选，-1 表示空</span></div>' +
-      '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px">' + cells.join('') + '</div></div>';
+      '<div class="slot-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' + cells.join('') + '</div></div>';
   };
   return '<div class="wrap">' +
     '<div class="page-h"><h1>桌面 / 背包</h1><span class="sub">摆什么、带什么</span></div>' +
