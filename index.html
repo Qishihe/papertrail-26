@@ -1427,6 +1427,35 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
 .fpv-t span{color:var(--ink3);font-weight:400}
 .fpv-sub{margin-top:4px;font-size:var(--fs-xs);color:var(--ink3);line-height:1.5}
 .fpv-act{margin-top:12px}
+/* ===== v5.16 照片图鉴：按照片类型正/倒序 + 未获得标注 ===== */
+.pcx-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:var(--sp-3) 0 var(--sp-2)}
+.pcx-tools .chip.on{border-color:var(--greenB);background:var(--greenL);color:var(--green);font-weight:600}
+.pcx-tools .pcx-sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+.pcx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:var(--sp-2)}
+.pcx-cell{position:relative;display:flex;flex-direction:column;gap:4px;padding:7px;
+  border:1px solid var(--line);border-radius:var(--r-md);background:var(--line2);
+  text-align:left;color:var(--ink2);min-width:0;font:inherit}
+.pcx-cell.got{background:var(--panel);border-color:var(--greenB)}
+.pcx-cell.got:hover{border-color:var(--green2);background:var(--greenL);cursor:pointer}
+.pcx-shot{position:relative;width:100%;aspect-ratio:1;border-radius:var(--r-sm);overflow:hidden;
+  background:var(--line2);display:flex;align-items:center;justify-content:center}
+.pcx-shot img{width:100%;height:100%;object-fit:cover;display:block}
+.pcx-cell.miss .pcx-shot img{filter:grayscale(1);opacity:.26}
+.pcx-badge{position:absolute;left:5px;top:5px;padding:1px 6px;border-radius:var(--r-full);
+  font-size:10px;line-height:1.5;white-space:nowrap;border:1px solid var(--line)}
+.pcx-cell.got .pcx-badge{background:var(--greenL);color:var(--green);border-color:var(--greenB)}
+.pcx-cell.miss .pcx-badge{background:var(--panel);color:var(--ink3)}
+.pcx-q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:26px;font-weight:700;color:var(--ink3);opacity:.45;pointer-events:none}
+.pcx-t{font-size:var(--fs-xs);font-weight:650;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcx-s{font-size:10px;color:var(--ink3);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.pcx-cell.miss .pcx-t{color:var(--ink3)}
+@media (max-width:720px){
+  .pcx-tools .pcx-sep{display:none}
+  .pcx-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+}
 
 @media (max-width:720px){
   .cdx-grid{grid-template-columns:1fr}
@@ -2181,7 +2210,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.15</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.16</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2263,6 +2292,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 /* v5.13 删除重复的风格特殊材料成品表 */
 /* v5.14 百科物品分享卡片 */
 /* v5.15 分享图效果/获取间距与页脚优化 */
+/* v5.16 照片图鉴：照片类型正/倒序 + 未获得清单 */
 /* v5.11 风格特殊材料配方独立并列 */
 /* v5.06 定向照片展开不跳顶：局部更新，不整页重绘 */
 /* v5.05 食物定向照片：食物介绍可查看指定食物带回的照片样子 */
@@ -3673,6 +3703,7 @@ const PAGES = [
   { k: 'codex',      ic: '▤', t: '百科全书' },
   { k: 'task',       ic: '✓', t: '任务 / 签到' },
   { k: 'album',      ic: '▤', t: '相册' },
+  { k: 'piccodex',   ic: '▤', t: '照片图鉴' },
   { k: 'animpic',    ic: '▶', t: '动态照片' },
   { k: 'desk',       ic: '⊞', t: '桌面 / 背包' },
   { k: 'wish',       ic: '✧', t: '祈愿物' },
@@ -3804,8 +3835,9 @@ const PAGE_TABS = {
   album: {
     t: '相册', ic: '▤', sub: '照片 · 动态照片 · 美好瞬间',
     tabs: [
-      { k:'album',   t:'照片',     d:'明信片相册：添加、改旅伴 / 日期 / 编号' },
-      { k:'animpic', t:'动态照片', d:'每一页的贴纸与已贴数量' },
+      { k:'album',    t:'照片',     d:'明信片相册：添加、改旅伴 / 日期 / 编号' },
+      { k:'piccodex', t:'照片图鉴', d:'按照片类型正序 / 倒序查看全部构图，标出未获得' },
+      { k:'animpic',  t:'动态照片', d:'每一页的贴纸与已贴数量' },
       { k:'moment',  t:'美好瞬间', d:'游戏里的瞬间图鉴，逐条解锁' }
     ]
   },
@@ -7915,6 +7947,126 @@ function addPicture(picId, cell){
   refreshPhotoList();
   toast('已添加照片「' + (pc.n || ('#' + picId)) + '」');
 }
+/* ===== v5.16 照片图鉴：照片类型（构图编号）正序 / 倒序 + 未获得清单一眼看清 =====
+   游戏相册「照片类型」排序实际按 pic_id 正/倒序（Normal 0 / Tools 1 / Goal 2 / Unique 3
+   的编号段排开），这里沿用同一口径；不提供返回 / 地图 / 回收站 / 礼品盒 / 删除等按钮。 */
+const PCX_TYPE = { Normal:'普通', Tools:'特产', Goal:'目的地', Unique:'独特' };
+let PCX_DIR = 'asc', PCX_STATUS = 'all', PCX_WORLD = 'all', PCX_Q = '';
+function picCodexRows(){
+  const got = new Map();
+  (S.pictures || []).forEach(p => {
+    if (!p || p.pic_id == null) return;
+    const id = Number(p.pic_id);
+    if (!got.has(id) || Number(p.time || 0) > Number(got.get(id).time || 0)) got.set(id, p);
+  });
+  const meta = new Map();
+  (DATA.postcards || []).forEach(x => meta.set(x.id, x));
+  (DATA.japanPostcards || []).forEach(x => meta.set(x.id, x));
+  const ids = new Set([...meta.keys(), ...got.keys()]);
+  const rows = [];
+  ids.forEach(id => {
+    const pc = meta.get(id) || null, pic = got.get(id) || null;
+    const jp = id > 1000000;
+    rows.push({
+      id: id, pc: pc, got: !!pic, time: pic ? Number(pic.time || 0) : 0,
+      world: jp ? 'japan' : 'china',
+      type: pc && PCX_TYPE[pc.t] ? PCX_TYPE[pc.t] : (jp ? '日本' : '其他'),
+      region: jp ? '日本' : (pc ? pcGroupLabel(pc.g || pc.t || '') : '未知'),
+      label: pc ? pcLabel(pc) : ('构图 #' + id),
+      src: ICONS['pc:' + id] || ''
+    });
+  });
+  rows.sort((a, b) => PCX_DIR === 'asc' ? a.id - b.id : b.id - a.id);
+  return rows;
+}
+function pcxFiltered(){
+  const q = PCX_Q.trim().toLowerCase();
+  return picCodexRows().filter(r => {
+    if (PCX_STATUS === 'got' && !r.got) return false;
+    if (PCX_STATUS === 'miss' && r.got) return false;
+    if (PCX_WORLD !== 'all' && r.world !== PCX_WORLD) return false;
+    if (q) {
+      const hay = [String(r.id), r.label, r.type, r.region, r.pc ? r.pc.n || '' : ''].join(' ').toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+function fmtPcxTime(ts){
+  if (!ts) return '';
+  const d = new Date(ts * 1000);
+  if (isNaN(d.getTime())) return '';
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function pcxGridHtml(){
+  const rows = pcxFiltered();
+  if (!rows.length) return '<p class="unit">没有符合的照片，换个筛选试试。</p>';
+  return '<div class="pcx-grid">' + rows.map(r =>
+    '<' + (r.got ? 'button type="button" data-act="pcx-view"' : 'div') +
+    ' class="pcx-cell ' + (r.got ? 'got' : 'miss') + '" data-id="' + r.id + '"' +
+    (r.got ? ' title="' + esc(r.label + ' · 获得 ' + (fmtPcxTime(r.time) || '未知时间')) + '"' : '') + '>' +
+    '<div class="pcx-shot">' + (r.src ? '<img src="' + r.src + '" alt="" draggable="false">' : '') +
+      (r.got ? '' : '<span class="pcx-q">?</span>') +
+      '<span class="pcx-badge">' + (r.got ? '已获得' : '未获得') + '</span></div>' +
+    '<div class="pcx-t">#' + r.id + ' ' + esc(r.type) + '</div>' +
+    '<div class="pcx-s">' + esc(r.region) + (r.got && r.time ? ' · ' + fmtPcxTime(r.time) : '') + '</div>' +
+    '</' + (r.got ? 'button' : 'div') + '>'
+  ).join('') + '</div>';
+}
+function pcxCounts(){
+  const all = picCodexRows();
+  return { all: all.length, got: all.filter(r => r.got).length, miss: all.filter(r => !r.got).length };
+}
+function panePicCodex(){
+  const c = pcxCounts();
+  const chip = (act, cur, v, label) =>
+    '<button type="button" class="chip' + (cur === v ? ' on' : '') +
+    '" data-act="' + act + '" data-v="' + esc(v) + '">' + esc(label) + '</button>';
+  return '<div class="wrap">' +
+    '<div class="card">' +
+      '<div class="card-h" style="margin:0"><h2>全部构图</h2><span class="hint" id="pcxCount">' +
+        c.got + ' / ' + c.all + ' 已获得 · ' + c.miss + ' 未获得</span></div>' +
+      '<div class="pcx-tools">' +
+        chip('pcx-sort', PCX_DIR, 'asc', '照片类型 ↑ 正序') +
+        chip('pcx-sort', PCX_DIR, 'desc', '照片类型 ↓ 倒序') +
+        '<span class="pcx-sep"></span>' +
+        chip('pcx-status', PCX_STATUS, 'all', '全部（' + c.all + '）') +
+        chip('pcx-status', PCX_STATUS, 'got', '已获得（' + c.got + '）') +
+        chip('pcx-status', PCX_STATUS, 'miss', '未获得（' + c.miss + '）') +
+        '<span class="pcx-sep"></span>' +
+        chip('pcx-world', PCX_WORLD, 'all', '全部地区') +
+        chip('pcx-world', PCX_WORLD, 'china', '中国') +
+        chip('pcx-world', PCX_WORLD, 'japan', '日本') +
+      '</div>' +
+      '<input id="pcxSearch" class="cdx-search" style="margin:0 0 10px" ' +
+        'placeholder="搜编号 / 构图名 / 类型，例：3048、北京、独特" value="' + esc(PCX_Q) + '">' +
+      '<div id="pcxGrid">' + pcxGridHtml() + '</div>' +
+    '</div>' +
+  '</div>';
+}
+function refreshPicCodex(){
+  const grid = document.getElementById('pcxGrid');
+  if (!grid) return;
+  grid.innerHTML = pcxGridHtml();
+  const c = pcxCounts(), cnt = document.getElementById('pcxCount');
+  if (cnt) cnt.textContent = c.got + ' / ' + c.all + ' 已获得 · ' + c.miss + ' 未获得';
+  document.querySelectorAll('.pcx-tools .chip').forEach(b => {
+    const a = b.dataset.act, k = a === 'pcx-sort' ? PCX_DIR : (a === 'pcx-status' ? PCX_STATUS : PCX_WORLD);
+    b.classList.toggle('on', b.dataset.v === k);
+  });
+}
+function openPicCodexView(id){
+  const el = document.getElementById('fpView');
+  const r = picCodexRows().find(x => x.id === Number(id));
+  if (!el || !r || !r.got) return;
+  el.innerHTML = '<div class="fpv-box" role="dialog" aria-modal="true">' +
+    '<button type="button" class="fpv-x" data-act="foodpics-close" aria-label="关闭">\u00d7</button>' +
+    '<div class="fpv-img">' + (r.src ? '<img src="' + r.src + '" alt="" draggable="false">' : '') + '</div>' +
+    '<div class="fpv-t">' + esc(r.label) + ' <span>#' + r.id + '</span></div>' +
+    '<div class="fpv-sub">' + esc(r.type) + ' · ' + esc(r.region) +
+      (r.time ? ' · 获得于 ' + fmtPcxTime(r.time) : '') + '</div></div>';
+  el.classList.add('on');
+}
 function paneAlbum(){
   const pics = S.pictures || [];
   const wmap = DATA.worlds || {};
@@ -9693,7 +9845,7 @@ const PAGE_FNS = {
   encyflower: function(){ return paneEncy('flower'); },
   encytravel: function(){ return paneEncy('travel'); },
   daily: paneDaily, codex: paneCodex,
-  task: paneTask, album: paneAlbum, desk: paneDesk,
+  task: paneTask, album: paneAlbum, piccodex: panePicCodex, desk: paneDesk,
   mail: paneMail, cards: paneCards,
   note: paneNote, drawing: paneDrawing, stamp: paneStamp,
   friend: paneFriend, animpic: paneAnimpic, touch: paneTouch,
@@ -11834,6 +11986,7 @@ pane.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'albumSearch') { ALBUM_Q = t.value; refreshAlbumPool(); return; }
   if (t.id === 'codexSearch') { CODEX_Q = t.value; refreshCodex(); return; }
+  if (t.id === 'pcxSearch') { PCX_Q = t.value; refreshPicCodex(); return; }
   if (t.id === 'cookSearch') { COOK_Q = t.value; var g=document.getElementById('cookGrid'); if(g) g.innerHTML=cookRecipeHtml(COOK_Q, true); return; }
   if (t.classList && t.classList.contains('furRecipeSearch')) {
     FUR_Q = t.value;
@@ -12995,6 +13148,10 @@ function doAction(name, btn){
     if (card) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
     return;
   }
+  if (name === 'pcx-sort') { PCX_DIR = btn.dataset.v; refreshPicCodex(); return; }
+  if (name === 'pcx-status') { PCX_STATUS = btn.dataset.v; refreshPicCodex(); return; }
+  if (name === 'pcx-world') { PCX_WORLD = btn.dataset.v; refreshPicCodex(); return; }
+  if (name === 'pcx-view') { openPicCodexView(Number(btn.dataset.id)); return; }
   if (name === 'foodpics-zoom') { openFoodPicView(Number(btn.dataset.id), Number(btn.dataset.pid)); return; }
   if (name === 'foodpics-close') { closeFoodPicView(); return; }
   if (name === 'foodpics-goto') {
@@ -15377,7 +15534,7 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
   /* ---------- 页内查找（v5.08：只高亮不过滤，精准定位到关键词） ---------- */
   var F = { q: "", els: [], idx: -1, page: "" };
   var FIND_SEL = ".trow,.irow,.vrow,.cell,.pcard,.thing,.tb-thumb,.task-row,.slotrow," +
-                 ".pic-row,.row,tr,.album-grp,.fgroup,.card,.cdx-card,.dd-kv-i,.fp-cell";
+                 ".pic-row,.row,tr,.album-grp,.fgroup,.card,.cdx-card,.dd-kv-i,.fp-cell,.pcx-cell";
 
   function paneEl(){ return (typeof pane !== "undefined" && pane) ? pane : document.getElementById("pane"); }
 
