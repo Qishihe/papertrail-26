@@ -2294,6 +2294,25 @@ details.card>summary:hover,details.dd-grp>summary:hover{background:none!importan
   max-height:none!important;overflow:visible!important;
 }
 /* v5.21 去折叠与家具物什分栏 */
+/* v5.21 已领邮件记录与模板重发 */
+
+/* v5.21 已领邮件记录与模板重发 */
+.mcl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+.mcl-row{padding:6px 10px;border:1px solid var(--line);
+  border-radius:var(--r-sm);margin-bottom:5px;background:#fcfdfb;font-size:var(--fs-xs)}
+.mcl-top,.mcl-bot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mcl-bot{margin-top:5px}
+.mcl-row .mcl-id{font-variant-numeric:tabular-nums;color:var(--ink3)}
+.mcl-row .mcl-t{font-weight:600;color:var(--ink)}
+.mcl-row .mcl-tpl{flex:1;min-width:0;max-width:none}
+.mcl-row .mcl-a{margin-left:auto;display:flex;align-items:center;gap:6px}
+.mcl-pg{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:var(--fs-xs);color:var(--ink3)}
+html[data-theme="dark"] .mcl-row{background:rgba(255,255,255,.03)}
+@media(max-width:720px){
+  .mcl-row .mcl-tpl{flex:1;min-width:0}
+  .mcl-row .mcl-a{margin-left:0}
+}
+
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
 (function(){try{
@@ -10890,6 +10909,95 @@ function mailExistingHtml(){
     '</div>';
   }).join('');
 }
+
+/* ===== v5.21 已领邮件记录与模板重发 ===== */
+const MAIL_CLAIM_PER = 6;
+let MAIL_CLAIM_PAGE = 1;
+let MAIL_CLAIM_DESC = true;
+function mailClaimRows(){
+  const raw = S.claimedMailIds || [];
+  const byKey = new Map();
+  raw.forEach(v => {
+    const n = Number(v);
+    if (!isFinite(n) || n <= 0) return;
+    const k = String(n);
+    if (byKey.has(k)) byKey.get(k).copies++;
+    else byKey.set(k, { id: n, key: k, copies: 1 });
+  });
+  const arr = Array.from(byKey.values());
+  arr.sort((a,b) => MAIL_CLAIM_DESC ? b.id - a.id : a.id - b.id);
+  return arr;
+}
+function mailClaimTime(n){
+  return n >= 1e12 ? new Date(n).toLocaleString('zh-CN', {hour12:false}) : '固定编号（系统公告）';
+}
+function mailTplList(){
+  const out = [];
+  (MAIL_KEEP || []).forEach((x, i) => {
+    out.push({ key:'keep:'+i, label:'[旧信] ' + (x.title || '（无标题）'),
+      title:x.title || '', message:x.message || '', type:Number(x.type)||1, sender:Number(x.sender)||-1,
+      offline_icon:x.offline_icon || '', items:x.items || [], resource:x.resource || {}, pictures:x.pictures || [] });
+  });
+  (DATA.mailPresets || []).forEach((p, i) => {
+    out.push({ key:'pre:'+i, label:'[' + (p.c || '模板') + '] ' + p.t,
+      title:p.t, message:p.m || '', type:Number(p.ty)||1, sender:Number(p.sd)||-1,
+      offline_icon:p.ic || '', items:(p.it || []).map(x=>({item_id:Number(x[0]),count:Number(x[1])})),
+      resource:{clover_point:(p.rs||[0,0,0])[0]||0,ticket:(p.rs||[0,0,0])[1]||0,reward_gacha:(p.rs||[0,0,0])[2]||0},
+      pictures:[] });
+  });
+  return out;
+}
+function mailTplOpts(){
+  return mailTplList().map(x => '<option value="' + esc(x.key) + '">' + esc(x.label) + '</option>').join('');
+}
+function mailClaimHtml(){
+  const rows = mailClaimRows();
+  const total = rows.length, pages = Math.max(1, Math.ceil(total / MAIL_CLAIM_PER));
+  if (MAIL_CLAIM_PAGE > pages) MAIL_CLAIM_PAGE = pages;
+  if (MAIL_CLAIM_PAGE < 1) MAIL_CLAIM_PAGE = 1;
+  const slice = rows.slice((MAIL_CLAIM_PAGE-1)*MAIL_CLAIM_PER, MAIL_CLAIM_PAGE*MAIL_CLAIM_PER);
+  const opts = mailTplOpts();
+  const body = slice.length ? slice.map(r =>
+    '<div class="mcl-row"><div class="mcl-top"><span class="mcl-id">#' + r.id + '</span>' +
+      '<span class="mcl-t">' + esc(mailClaimTime(r.id)) + '</span>' +
+      (r.copies > 1 ? '<span class="unit">×' + r.copies + ' 记录</span>' : '') + '</div>' +
+      '<div class="mcl-bot"><select class="mcl-tpl" aria-label="重发参考模板">' + opts + '</select>' +
+      '<span class="mcl-a"><button class="btn sm primary" data-claim-replay="' + r.key + '">＋ 参考重发</button></span></div></div>'
+  ).join('') : '<p class="unit">存档里没有已领邮件记录。</p>';
+  return '<div class="card">' +
+    '<div class="card-h"><h2>已领邮件记录（去重 ' + total + ' 封 / ' + (S.claimedMailIds || []).length + ' 条）</h2>' +
+      '<button class="btn sm" data-mcl-sort="1">' + (MAIL_CLAIM_DESC ? '时间：新 → 旧' : '时间：旧 → 新') + '</button></div>' +
+    '<p class="unit" style="margin:0 0 8px">游戏领取邮件后会把正文从存档删掉，只留这里的 <b>id 墓碑</b>；13 位 id 就是发信时刻。' +
+      '要再收一封，选下方旧邮件或官方模板，点<b>「参考重发」</b>用<b>新 id</b>写进信箱，导入游戏后即可再领（不会改已领记录）。</p>' +
+    body +
+    (pages > 1 ? '<div class="mcl-pg"><button class="btn sm" data-mcl-page="' + (MAIL_CLAIM_PAGE-1) + '"' +
+      (MAIL_CLAIM_PAGE<=1?' disabled':'') + '>← 上一页</button><span>' + MAIL_CLAIM_PAGE + ' / ' + pages +
+      '</span><button class="btn sm" data-mcl-page="' + (MAIL_CLAIM_PAGE+1) + '"' +
+      (MAIL_CLAIM_PAGE>=pages?' disabled':'') + '>下一页 →</button></div>' : '') +
+    '</div>';
+}
+function mailReplayClaim(key, tplKey){
+  const tpl = mailTplList().find(x => x.key === tplKey);
+  if (!tpl) { toast('请先选一份参考模板'); return; }
+  const m = mailBlank(tpl.type);
+  m.title = tpl.title || '新邮件';
+  m.message = tpl.message || '';
+  m.sender = Number(tpl.sender) || -1;
+  m.items = (tpl.items || []).map(x => ({ item_id:Number(x && x.item_id)||0, count:Number(x && x.count)||0 }));
+  const r = tpl.resource || {};
+  m.resource.clover_point = Number(r.clover_point)||0;
+  m.resource.ticket = Number(r.ticket)||0;
+  m.resource.reward_gacha = Number(r.reward_gacha)||0;
+  m.resource.ads_id = String(r.ads_id || '');
+  m.resource.share_id = String(r.share_id || '');
+  m.offline_icon = tpl.offline_icon || '';
+  m.pictures = Array.isArray(tpl.pictures) ? tpl.pictures.slice() : [];
+  (S.mails = S.mails || []).push(m);
+  mkRemember([m]);
+  dirty.add('mails'); updateMeter(); render();
+  toast('已按「' + (tpl.label || tpl.title) + '」重发（新 id ' + m.id + '），可在上方信箱修改');
+}
+
 function mailPresetsHtml(){
   const cats = mailCats();
   if (!cats.length) return '<p class="unit">没有模板数据，请先跑 _构建数据.py。</p>';
@@ -10929,11 +11037,11 @@ function paneMail(){
         '<button class="btn sm" id="mailReseq">修复发信游标</button></div>' +
       '<div class="unit" style="margin-bottom:8px">领过的信会从信箱移走；' +
         '新加的信<b>不要</b>标成已领，否则游戏里看不到。' +
-        '<label class="chk" style="margin-left:10px"><input type="checkbox" id="mailShowClaimed">显示已领 id</label></div>' +
-      '<div id="mailClaimedBox" style="display:none"><p class="unit">' + esc(claimed.join('、') || '（空）') + '</p></div>' +
+        '已领 id 共 ' + claimed.length + ' 条，可在下方「已领邮件记录」查询并参考模板重发。</div>' +
       mailExistingHtml() +
     '</div>' +
 
+    '<div id="mailClaimHost">' + mailClaimHtml() + '</div>' +
     mkKeepHtml() +
 
     '<div class="card">' +
@@ -13108,9 +13216,20 @@ pane.addEventListener('click', e => {
 pane.addEventListener('click', e => {
   if (!S) return;
 
-  if (e.target.id === 'mailShowClaimed') {
-    const box = $('#mailClaimedBox');
-    if (box) box.style.display = e.target.checked ? '' : 'none';
+  if (e.target.closest('[data-mcl-sort]')) {
+    MAIL_CLAIM_DESC = !MAIL_CLAIM_DESC; MAIL_CLAIM_PAGE = 1; render(); return;
+  }
+  const mclPg = e.target.closest('[data-mcl-page]');
+  if (mclPg) {
+    MAIL_CLAIM_PAGE = Math.max(1, Number(mclPg.dataset.mclPage) || 1);
+    const host = $('#mailClaimHost');
+    if (host) host.innerHTML = mailClaimHtml(); else render();
+    return;
+  }
+  const replay = e.target.closest('[data-claim-replay]');
+  if (replay) {
+    const sel = replay.closest('.mcl-row').querySelector('.mcl-tpl');
+    mailReplayClaim(replay.dataset.claimReplay, sel ? sel.value : '');
     return;
   }
   if (e.target.id === 'mkRestoreAll') {
