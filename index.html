@@ -2197,6 +2197,33 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 }
 /* v4.20 补全日版稀有特产口味：追加 303xxx 29 种，慢慢/嗡嗡/浮浮最爱不再漏 303150/303152/303020 */
 /* v4.21 补全国产特产口味：追加 3000-3040 共 41 种，慢慢对芒果味鸟尊雪糕 3033=80 正确显示 */
+
+/* ===== v5.18 窄屏上下公共区域收口：让照片内容区占更多屏 ===== */
+.narrow-only,.more-sep{display:none}
+@media (max-width:720px){
+  /* 顶栏：标题行 + 一排按钮，总高约 72px */
+  header{row-gap:4px;gap:4px 8px;padding:5px 8px;min-height:0}
+  .nav-toggle{width:32px;height:30px}
+  .brand{font-size:var(--fs-sm)}
+  .app-ver{padding:1px 5px;margin-left:4px}
+  .fileinfo{font-size:var(--fs-xs)}
+  .fileinfo b{max-width:34vw}
+  .hdr-actions{order:3;flex:0 0 100%;gap:4px;flex-wrap:nowrap;overflow:visible}
+  header .btn{height:30px;padding:0 8px;gap:4px;font-size:var(--fs-xs)}
+  #btnSearch,#btnRevert,#btnMerge{display:none!important}
+  .more-menu .narrow-only{display:flex}
+  .more-menu .more-sep{display:block;height:1px;background:var(--line);margin:4px 6px}
+  .more-menu{max-height:76vh;overflow-y:auto;overscroll-behavior:contain}
+  /* 页内查找整条默认收起，点「更多 → 在本页查找」临时唤出 */
+  .pagebar{display:none!important}
+  body.find-page .pagebar{display:flex!important;gap:0;padding:5px 8px!important;margin-bottom:0!important}
+  body.find-page .pb-crumb{display:none}
+  body.find-page .pb-find{width:100%;margin-left:0}
+  /* 底部状态条收紧 */
+  footer{min-height:26px;padding:2px 8px calc(2px + env(safe-area-inset-bottom));gap:8px;font-size:var(--fs-xs)}
+  footer .st,.footer-st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .more-menu{position:fixed;right:8px;top:auto;bottom:calc(32px + env(safe-area-inset-bottom));left:8px}
+}
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
 (function(){try{
@@ -2211,7 +2238,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.17</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.18</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2229,6 +2256,11 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
         <button class="btn" id="btnExportV4" role="menuitem" disabled title="导出成离线版 4.0 格式（saveVersion:1 扁平结构），APK 4.0 可读取">导出 4.0 格式</button>
         <button class="btn" id="btnRaw" role="menuitem" title="默认只显示中文说明；打开后可看到字段名、Unix 秒、原始编号，方便核对存档">显示原始值（字段名 / 编号 / Unix 秒）</button>
         <button class="btn" id="btnTheme" role="menuitem" title="默认跟随系统；点一下可手动切换深色 / 浅色">深色外观：跟随系统</button>
+        <span class="more-sep"></span>
+        <button class="btn narrow-only" id="btnSearchMini" role="menuitem">搜索全部数据</button>
+        <button class="btn narrow-only" id="btnRevertMini" role="menuitem">还原</button>
+        <button class="btn narrow-only" id="btnMergeMini" role="menuitem">合并存档</button>
+        <button class="btn narrow-only" id="btnFindPage" role="menuitem">在本页查找</button>
       </div>
     </div>
     <button class="btn primary" id="btnSave" disabled title="导出成单机版 v14 可导入存档（官服/明文格式，含日版道具）">导出v14</button>
@@ -2293,6 +2325,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 /* v5.13 删除重复的风格特殊材料成品表 */
 /* v5.14 百科物品分享卡片 */
 /* v5.15 分享图效果/获取间距与页脚优化 */
+/* v5.18 窄屏上下公共区域收口 */
 /* v5.17 照片去除代码号，保留原本的名字 */
 /* v5.16 照片图鉴：照片类型正/倒序 + 未获得清单 */
 /* v5.11 风格特殊材料配方独立并列 */
@@ -15831,6 +15864,43 @@ var V4_RAW = null;       // 4.0 原始明文快照，导出 4.0 时保真
   });
 
   window.mountPageBar = mountPageBar;
+
+/* v5.18 窄屏「更多」菜单镜像入口 + 页内查找临时唤出 */
+(function(){
+  function mirror(miniId, srcId){
+    var m = document.getElementById(miniId), s = document.getElementById(srcId);
+    if (!m || !s) return;
+    m.addEventListener('click', function(e){
+      e.preventDefault();
+      if (s.disabled) { toast('这一步现在还不能用', 'warn'); return; }
+      s.click();
+    });
+    var mb = document.getElementById('btnMore');
+    if (mb) mb.addEventListener('click', function(){
+      m.disabled = !!s.disabled; m.title = s.title || '';
+    });
+  }
+  mirror('btnSearchMini', 'btnSearch');
+  mirror('btnRevertMini', 'btnRevert');
+  mirror('btnMergeMini', 'btnMerge');
+  var fp = document.getElementById('btnFindPage');
+  if (fp) fp.addEventListener('click', function(){
+    document.body.classList.add('find-page');
+    setTimeout(function(){
+      var i = document.getElementById('findInput');
+      if (!i) return;
+      try { i.focus(); i.select(); } catch(e){}
+    }, 60);
+  });
+  function exitFind(){ document.body.classList.remove('find-page'); }
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && document.body.classList.contains('find-page')) exitFind();
+  }, true);
+  document.addEventListener('click', function(e){
+    if (e.target.closest('#findClear')) exitFind();
+  });
+})();
+
   try { if (typeof S !== "undefined" && S) mountPageBar(); } catch(e){}
 })();
 </script>
