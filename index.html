@@ -2388,6 +2388,56 @@ html[data-theme="dark"] .mcl-row{background:rgba(255,255,255,.03)}
   .tb-card .tb-prevcol .unit{max-width:100%;text-align:center;margin-top:0!important}
 }
 html[data-theme="dark"] .tb-preview{background:repeating-conic-gradient(#2a2f2c 0 25%,#323834 0 50%) 50%/16px 16px}
+/* v5.21 不倒翁编辑卡精简 */
+.tb-card{padding:12px 14px;margin-bottom:10px}
+.tb-card .card-h{margin:0 0 8px;min-height:0;gap:5px 8px}
+.tb-card .card-h .btn[data-nofold]{height:26px;padding:0 8px}
+.tb-card .tb-editwrap{display:flex;gap:10px;align-items:center;flex-wrap:nowrap}
+.tb-card .tb-prevcol{flex:0 0 84px;width:84px;display:block}
+.tb-card .tb-prevcol>.tb-preview{width:84px;height:84px;flex:0 0 84px;aspect-ratio:1}
+.tb-card .tb-prevcol .unit{display:none}
+.tb-card .tb-editcol{flex:1 1 auto;min-width:0}
+.tb-card .tb-editcol .row{padding:0;border-bottom:none;gap:8px}
+.tb-card .tb-editcol .row>label{width:auto;flex:0 0 auto;font-size:var(--fs-xs);color:var(--ink2)}
+.tb-card .tb-editcol .row .ctl{width:auto;flex:1 1 auto;min-width:0}
+.tb-card .tb-editcol .pkbtn{min-height:32px;padding:3px 8px}
+.tb-card .tb-editcol .pkbtn .ico{width:20px;height:20px}
+.tb-card .tb-desc{font-size:11px;color:var(--ink3);margin-top:4px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-card .tb-layers{margin-top:8px}
+.tb-card .tb-layer{padding:5px 0;border-bottom:1px dashed var(--line2);gap:4px 8px}
+.tb-card .tb-layer:last-of-type{border-bottom:none}
+.tb-card .tb-layer-head .pkbtn{min-height:28px;padding:2px 6px}
+.tb-card .tb-layer-head .pkbtn .ico{width:20px;height:20px}
+.tb-card .tb-layer-head .btn.sdel{height:26px;min-width:30px;padding:0 6px}
+.tb-card .tb-layer-nums{gap:5px}
+.tb-card .tb-layer-nums input,
+.tb-card .tb-layer-nums select,
+.tb-card .tb-layer-nums .tb-numwrap{height:26px}
+.tb-card .tb-add{margin-top:8px;height:26px;padding:0 10px}
+@media (max-width:720px){
+  .tb-card{padding:10px 12px;margin-bottom:10px}
+  .tb-card .tb-editwrap{flex-direction:row;align-items:center;flex-wrap:nowrap}
+  .tb-card .tb-editcol{flex:1 1 auto!important;min-width:0!important}
+  .tb-card .tb-editcol .pkbtn{min-height:30px;padding:2px 6px}
+  .tb-card .tb-prevcol{flex:0 0 68px;width:68px}
+  .tb-card .tb-prevcol>.tb-preview{width:68px;height:68px;flex:0 0 68px}
+  .tb-card .tb-desc{display:none}
+  .tb-card .card-h h2{flex:1 1 100%}
+  .tb-card .card-h .hint{flex:0 0 auto;margin-left:auto}
+  .tb-card .card-h .btn[data-nofold]{flex:1 1 0;padding:0 4px}
+  .tb-card .tb-layer{flex-direction:column;align-items:stretch;gap:3px;padding:3px 0}
+  .tb-card .tb-layer-head .pkbtn{min-height:26px;padding:1px 6px}
+  .tb-card .tb-layer-head{width:100%;flex:1 1 auto}
+  .tb-card .tb-layer-nums{width:100%;gap:4px}
+  .tb-card .tb-layer-nums .tb-numwrap{display:flex;align-items:center;gap:3px;width:auto!important;
+    flex:1 1 46px;min-width:42px;white-space:nowrap;height:26px}
+  .tb-card .tb-layer-nums .tb-numwrap input{flex:1 1 auto;width:0!important;min-width:20px;margin-left:0!important;
+    padding:0 2px;text-align:center;height:26px}
+  .tb-card .tb-layer-nums>label.unit:not(.tb-numwrap){display:flex;align-items:center;gap:3px;
+    width:auto!important;flex:0 0 auto;white-space:nowrap;font-size:var(--fs-xs)}
+  .tb-card .tb-layer-nums>label.unit select{width:44px!important;flex:0 0 auto;height:26px;padding:0 1px}
+}
 
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
@@ -6690,18 +6740,19 @@ function tumblerCard(e, i){
       '<button class="btn sm" data-nofold data-tbrep="' + i + '">设为替换</button>' +
       '<button class="btn sm" data-nofold data-tbcopy="' + i + '">复制</button>' +
       '<button class="btn sm sdel" data-nofold data-tbdel="' + i + '">删</button></div>' +
-    '<div class="tb-editwrap" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">' +
-      '<div class="tb-prevcol">' + tumblerPreview(e) +
-        '<div class="unit" style="margin-top:6px;text-align:center">' + esc(base ? base.d : '') + '</div></div>' +
-      '<div class="tb-editcol" style="flex:1;min-width:260px">' +
+    '<div class="tb-editwrap">' +
+      '<div class="tb-prevcol">' + tumblerPreview(e) + '</div>' +
+      '<div class="tb-editcol">' +
         '<div class="row"><label>底座款式</label><div class="ctl">' +
-          '<button class="pkbtn" data-tbbase="' + i + '" style="width:240px" title="点一下换底座">' +
+          '<button class="pkbtn" data-tbbase="' + i + '" title="点一下换底座">' +
             (ICONS['bdw:' + e.id] ? '<img class="ico sm" src="' + ICONS['bdw:' + e.id] + '" alt="">' : '') +
             '<span class="pn">' + esc(base ? base.n : ('未知 #' + e.id)) + '</span>' +
             '<span class="pi">#' + e.id + '</span></button></div></div>' +
-        rows +
-        '<button class="btn sm" data-tbladd="' + i + '">＋ 加贴片</button>' +
+        '<div class="tb-desc">' + esc(base ? base.d : '') + '</div>' +
       '</div>' +
+    '</div>' +
+    '<div class="tb-layers">' + rows +
+      '<button class="btn sm tb-add" data-tbladd="' + i + '">＋ 加贴片</button>' +
     '</div></div>';
 }
 /* v3.96 批量渲染：一次只生成前 20 张编辑卡；缩略图先占位，滚到附近再填图。
