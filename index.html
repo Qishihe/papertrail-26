@@ -2224,6 +2224,20 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
   footer .st,.footer-st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .more-menu{position:fixed;right:8px;top:auto;bottom:calc(32px + env(safe-area-inset-bottom));left:8px}
 }
+
+/* ===== v5.19 去除照片上下透明窄边：横图 10:7 + cover，正好裁掉正方形画布的上下留白 ===== */
+.pthumb,.album-g .pcard .pthumb,.pe-big,.fp-cell img,.fpv-img img,.pcx-shot img{object-fit:cover}
+.pthumb{height:41px}
+.album-g .pcard .pthumb{height:auto;aspect-ratio:10/7}
+.pe-big{height:auto;aspect-ratio:10/7}
+.fp-cell img{aspect-ratio:10/7}
+.fpv-img{width:min(280px,80vw);height:auto;aspect-ratio:10/7}
+.fpv-img img{width:100%;height:100%}
+.pcx-shot{aspect-ratio:10/7}
+@media (max-width:720px){
+  .album-g .pcard .pthumb{height:auto;aspect-ratio:10/7}
+  .pe-big{height:auto;aspect-ratio:10/7}
+}
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
 (function(){try{
@@ -2238,7 +2252,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.18</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.19</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2325,6 +2339,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 /* v5.13 删除重复的风格特殊材料成品表 */
 /* v5.14 百科物品分享卡片 */
 /* v5.15 分享图效果/获取间距与页脚优化 */
+/* v5.19 去除照片上下透明窄边 */
 /* v5.18 窄屏上下公共区域收口 */
 /* v5.17 照片去除代码号，保留原本的名字 */
 /* v5.16 照片图鉴：照片类型正/倒序 + 未获得清单 */
@@ -7251,7 +7266,7 @@ async function saveCodexCardImage(x){
   const hDesc = dLines.length ? dLines.length*LH + 10 : 0;
   const hFx = fxLines.length ? fxLines.length*LH + 24 : 0;
   const hHow = howLines.length ? howLines.length*LH + 24 : 0;
-  const hPics = pics.length ? 96 : 0;  /* 标题 28 + 缩略图 68 */
+  const hPics = pics.length ? 76 : 0;  /* 标题 28 + 缩略图 48（10:7 去上下透明边） */
   const H = 66 + hMain + hDesc + (fxLines.length ? BOX_GAP + hFx : 0)
     + (howLines.length ? BOX_GAP + hHow : 0) + (pics.length ? PIC_GAP + hPics : 0) + 26;
   cv.width = W*S; cv.height = H*S;
@@ -7327,14 +7342,14 @@ async function saveCodexCardImage(x){
     c.fillStyle = '#7b8a80'; c.font = '12px ' + F;
     c.fillText((fp.amulet ? '护符「' + x.n + '」专属照片' : '携带「' + x.n + '」可遇见的定向照片')
       + (fp.list.length > 4 ? '（共 ' + fp.list.length + ' 张）' : ''), PAD, y + 16);
-    const pw = 68, gap = 10, py = y + 28;
+    const pw = 68, ph = 48, gap = 10, py = y + 28;
     pics.forEach((im, i) => {
       const px = PAD + i*(pw + gap);
-      c.fillStyle = '#eef4ef'; __cdxRr(c, px, py, pw, pw, 8); c.fill();
-      c.save(); __cdxRr(c, px, py, pw, pw, 8); c.clip();
-      const sc = Math.max(pw/im.width, pw/im.height);
+      c.fillStyle = '#eef4ef'; __cdxRr(c, px, py, pw, ph, 8); c.fill();
+      c.save(); __cdxRr(c, px, py, pw, ph, 8); c.clip();
+      const sc = Math.max(pw/im.width, ph/im.height);
       const iw = im.width*sc, ih = im.height*sc;
-      c.drawImage(im, px+(pw-iw)/2, py+(pw-ih)/2, iw, ih);
+      c.drawImage(im, px+(pw-iw)/2, py+(ph-ih)/2, iw, ih);
       c.restore();
     });
     y += hPics;
