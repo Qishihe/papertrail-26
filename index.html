@@ -4475,22 +4475,36 @@ function render(keepScroll){
    ② 卡片头一行放不下时，从右往左把挤不下的动作收进「更多 ▾」抽屉
       （抽屉里点的还是原来那颗按钮，data-act / 逻辑全不变；主操作 .primary 永远不收）；
    ③ 都只在 ≤720px 生效，桌面端 CSS 会把这些改动还原。 */
+/* v5.21 长文字合并折叠 */
+function fitDescGroup(anchor, ps){
+  ps.forEach(function(p){ p.classList.add('pd-clamp'); });
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'pd-more'; b.textContent = '展开说明';
+  b.addEventListener('click', function(){
+    ps.forEach(function(p){ p.classList.toggle('pd-clamp'); });
+    var on = ps[0].classList.contains('pd-clamp');
+    b.textContent = on ? '展开说明' : '收起说明';
+  });
+  anchor.insertAdjacentElement('afterend', b);
+}
 function fitDescs(){
+  var groups = new Map();
   pane.querySelectorAll('.page-desc, p.unit').forEach(function(p){
     if (p.dataset.pd) return;
     const isDesc = p.classList.contains('page-desc');
     if (!isDesc && (p.closest('table') || p.querySelector('button,input,select,textarea,a'))) return;
     p.dataset.pd = '1';
     if (p.textContent.replace(/\s+/g, '').length < (isDesc ? 55 : 75)) return;
-    p.classList.add('pd-clamp');
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'pd-more'; b.textContent = '展开说明';
-    b.addEventListener('click', function(){
-      var on = p.classList.toggle('pd-clamp');
-      b.textContent = on ? '展开说明' : '收起说明';
-    });
-    p.insertAdjacentElement('afterend', b);
+    /* 同一卡片/展开体内的多段合并成一组，只挂一个「展开说明」，避免满屏按钮 */
+    var scope = isDesc ? null : (p.closest('.fold-body') || p.closest('.card'));
+    if (scope) {
+      if (!groups.has(scope)) groups.set(scope, []);
+      groups.get(scope).push(p);
+    } else {
+      fitDescGroup(p, [p]);
+    }
   });
+  groups.forEach(function(ps){ fitDescGroup(ps[ps.length - 1], ps); });
 }
 function fitCardHeads(){
   if (!window.matchMedia || !matchMedia('(max-width:720px)').matches) return;
