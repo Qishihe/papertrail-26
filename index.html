@@ -2303,6 +2303,7 @@ details.card>summary:hover,details.dd-grp>summary:hover{background:none!importan
 /* v5.21 续篇标题精简 */
 /* v5.21 庭院摆件与肥料格拆开 */
 /* v5.21 庭院摆件页内切换 */
+/* v5.21 物什同步与庭院加不倒翁 */
 
 /* v5.21 已领邮件记录与模板重发 */
 .mcl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
@@ -3958,7 +3959,7 @@ const PAGE_TABS = {
     t: '庭院', ic: '❁', sub: '院子里的四件事：田地 · 摆件款式 · 肥料格 · 花瓶',
     tabs: [
       { k:'field',     t:'田地',       d:'三叶草田：正在种的植物、一键长满' },
-      { k:'yard',      t:'摆件款式',   d:'堆肥箱 / 挂兜 / 花盆 / 信箱，已拥有的款式' },
+      { k:'yard',      t:'摆件款式',   d:'不倒翁 / 堆肥箱 / 挂兜 / 花盆 / 信箱，页内切着选' },
       { k:'yard-fert', t:'肥料格',     d:'庭院 6 格肥料（水溶肥 / 缓释肥）与肥力' },
       { k:'vase',      t:'花瓶',       d:'床边花瓶插了几朵 · 花盆里的三株' }
     ]
@@ -6198,7 +6199,7 @@ function decoCard(){
   '</div>';
 }
 
-/* 庭院摆件款式：四类页内切换 + 格子直接点选，不弹窗 */
+/* 庭院 / 物什共用：五类页内切换（不倒翁 + 四类摆件），格子直接点选，不弹窗 */
 let YARD_STYLE_TAB = 'compost';
 function yardStyleDefs(){
   const y = DATA.yard || {};
@@ -6209,20 +6210,50 @@ function yardStyleDefs(){
     { scope:'mailbox',   key:'list',         name:'信箱',     short:'信箱',   pool:y.mailbox || [] }
   ];
 }
+function yardStyleTabs(){
+  return [['tumbler', '不倒翁']].concat(yardStyleDefs().map(d => [d.scope, d.short]));
+}
 function yardStyleOwn(d){
   const ex = (S.furniture && S.furniture.extras) || {};
   const o = ex[d.scope];
   const arr = (o && o[d.key]);
   return Array.isArray(arr) ? arr.filter(x => typeof x === 'number' && x > 0) : [];
 }
+function yardTumblerHtml(){
+  const list = tumblerState().tumbler_list || [];
+  const shown = list.slice(0, 24).map((e, i) =>
+    '<div class="tb-thumb" style="width:84px">' + tumblerPreview(e, 72) +
+      '<div class="tb-cap"><b>#' + (i + 1) + '</b> ' +
+        esc((tumblerBase(e.id) || {}).n || ('未知 #' + e.id)) + '</div></div>'
+  ).join('');
+  return '<div class="row"><label>不倒翁收藏</label><div class="ctl">' +
+      '<button class="btn sm primary" data-act="yard-tumbler-goto">去不倒翁页编辑（底座 / 贴片 / 随机生成）</button>' +
+      '<span class="hint">共 ' + list.length + ' 个</span></div></div>' +
+    (shown ? '<div class="tb-grid">' + shown + '</div>'
+           : '<p class="unit">这个存档还没有不倒翁，点上面按钮去「不倒翁」页添加。</p>') +
+    (list.length > 24 ? '<p class="unit">只显示前 24 个，其余 ' + (list.length - 24) +
+      ' 个在「不倒翁」页查看。</p>' : '') +
+    '<p class="unit" style="margin:8px 0 0">不倒翁由底座 + 贴片逐只组成，不是「已拥有款式」集合，' +
+      '详细编辑请到「不倒翁」页签。</p>';
+}
 function yardStyleCard(){
   const defs = yardStyleDefs();
+  const isTum = YARD_STYLE_TAB === 'tumbler';
   const cur = defs.filter(d => d.scope === YARD_STYLE_TAB)[0] || defs[0];
-  const have = new Set(yardStyleOwn(cur).map(Number));
+  const active = isTum ? 'tumbler' : cur.scope;
   const seg = '<div class="rv-bar"><div class="sseg sseg-wide ys-seg">' +
-    defs.map(d => '<button type="button" class="sseg-b' + (d.scope === cur.scope ? ' on' : '') +
-      '" data-act="yard-style" data-scope="' + d.scope + '" title="' + esc(d.name) + '">' +
-      esc(d.short) + '</button>').join('') + '</div></div>';
+    yardStyleTabs().map(([scope, label]) =>
+      '<button type="button" class="sseg-b' + (scope === active ? ' on' : '') +
+      '" data-act="yard-style" data-scope="' + scope + '" title="' + esc(label) + '">' +
+      esc(label) + '</button>').join('') + '</div></div>';
+  if (isTum) {
+    return '<div class="card">' +
+      '<div class="card-h"><h2>不倒翁</h2>' +
+        '<span class="hint" id="yardStyleCnt">' + tumblerState().tumbler_list.length + ' 个</span></div>' +
+      seg + yardTumblerHtml() +
+    '</div>';
+  }
+  const have = new Set(yardStyleOwn(cur).map(Number));
   const cells = cur.pool.map(x => cellHtml('yard', x.id, x.n || ('#' + x.id), '#' + x.id,
     have.has(Number(x.id)), null, 'yard',
     x.id)).join('');
@@ -6293,8 +6324,8 @@ function paneYard(){
   }, 0);
   return '<div class="wrap">' +
     '<div class="page-h"><h1>摆件款式</h1><span class="sub">' + nStyle + ' 款摆件</span></div>' +
-    '<p class="page-desc">顶部按钮切换<b>堆肥箱 / 挂兜 / 花盆 / 信箱</b>，点格子直接选已拥有款式，不弹窗。' +
-      '<b>肥料格</b>在旁边「肥料格」页签；田地与催熟在「田地」页，床边花瓶与花盆种植在「花瓶」页。</p>' +
+    '<p class="page-desc">顶部按钮切换<b>不倒翁 / 堆肥箱 / 挂兜 / 花盆 / 信箱</b>，四类摆件点格子直接选已拥有款式，不弹窗；' +
+      '不倒翁的详细编辑在「不倒翁」页签。<b>肥料格</b>在旁边「肥料格」页签；田地与催熟在「田地」页，床边花瓶与花盆种植在「花瓶」页。</p>' +
     yardStyleCard() +
   '</div>';
 }
@@ -6408,54 +6439,13 @@ function paneFurniture(){
   '</div>';
 }
 
-/* 独立胶囊：物什（与家具彻底分开）——庭院陈设入口 + 庭院物什制作配方 */
+/* 独立胶囊：物什（与家具彻底分开）——与庭院共用五类页内切换 + 庭院物什制作配方 */
 function paneFthings(){
-  /* 物什汇总：四类庭院陈设，各自的数量来自不同存档字段，点条目跳到对应编辑页 */
-  const f = S.furniture || {};
-  const ex = f.extras || {};
-  const tum = ex.tumbler || {};
-  const nTum = (tum.tumbler_list || []).length;
-  const yardCnt = (scope, arrKey) => {
-    const o = ex[scope] || {};
-    const a = o[arrKey];
-    return Array.isArray(a) ? a.filter(x => typeof x === 'number' && x > 0).length : 0;
-  };
-  /* 每类物什取一张代表图：不倒翁用当前展示款合成，其余取已拥有列表首款（否则取配置首款） */
-  const yardFirst = (scope, key, pool) => {
-    const o = ex[scope] || {}, arr = o[key];
-    const have = Array.isArray(arr) ? arr.filter(x => typeof x === 'number' && x > 0) : [];
-    const id = have.length ? have[0] : (pool.length ? pool[0].id : 0);
-    const src = ICONS['yard:' + id];
-    return src ? '<img src="' + src + '" alt="">' : '';
-  };
-  const shownTum = (tum.tumbler_list || [])[(Number(tum.show_index) || 1) - 1];
-  const things = [
-    ['不倒翁', nTum + ' 个', 'tumbler', '◉', 'furniture.extras.tumbler',
-      shownTum ? tumblerPreview(shownTum, 44) : ''],
-    ['堆肥箱', yardCnt('compost', 'compost_list') + ' 款', 'yard', '♲', 'furniture.extras.compost',
-      yardFirst('compost', 'compost_list', DATA.yard.compost)],
-    ['挂兜',   yardCnt('pocket', 'list') + ' 款', 'yard', '❧', 'furniture.extras.pocket',
-      yardFirst('pocket', 'list', DATA.yard.pocket)],
-    ['花盆',   yardCnt('flowerpot', 'list') + ' 款', 'yard', '❀', 'furniture.extras.flowerpot',
-      yardFirst('flowerpot', 'list', DATA.yard.pot)],
-    ['信箱',   yardCnt('mailbox', 'list') + ' 款', 'yard', '✉', 'furniture.extras.mailbox',
-      yardFirst('mailbox', 'list', DATA.yard.mailbox || [])],
-  ];
-  const thingsHtml = things.map(([label, cnt, page, ic, field, img]) =>
-    '<button class="thing" data-thing="' + page + '" title="' + field + '">' +
-      (img ? '<span class="ti ti-img">' + img + '</span>'
-           : '<span class="ti">' + ic + '</span>') +
-      '<span class="tl">' + label + '</span>' +
-      '<span class="tc">' + cnt + '</span><span class="tg">→</span></button>'
-  ).join('');
-
   return '<div class="wrap">' +
     '<div class="page-h"><h1>物什</h1><span class="sub">庭院陈设与制作配方</span></div>' +
-    '<p class="page-desc">这里是庭院里的摆件与设施，和房间家具不是一回事。点条目跳到对应编辑页。</p>' +
-    '<div class="card">' +
-      '<div class="card-h"><h2>庭院陈设</h2><span class="hint">点条目跳到编辑页</span></div>' +
-      '<div class="things">' + thingsHtml + '</div>' +
-    '</div>' +
+    '<p class="page-desc">顶部按钮切换<b>不倒翁 / 堆肥箱 / 挂兜 / 花盆 / 信箱</b>，四类摆件点格子直接选已拥有款式，不弹窗；' +
+      '不倒翁的详细编辑在「不倒翁」页签。下面附庭院物什制作配方。</p>' +
+    yardStyleCard() +
     yardRecipeHtml(false) +
   '</div>';
 }
@@ -6704,7 +6694,6 @@ function paneTumbler(){
       '贴片是眼睛 / 装饰 / 底部 / 中段的图案（不是道具），可改坐标、角度和镜像；预览按游戏的图层顺序合成。' +
       '「🎲 随机生成」照搬游戏内置规则：<b>1 张脸 + 可选装饰 / 壳 / 爱心 / 侧饰</b>，坐标全 0 由游戏自己摆位，' +
       '组合不与已有重复。庭院里展示第几个从第 1 个开始数，填 0 或超出总数就不显示。</p>' +
-    tumblerRecipeHtml(false) +
     '<div class="card tb-own">' +
       '<div class="card-h"><h2>收藏</h2>' +
         '<button class="btn sm primary" id="tbAdd">＋ 加一个不倒翁</button>' +
@@ -13571,6 +13560,9 @@ function doAction(name, btn){
   if (name === 'yard-style') {
     YARD_STYLE_TAB = btn.dataset.scope || 'compost';
     render(true); return;
+  }
+  if (name === 'yard-tumbler-goto') {
+    PAGE = 'tumbler'; render(true); return;
   }
   if (name === 'ysbulk') {
     const d = yardStyleDefs().filter(x => x.scope === YARD_STYLE_TAB)[0];
