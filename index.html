@@ -2299,6 +2299,7 @@ details.card>summary:hover,details.dd-grp>summary:hover{background:none!importan
 /* v5.21 相册画廊地区切换 */
 /* v5.21 长页拆独立页签 */
 /* v5.21 长文字折叠与见闻旅友绘本拆开 */
+/* v5.21 删游戏计数卡与绘本收藏拆开 */
 
 /* v5.21 已领邮件记录与模板重发 */
 .mcl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
@@ -3999,7 +4000,8 @@ const PAGE_TABS = {
       { k:'note-rows',     t:'记录明细', d:'逐条改编号 / 已读 / 时间，手动增删' },
       { k:'drawing',       t:'聚会设置', d:'本体、当前状态与伴手礼 4 格' },
       { k:'drawing-guide', t:'食物速查', d:'6 位客人喜爱食物、蔬菜与归来奖励' },
-      { k:'drawing-book',  t:'绘卷收藏', d:'绘卷页与小收藏，按邻居分组' }
+      { k:'drawing-book',  t:'绘卷页',   d:'绘本里的绘卷页，按邻居分组解锁' },
+      { k:'drawing-coll',  t:'小收藏',   d:'绘本里的小收藏，按邻居分组获得' }
     ]
   },
   /* G · 日常事务 */
@@ -8518,8 +8520,6 @@ function paneNote(){
   const notes = DATA.notes || [];
   const recs = (S.notes || []).filter(x => x && typeof x === 'object');
   const have = new Set(recs.map(r => Number(r.id)));
-  const c = noteCounts();
-  const unknown = noteUnknown();
   const cn = notes.filter(x => noteKindOf(x) === 1 && Number(x.i) < 5000);
   const jp = notes.filter(x => noteKindOf(x) === 1 && Number(x.i) >= 5000);
 
@@ -8528,18 +8528,6 @@ function paneNote(){
       notes.filter(x => noteKindOf(x) === 1 && have.has(x.i)).length + '</span></div>' +
     '<p class="page-desc">对应游戏里 <b>小仓库 → 笔记 → 旅行笔记</b> 的「见闻」页签，分<b>中国见闻</b>与<b>日本见闻</b>两组；' +
       '<b>旅友</b>在旁边「旅友」页签里单独管理。配置里没给每条起名字，只有稀有度，所以按编号显示。</p>' +
-
-    '<div class="card"><div class="card-h"><h2>游戏里会显示成什么样</h2>' +
-      '<span class="hint">和游戏的计数完全一致</span></div>' +
-      '<div class="kv">' +
-        '<span>见闻 <b id="ntC1">' + c.one + '</b> / ' + c.maxOne + '</span>' +
-        '<span>旅友 <b id="ntC2">' + c.two + '</b> / ' + c.maxTwo + '</span>' +
-        '<span>配置里没有的编号 <b id="ntCU">' + unknown.length + '</b>（游戏会丢掉）</span>' +
-      '</div>' +
-      '<p class="unit" id="ntUnknownList"' + (unknown.length ? '' : ' style="display:none"') + '>' +
-        (unknown.length ? '这些编号游戏里看不到，删掉或换成配置里有的：' +
-          unknown.map(x => '#' + x).join('、') : '') + '</p>' +
-    '</div>' +
 
     '<div class="card"><div class="card-h"><h2>全部见闻</h2>' +
       '<button class="btn sm" data-bulk="nt1" data-mode="all">全部点亮</button>' +
@@ -8866,18 +8854,25 @@ function paneDrawingGuide(){
 }
 function paneDrawingBook(){
   const p = S.party || {};
-  const colls = new Set((p.colls || []).map(Number));
   const pages = new Set((p.pages || []).map(Number));
-  const allC = DATA.drawingColls || [], allP = DATA.drawingPages || [];
+  const allP = DATA.drawingPages || [];
   return '<div class="wrap">' +
-    '<div class="page-h"><h1>绘卷收藏</h1><span class="sub">收藏 ' + colls.size + ' / ' + allC.length +
-      ' 件　·　页 ' + pages.size + ' / ' + allP.length + '</span></div>' +
-    '<p class="page-desc">按邻居分组的绘卷页与小收藏，点格子逐项解锁；收藏要在屋里摆出来才算。</p>' +
+    '<div class="page-h"><h1>绘卷页</h1><span class="sub">页 ' + pages.size + ' / ' + allP.length + '</span></div>' +
+    '<p class="page-desc">按邻居分组的绘卷页，点格子逐项解锁；小收藏在旁边「小收藏」页签单独管理。</p>' +
     '<div class="card"><div class="card-h"><h2>绘卷页</h2>' +
       '<button class="btn sm" data-bulk="pp" data-mode="all">全部解锁</button>' +
       '<button class="btn sm" data-bulk="pp" data-mode="none">全部清除</button>' +
       '<span class="hint" id="ppCnt">' + pages.size + ' / ' + allP.length + '</span></div>' +
       partyByGuest(allP, 'pages') + '</div>' +
+  '</div>';
+}
+function paneDrawingColl(){
+  const p = S.party || {};
+  const colls = new Set((p.colls || []).map(Number));
+  const allC = DATA.drawingColls || [];
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>小收藏</h1><span class="sub">收藏 ' + colls.size + ' / ' + allC.length + ' 件</span></div>' +
+    '<p class="page-desc">按邻居分组的小收藏，点格子逐项解锁；部分收藏可在屋里摆出来。</p>' +
     '<div class="card"><div class="card-h"><h2>小收藏</h2>' +
       '<button class="btn sm" data-bulk="pc" data-mode="all">全部获得</button>' +
       '<button class="btn sm" data-bulk="pc" data-mode="none">全部清除</button>' +
@@ -10157,7 +10152,7 @@ const PAGE_FNS = {
   task: paneTask, album: paneAlbum, 'album-add': paneAlbumAdd, piccodex: panePicCodex, desk: paneDesk,
   mail: paneMail, cards: paneCards,
   note: paneNote, 'note-friends': paneNoteFriends, 'note-rows': paneNoteRows,
-  drawing: paneDrawing, 'drawing-guide': paneDrawingGuide, 'drawing-book': paneDrawingBook,
+  drawing: paneDrawing, 'drawing-guide': paneDrawingGuide, 'drawing-book': paneDrawingBook, 'drawing-coll': paneDrawingColl,
   stamp: paneStamp,
   friend: paneFriend, animpic: paneAnimpic, touch: paneTouch,
   moment: paneMoment, wish: paneWish, wishpool: paneWishPool,
@@ -14310,9 +14305,6 @@ function doBulk(kind, mode, scope){
       const key = kind === 'pc' ? 'colls' : 'pages';
       p[key] = mode === 'none' ? []
         : (kind === 'pc' ? DATA.drawingColls : DATA.drawingPages).map(x => x.i);
-      // 收藏件和页面要互相配套：有收藏没页面会显示不全，这里顺手对齐
-      if (kind === 'pc' && mode === 'all') p.pages = (DATA.drawingPages || []).map(x => x.i);
-      if (kind === 'pp' && mode === 'all') p.colls = (DATA.drawingColls || []).map(x => x.i);
     } else if (kind === 'ap') {
       const a = S.animPicture || (S.animPicture = {});
       const keep = new Map((a.pages || []).map(p => [Number(p.id), p]));
