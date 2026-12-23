@@ -2444,6 +2444,20 @@ html[data-theme="dark"] .tb-preview{background:repeating-conic-gradient(#2a2f2c 
   .tb-card .tb-layer-nums>label.unit select{width:44px!important;flex:0 0 auto;height:26px;padding:0 1px}
 }
 
+/* v5.21 顶栏更多菜单修正 */
+
+/* v5.21 顶栏更多菜单修正
+   header 的毛玻璃 backdrop-filter 会成为 fixed 后代的包含块，
+   窄屏「更多」菜单原本 bottom 贴底，实际被贴到 header 下沿向上长、跑出屏幕。
+   改为相对 header 向下展开，限高可滚动，保证每一项都可见可点。 */
+header{position:relative}
+@media (max-width:720px){
+  header .more-menu{position:absolute!important;top:calc(100% + 4px);bottom:auto!important;
+    left:8px;right:8px;min-width:0;max-height:min(76vh,calc(100dvh - 130px));
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
+    box-shadow:0 10px 30px rgba(28,38,32,.18)}
+  header .more-menu .btn{flex:0 0 auto}
+}
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
 (function(){try{
