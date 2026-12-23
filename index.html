@@ -2295,6 +2295,9 @@ details.card>summary:hover,details.dd-grp>summary:hover{background:none!importan
 }
 /* v5.21 去折叠与家具物什分栏 */
 /* v5.21 已领邮件记录与模板重发 */
+/* v5.21 图鉴地区切换 */
+/* v5.21 相册画廊地区切换 */
+/* v5.21 长页拆独立页签 */
 
 /* v5.21 已领邮件记录与模板重发 */
 .mcl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
@@ -2312,6 +2315,11 @@ html[data-theme="dark"] .mcl-row{background:rgba(255,255,255,.03)}
   .mcl-row .mcl-tpl{flex:1;min-width:0}
   .mcl-row .mcl-a{margin-left:0}
 }
+
+
+/* v5.21 图鉴地区切换：中国 / 日本 / 全部 顶部横排分段 */
+.rv-bar{margin:6px 0 9px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rv-bar .sseg{display:inline-flex}
 
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
@@ -3964,8 +3972,9 @@ const PAGE_TABS = {
   album: {
     t: '相册', ic: '▤', sub: '照片 · 动态照片 · 美好瞬间',
     tabs: [
-      { k:'album',    t:'照片',     d:'明信片相册：添加、改旅伴 / 日期 / 编号' },
-      { k:'piccodex', t:'照片图鉴', d:'按照片类型正序 / 倒序查看，标出未获得' },
+      { k:'album',     t:'照片',     d:'照片画廊：按地区 · 年月查看，顶部切中国 / 日本' },
+      { k:'album-add', t:'添加照片', d:'按地区 · 分类挑构图加进相册，可一次添加全部' },
+      { k:'piccodex',  t:'照片图鉴', d:'按照片类型正序 / 倒序查看，标出未获得' },
       { k:'animpic',  t:'动态照片', d:'每一页的贴纸与已贴数量' },
       { k:'moment',  t:'美好瞬间', d:'游戏里的瞬间图鉴，逐条解锁' }
     ]
@@ -3974,8 +3983,9 @@ const PAGE_TABS = {
   note: {
     t: '见闻', ic: '✎', sub: '旅行笔记 · 友情绘本',
     tabs: [
-      { k:'note',    t:'旅行笔记', d:'见闻条目：按类型逐条点亮' },
-      { k:'drawing', t:'友情绘本', d:'绘本页与收藏、背包四格' }
+      { k:'note',      t:'旅行笔记', d:'见闻条目：按类型逐条点亮' },
+      { k:'note-rows', t:'记录明细', d:'逐条改编号 / 已读 / 时间，手动增删' },
+      { k:'drawing',   t:'友情绘本', d:'绘本页与收藏、背包四格' }
     ]
   },
   /* G · 日常事务 */
@@ -5006,7 +5016,22 @@ function pkItemGroups(){
   return order.map(c => ({ t: c + ' ' + by[c].length, l: by[c] }));
 }
 
+
+/* ===== v5.21 图鉴地区切换 ===== */
+const REGION_VIEW = { collection:'china', specialty:'china', stamp:'china', touch:'china' };
+function regionViewSeg(k){
+  const cur = REGION_VIEW[k] || 'china';
+  return '<div class="rv-bar"><div class="sseg rv-seg">' +
+    [['china','中国'],['japan','日本'],['all','全部']].map(([v, t]) =>
+      '<button type="button" class="sseg-b' + (cur === v ? ' on' : '') +
+      '" data-act="region-view" data-pane="' + k + '" data-view="' + v + '">' + t + '</button>').join('') +
+    '</div></div>';
+}
+function regionShown(k){ return REGION_VIEW[k] || 'china'; }
+
 function paneCollection(){
+  const view = regionShown('collection');
+  const showCn = view !== 'japan', showJp = view !== 'china';
   const have = new Set((S.collections || []).map(Number));
   const cards = DATA.collections.map(c =>
     cellHtml('col', c.id, c.n, c.p, have.has(c.id), null, 'col')
@@ -5031,8 +5056,9 @@ function paneCollection(){
         '<button class="btn sm" data-bulk="col" data-mode="invert">反选</button>' +
         '<span class="hint" id="colCnt">' + have.size + ' / ' + FULL.nColl + '</span>' +
       '</div>' +
-      '<div class="grid" id="colGrid">' + cards + '</div>' +
-      (jpBody ? '<div class="fgroup-h"><h3>日本藏品（' + jp.length + ' 件）</h3>' +
+      regionViewSeg('collection') +
+      (showCn ? '<div class="grid" id="colGrid">' + cards + '</div>' : '') +
+      (showJp && jpBody ? '<div class="fgroup-h"><h3>日本藏品（' + jp.length + ' 件）</h3>' +
         '<button class="btn sm" data-bulk="jpcol" data-mode="all">日本全亮</button>' +
         '<button class="btn sm" data-bulk="jpcol" data-mode="none">日本清空</button>' +
         '<span class="hint" id="jpColCnt">' + jp.filter(x => have.has(x.id)).length + ' / ' + jp.length +
@@ -5091,6 +5117,8 @@ function toggleProvinceFlower(p, btn){
 
 /* ==================== 页：特产 ==================== */
 function paneSpecialty(){
+  const view = regionShown('specialty');
+  const showCn = view !== 'japan', showJp = view !== 'china';
   const have = new Set((S.specialtys || []).map(Number));
   const cards = DATA.specialtys.map(x =>
     cellHtml('sp', x.id, '#' + x.id, x.p, have.has(x.id), null, 'it')
@@ -5115,8 +5143,9 @@ function paneSpecialty(){
         '<button class="btn sm" data-bulk="sp" data-mode="invert">反选</button>' +
         '<span class="hint" id="spCnt">' + have.size + ' / ' + FULL.nSpec + '</span>' +
       '</div>' +
-      '<div class="grid" id="spGrid">' + cards + '</div>' +
-      (jpBody ? '<div class="fgroup-h"><h3>日本地区特产（' + jp.length + ' 种）</h3>' +
+      regionViewSeg('specialty') +
+      (showCn ? '<div class="grid" id="spGrid">' + cards + '</div>' : '') +
+      (showJp && jpBody ? '<div class="fgroup-h"><h3>日本地区特产（' + jp.length + ' 种）</h3>' +
         '<button class="btn sm" data-bulk="sp" data-mode="all">全部点亮</button></div>' +
         '<div id="spJp">' + jpBody + '</div>' : '') +
     '</div>' +
@@ -7938,6 +7967,7 @@ function allocPicId(){
   return Math.max(0, ...ids) + 1;
 }
 /* 画廊：按「地区 · 年月」分组，一组一小格墙，242 张照片不再是一长串文字行 */
+let ALBUM_GALLERY_REGION = 'all';
 function albumGroupHtml(){
   const pics = S.pictures || [], wmap = DATA.worlds || {};
   const pcMap = new Map();
@@ -7950,9 +7980,13 @@ function albumGroupHtml(){
   else if (ALBUM_SORT === 'time_asc') order.sort((a, b) => byTime(a, b) || byId(a, b));
   else if (ALBUM_SORT === 'id_desc') order.sort((a, b) => -byId(a, b));
   else if (ALBUM_SORT === 'id_asc') order.sort((a, b) => byId(a, b));
-  if (!order.length) return '<p class="unit">还没有照片。从上面的构图格子里点一个加进来。</p>';
-  const total = order.length;
-  const visible = order.slice(0, LIST_LIMIT.pics);
+  const filtered = ALBUM_GALLERY_REGION === 'all' ? order
+    : order.filter(x => (x.p.world || 'china') === ALBUM_GALLERY_REGION);
+  if (!filtered.length) return '<p class="unit">' +
+    (ALBUM_GALLERY_REGION === 'all' ? '还没有照片。从上面的构图格子里点一个加进来。'
+      : '这个地区还没有照片。点上方「全部」看全部照片。') + '</p>';
+  const total = filtered.length;
+  const visible = filtered.slice(0, LIST_LIMIT.pics);
   const morePics = total > visible.length
     ? '<div class="morebar"><button class="btn sm" data-listmore="pics">再显示 ' +
       Math.min(120, total - visible.length) + ' 张（还有 ' + (total - visible.length) + ' 张）</button></div>' : '';
@@ -7989,7 +8023,12 @@ function albumHeadHtml(){
       [['time_desc','时间↓'],['time_asc','时间↑'],['id_desc','编号↓'],['id_asc','编号↑']]
       .map(([k, t]) => '<button type="button" class="sseg-b' + (ALBUM_SORT === k ? ' on' : '') +
         '" data-act="pic-sort" data-sort="' + k + '">' + t + '</button>').join('') + '</div>' +
-    '<button class="btn sm" data-act="pic-bulk" data-world="japan">删日本照片</button></div>';
+    '<button class="btn sm" data-act="pic-bulk" data-world="japan">删日本照片</button></div>' +
+    '<div class="rv-bar"><div class="sseg rv-seg">' +
+      [['all','全部'],['china','中国'],['japan','日本']].map(([v, t]) =>
+        '<button type="button" class="sseg-b' + (ALBUM_GALLERY_REGION === v ? ' on' : '') +
+        '" data-act="album-gallery-region" data-view="' + v + '">' + t + '</button>').join('') +
+      '</div></div>';
 }
 /* 编辑弹窗：字段类沿用 pic-* ，写回逻辑继续走 handleExtra，不改数据层 */
 function photoEditDlgHtml(){
@@ -8261,17 +8300,28 @@ function openPicCodexView(id){
 }
 function paneAlbum(){
   const pics = S.pictures || [];
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>照片画廊</h1><span class="sub" id="picListCount">' + pics.length + ' 张</span></div>' +
+    '<p class="page-desc">每一行是<b>一张明信片</b>，按<b>地区 · 年月</b>分组展示；顶部可切「全部 / 中国 / 日本」查看。' +
+      '点缩略图可改旅伴、日期、编号或删除；添加新照片点上方「添加照片」页签，日本构图靠游戏自动补图层。</p>' +
+    '<div class="card" id="picListCard">' + albumHeadHtml() +
+      selbarHtml('pics', '张照片') +
+      '<div id="picGallery">' + albumGroupHtml() + '</div>' +
+    '</div>' +
+    photoEditDlgHtml() +
+  '</div>';
+}
+function paneAlbumAdd(){
   const wmap = DATA.worlds || {};
   const worlds = ['china', 'japan'].map(w =>
     '<button class="sseg-b' + (ALBUM_WORLD === w ? ' on' : '') + '" data-picworld="' + w + '">' +
       esc(wmap[w] || w) + '</button>').join('');
   return '<div class="wrap">' +
-    '<div class="page-h"><h1>相册</h1><span class="sub" id="picListCount">' + pics.length + ' 张</span></div>' +
-    '<p class="page-desc">每一行是<b>一张明信片</b>。点下面构图就加进相册，图层自动套用游戏官方模板。' +
-      '照片按<b>地区 · 年月</b>分组展示，点缩略图可改旅伴、日期、编号或删除；日本构图靠游戏自动补图层。</p>' +
-
+    '<div class="page-h"><h1>添加照片</h1><span class="sub">' + albumPool().length + ' 种构图可选</span></div>' +
+    '<p class="page-desc">先用<b>中国 / 日本</b>切地区，再点分类或搜索构图；点一下构图就加进相册，图层自动套用游戏官方模板。' +
+      '「＋ 添加全部照片」会把当前列表里还没加的构图一次补齐并自动补足相册扩容。</p>' +
     '<div class="card">' +
-      '<div class="card-h" style="margin:0"><h2>添加照片</h2>' +
+      '<div class="card-h" style="margin:0"><h2>构图池</h2>' +
         '<button class="btn primary" data-act="pic-add-all" title="把当前列表里还没加的构图一次全加进来，并自动补足相册扩容">＋ 添加全部照片</button></div>' +
       '<div class="album-tools">' +
         '<div class="sseg album-world-seg">' + worlds + '</div>' +
@@ -8280,12 +8330,6 @@ function paneAlbum(){
       '</div>' +
       '<div class="igrid" id="albumPool">' + albumPoolHtml() + '</div>' +
     '</div>' +
-
-    '<div class="card" id="picListCard">' + albumHeadHtml() +
-      selbarHtml('pics', '张照片') +
-      '<div id="picGallery">' + albumGroupHtml() + '</div>' +
-    '</div>' +
-    photoEditDlgHtml() +
   '</div>';
 }
 
@@ -8452,9 +8496,6 @@ function paneNote(){
       ).join('') + '</div></div>';
   };
 
-  /* 明细表：每条记录都能自己改 —— 换编号、改已读、改时间、删掉 */
-  const rows = noteRowsHtml();
-
   return '<div class="wrap">' +
     '<div class="page-h"><h1>见闻</h1><span class="sub">' + recs.length + ' 条记录</span></div>' +
     '<p class="page-desc">游戏里在 <b>小仓库 → 笔记 → 旅行笔记</b> 翻看，两个页签分别叫 ' +
@@ -8484,6 +8525,14 @@ function paneNote(){
       group('续篇（挂在上面两栏的母条目上，' + ext.length + ' 条）', ext, 'ntG3') +
       '</div>' +
 
+  '</div>';
+}
+function paneNoteRows(){
+  const recs = (S.notes || []).filter(x => x && typeof x === 'object');
+  const rows = noteRowsHtml();
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>记录明细</h1><span class="sub">' + recs.length + ' 条记录</span></div>' +
+    '<p class="page-desc">存档里每条见闻都能自己改：点编号换条目、勾已读/未读、改获得时间或删掉。</p>' +
     '<div class="card"><div class="card-h"><h2>记录明细（自己改）</h2>' +
       '<button class="btn sm" id="ntAdd">手动加一条</button>' +
       '<span class="hint">点编号换条目 · 勾已读/未读 · 改日期 · 删掉</span></div>' +
@@ -8791,8 +8840,10 @@ function paneStamp(){
   const rows = (S.handcraft && S.handcraft.stamps) || [];
   const have = new Map(rows.map(r => [Number(r.id), r]));
   const COLOR = ['红', '蓝', '绿'];
+  const view = regionShown('stamp');
   let body = '';
-  [{ t: '中国印章（27 款）', w: 0 }, { t: '日本印章（18 款）', w: 1 }].forEach(g => {
+  [{ t: '中国印章（27 款）', w: 0, r: 'china' }, { t: '日本印章（18 款）', w: 1, r: 'japan' }]
+    .filter(g => view === 'all' || view === g.r).forEach(g => {
     const list = (DATA.stamps || []).filter(x => x.w === g.w);
     if (!list.length) return;
     const on = list.filter(x => have.has(x.i)).length;
@@ -8815,7 +8866,7 @@ function paneStamp(){
       '<button class="btn sm" data-bulk="st" data-mode="all">全部刻好</button>' +
       '<button class="btn sm" data-bulk="st" data-mode="none">全部清空</button>' +
       '<span class="hint" id="stCnt">' + have.size + ' / ' + ((DATA.stamps || []).length) + '</span></div>' +
-      body + '</div></div>';
+      regionViewSeg('stamp') + body + '</div></div>';
 }
 
 /* ==================== 页：旅友 ==================== */
@@ -8958,7 +9009,9 @@ function paneTouch(){
   const t = touchState();
   const unlocked = new Set(t.list);
   const cur = Number(t.cur);
-  const groups = [[0, '中国旅友'], [1, '日本旅友']];
+  const tView = regionShown('touch');
+  const groups = [[0, '中国旅友', 'china'], [1, '日本旅友', 'japan']]
+    .filter(g => tView === 'all' || tView === g[2]);
   const cards = groups.map(([w, gt]) => {
     const list = (DATA.touchEffects || []).filter(x => Number(x.w) === w);
     if (!list.length) return '';
@@ -9013,6 +9066,7 @@ function paneTouch(){
       '<button class="btn sm" data-touchbulk="none">全部清空</button>' +
       '<button class="btn sm" data-touchbulk="off">关闭当前</button>' +
       '<span class="hint" id="touchCnt">' + t.list.length + ' / ' + ((DATA.touchEffects || []).length || 7) + '</span></div>' +
+      regionViewSeg('touch') +
       '<div class="vlist">' + cards + '</div></div>' +
   '</div>';
 }
@@ -10038,9 +10092,9 @@ const PAGE_FNS = {
   encyflower: function(){ return paneEncy('flower'); },
   encytravel: function(){ return paneEncy('travel'); },
   daily: paneDaily, codex: paneCodex,
-  task: paneTask, album: paneAlbum, piccodex: panePicCodex, desk: paneDesk,
+  task: paneTask, album: paneAlbum, 'album-add': paneAlbumAdd, piccodex: panePicCodex, desk: paneDesk,
   mail: paneMail, cards: paneCards,
-  note: paneNote, drawing: paneDrawing, stamp: paneStamp,
+  note: paneNote, 'note-rows': paneNoteRows, drawing: paneDrawing, stamp: paneStamp,
   friend: paneFriend, animpic: paneAnimpic, touch: paneTouch,
   moment: paneMoment, wish: paneWish, wishpool: paneWishPool,
   time: paneTime, museum: paneMuseum, custom: paneCustom, lottery: paneLottery,
@@ -13409,6 +13463,18 @@ function mdOpenPeriod(kind, nowSec){
 
 function doAction(name, btn){
   if (!S) return;
+  if (name === 'region-view') {
+    REGION_VIEW[btn.dataset.pane] = btn.dataset.view;
+    render(true); return;
+  }
+  if (name === 'album-gallery-region') {
+    ALBUM_GALLERY_REGION = btn.dataset.view || 'all';
+    const el = document.getElementById('picGallery');
+    if (el) el.innerHTML = albumGroupHtml();
+    document.querySelectorAll('[data-act="album-gallery-region"]').forEach(b =>
+      b.classList.toggle('on', b.dataset.view === ALBUM_GALLERY_REGION));
+    return;
+  }
   if (name === 'ency-noq') {
     const r = encyUnlockNoq();
     render();
