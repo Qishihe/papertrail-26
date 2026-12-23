@@ -2301,6 +2301,7 @@ details.card>summary:hover,details.dd-grp>summary:hover{background:none!importan
 /* v5.21 长文字折叠与见闻旅友绘本拆开 */
 /* v5.21 删游戏计数卡与绘本收藏拆开 */
 /* v5.21 续篇标题精简 */
+/* v5.21 庭院摆件与肥料格拆开 */
 
 /* v5.21 已领邮件记录与模板重发 */
 .mcl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
@@ -3953,11 +3954,12 @@ const PAGE_TABS = {
   },
   /* B · 院子四件事 */
   field: {
-    t: '庭院', ic: '❁', sub: '院子里的三件事：田地 · 庭院 · 花瓶',
+    t: '庭院', ic: '❁', sub: '院子里的四件事：田地 · 摆件款式 · 肥料格 · 花瓶',
     tabs: [
-      { k:'field',    t:'田地',   d:'三叶草田：正在种的植物、一键长满' },
-      { k:'yard',     t:'庭院',   d:'摆件款式、肥料格、物什制作配方' },
-      { k:'vase',     t:'花瓶',   d:'床边花瓶插了几朵 · 花盆里的三株' }
+      { k:'field',     t:'田地',       d:'三叶草田：正在种的植物、一键长满' },
+      { k:'yard',      t:'摆件款式',   d:'堆肥箱 / 挂兜 / 花盆 / 信箱，已拥有的款式' },
+      { k:'yard-fert', t:'肥料格',     d:'庭院 6 格肥料（水溶肥 / 缓释肥）与肥力' },
+      { k:'vase',      t:'花瓶',       d:'床边花瓶插了几朵 · 花盆里的三株' }
     ]
   },
   /* C · 三个图鉴：都是「收集进度」 */
@@ -4129,6 +4131,7 @@ function navCount(k){
       n + ((((ex[s] || {})[s === 'flowerpot' ? 'list' : (s === 'compost' ? 'compost_list' : 'list')]) || []).length), 0);
     return styles + ' 款';
   }
+  if (k === 'yard-fert') return ((S.garden || {}).box || []).length + ' 格';
   if (k === 'vase') {
     const has = (S.decoration && S.decoration.has) || {};
     const n = (has && typeof has === 'object') ? Object.keys(has).reduce((s, k2) => s + (Number(has[k2]) || 0), 0) : 0;
@@ -6194,10 +6197,9 @@ function decoCard(){
   '</div>';
 }
 
-/* 庭院：摆件款式 + 肥料格 */
-function yardCard(){
+/* 庭院摆件款式：堆肥箱 / 挂兜 / 花盆 / 信箱（已拥有款式集合） */
+function yardStyleCard(){
   const ex = (S.furniture && S.furniture.extras) || {};
-  const g = S.garden || {};
   const nmOf = (pool, id) => { const o = pool.find(x => x.id === id); return o ? o.n : ('#' + id); };
   const lists = [
     ['堆肥堆', 'compost', 'compost_list', DATA.yard.compost],
@@ -6221,6 +6223,14 @@ function yardCard(){
       '</div></div>';
   }).join('');
 
+  return '<div class="card">' +
+    '<div class="card-h"><h2>摆件款式</h2><span class="hint">摆件是「已拥有的款式」集合，删少了游戏会自己补回</span></div>' +
+    rows +
+  '</div>';
+}
+/* 庭院肥料格：6 格肥料 + 当前肥力 / 下次自然恢复 */
+function yardFertCard(){
+  const g = S.garden || {};
   const box = Array.isArray(g.box) ? g.box : [];
   const boxHtml = box.length
     ? box.map((v, i) => '<button class="pkbtn" data-seed="' + i + '" style="width:230px">' +
@@ -6228,8 +6238,8 @@ function yardCard(){
     : '<span class="unit">没有肥料格</span>';
 
   return '<div class="card">' +
-    '<div class="card-h"><h2>摆件款式</h2><span class="hint">摆件是「已拥有的款式」集合，删少了游戏会自己补回</span></div>' +
-    rows +
+    '<div class="card-h"><h2>肥料格</h2><span class="hint">庭院 ' + box.length +
+      ' 格放肥料（水溶肥 / 缓释肥），空格 = -1</span></div>' +
     '<div class="row"><label>肥料格</label><div class="ctl">' + boxHtml +
       '<span class="unit">6 个格子放庭院肥料（水溶肥 / 缓释肥），空格 = -1</span></div></div>' +
     (typeof g.fertility === 'number' ? '<div class="row"><label>肥力</label><div class="ctl"><span class="unit">' +
@@ -6263,7 +6273,7 @@ function vasePlantCard(){
   '</div>';
 }
 
-/* 独立页签：庭院只管摆件款式与肥料；花瓶单独一页。 */
+/* 独立页签：摆件款式（堆肥箱 / 挂兜 / 花盆 / 信箱），肥料格单独一页。 */
 function paneYard(){
   const ex = (S.furniture || {}).extras || {};
   const nStyle = ['compost', 'pocket', 'flowerpot', 'mailbox'].reduce((s, k) => {
@@ -6272,11 +6282,22 @@ function paneYard(){
     return s + arr.length;
   }, 0);
   return '<div class="wrap">' +
-    '<div class="page-h"><h1>庭院</h1><span class="sub">' + nStyle + ' 款摆件</span></div>' +
-    '<p class="page-desc">堆肥堆 / 收纳口袋 / 花盆是<b>已拥有的款式</b>集合；<b>肥料格</b>放庭院肥料（水溶肥 / 缓释肥），-1 是空格。' +
-      '三叶草田地与催熟在上面「田地」页签；床边花瓶和花盆种植在「花瓶」页；背包 / 桌面在「桌面 / 背包」页。' +
-      '摆件款式删少了游戏会自己补回。</p>' +
-    yardCard() +
+    '<div class="page-h"><h1>摆件款式</h1><span class="sub">' + nStyle + ' 款摆件</span></div>' +
+    '<p class="page-desc">堆肥堆 / 收纳口袋 / 花盆 / 信箱是<b>已拥有的款式</b>集合，删少了游戏会自己补回。' +
+      '<b>肥料格</b>在旁边「肥料格」页签；田地与催熟在「田地」页，床边花瓶与花盆种植在「花瓶」页。</p>' +
+    yardStyleCard() +
+  '</div>';
+}
+/* 独立页签：庭院 6 格肥料与肥力 */
+function paneYardFert(){
+  const g = S.garden || {};
+  const box = Array.isArray(g.box) ? g.box : [];
+  const filled = box.filter(v => typeof v === 'number' && v > 0).length;
+  return '<div class="wrap">' +
+    '<div class="page-h"><h1>肥料格</h1><span class="sub">' + box.length + ' 格 · 已放 ' + filled + ' 格</span></div>' +
+    '<p class="page-desc">6 个格子放庭院肥料（水溶肥 / 缓释肥），空格 = -1。' +
+      '田地与土壤肥力在「田地」页签，四类摆件款式在「摆件款式」页签。</p>' +
+    yardFertCard() +
   '</div>';
 }
 
@@ -6289,7 +6310,7 @@ function paneVase(){
       (((S.garden || {}).plants) || []).length + ' 株</span></div>' +
     '<p class="page-desc">这里放两种「瓶」：<b>床边花瓶</b>是房间里插花的那瓶，' +
       '<b>花盆种植位</b>是庭院三叶草地旁的三株。' +
-      '两者在游戏里是两个东西，别混在一起改。庭院摆件款式和肥料仍在「庭院」页。</p>' +
+      '两者在游戏里是两个东西，别混在一起改。庭院摆件款式与肥料分别在「摆件款式」「肥料格」页签。</p>' +
     decoCard() + vasePlantCard() +
   '</div>';
 }
@@ -10145,7 +10166,7 @@ const PAGE_FNS = {
   'codex-recipes': paneCodexRecipes, 'codex-v15': paneCodexV15,
   tumbler: paneTumbler, story: paneStory,
   achieve: paneAchieve, raw: paneRaw,
-  field: paneField, yard: paneYard, vase: paneVase, ency: paneEncy,
+  field: paneField, yard: paneYard, 'yard-fert': paneYardFert, vase: paneVase, ency: paneEncy,
   encyplant: function(){ return paneEncy('plant'); },
   encyflower: function(){ return paneEncy('flower'); },
   encytravel: function(){ return paneEncy('travel'); },
