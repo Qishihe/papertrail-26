@@ -2255,6 +2255,19 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
   .album-tools .album-search{height:36px}
   .album-sort-seg .sseg-b{padding:5px 6px}
 }
+
+/* ===== v5.21 照片图鉴：每 6 张一页，左右翻页 + 当前页 / 总页数 ===== */
+.pcx-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pcx-cell{padding:5px;gap:3px}
+.pcx-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.pcx-pg{flex:0 0 auto;min-width:82px;height:30px;padding:0 10px;border:1px solid var(--line);
+  border-radius:var(--r-md);background:var(--panel);color:var(--ink2);font:inherit;
+  font-size:var(--fs-xs);cursor:pointer}
+.pcx-pg:disabled{opacity:.38;cursor:default}
+.pcx-pg-n{font-size:var(--fs-xs);color:var(--ink3);font-variant-numeric:tabular-nums}
+@media (max-width:720px){
+  .pcx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 <script>/* v3.99 早于样式渲染决定深浅，避免深色系统先闪一下白底 */
 (function(){try{
@@ -2269,7 +2282,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.20</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.21</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2356,6 +2369,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 /* v5.13 删除重复的风格特殊材料成品表 */
 /* v5.14 百科物品分享卡片 */
 /* v5.15 分享图效果/获取间距与页脚优化 */
+/* v5.21 照片图鉴每 6 张一页、左右翻页与页码 */
 /* v5.20 照片按钮收拢 */
 /* v5.19 去除照片上下透明窄边 */
 /* v5.18 窄屏上下公共区域收口 */
@@ -3904,7 +3918,7 @@ const PAGE_TABS = {
     t: '相册', ic: '▤', sub: '照片 · 动态照片 · 美好瞬间',
     tabs: [
       { k:'album',    t:'照片',     d:'明信片相册：添加、改旅伴 / 日期 / 编号' },
-      { k:'piccodex', t:'照片图鉴', d:'按照片类型正序 / 倒序查看全部构图，标出未获得' },
+      { k:'piccodex', t:'照片图鉴', d:'按照片类型正序 / 倒序查看，标出未获得' },
       { k:'animpic',  t:'动态照片', d:'每一页的贴纸与已贴数量' },
       { k:'moment',  t:'美好瞬间', d:'游戏里的瞬间图鉴，逐条解锁' }
     ]
@@ -8018,7 +8032,8 @@ function addPicture(picId, cell){
    游戏相册「照片类型」排序实际按 pic_id 正/倒序（Normal 0 / Tools 1 / Goal 2 / Unique 3
    的编号段排开），这里沿用同一口径；不提供返回 / 地图 / 回收站 / 礼品盒 / 删除等按钮。 */
 const PCX_TYPE = { Normal:'普通', Tools:'特产', Goal:'目的地', Unique:'独特' };
-let PCX_DIR = 'asc', PCX_STATUS = 'all', PCX_WORLD = 'all', PCX_Q = '';
+const PCX_PER_PAGE = 6;
+let PCX_DIR = 'asc', PCX_STATUS = 'all', PCX_WORLD = 'all', PCX_Q = '', PCX_PAGE = 1;
 function picCodexRows(){
   const got = new Map();
   (S.pictures || []).forEach(p => {
@@ -8068,7 +8083,11 @@ function fmtPcxTime(ts){
 function pcxGridHtml(){
   const rows = pcxFiltered();
   if (!rows.length) return '<p class="unit">没有符合的照片，换个筛选试试。</p>';
-  return '<div class="pcx-grid">' + rows.map(r =>
+  const total = Math.max(1, Math.ceil(rows.length / PCX_PER_PAGE));
+  if (PCX_PAGE > total) PCX_PAGE = total;
+  if (PCX_PAGE < 1) PCX_PAGE = 1;
+  const pageRows = rows.slice((PCX_PAGE - 1) * PCX_PER_PAGE, PCX_PAGE * PCX_PER_PAGE);
+  return '<div class="pcx-grid">' + pageRows.map(r =>
     '<' + (r.got ? 'button type="button" data-act="pcx-view"' : 'div') +
     ' class="pcx-cell ' + (r.got ? 'got' : 'miss') + '" data-id="' + r.id + '"' +
     (r.got ? ' title="' + esc(r.label + ' · 获得 ' + (fmtPcxTime(r.time) || '未知时间')) + '"' : '') + '>' +
@@ -8079,6 +8098,18 @@ function pcxGridHtml(){
     '<div class="pcx-s">' + esc(r.type) + (r.got && r.time ? ' · ' + fmtPcxTime(r.time) : '') + '</div>' +
     '</' + (r.got ? 'button' : 'div') + '>'
   ).join('') + '</div>';
+}
+function pcxPagerHtml(){
+  const total = Math.max(1, Math.ceil(pcxFiltered().length / PCX_PER_PAGE));
+  if (PCX_PAGE > total) PCX_PAGE = total;
+  if (PCX_PAGE < 1) PCX_PAGE = 1;
+  return '<div class="pcx-pager" id="pcxPager">' +
+    '<button type="button" class="pcx-pg" data-act="pcx-page" data-v="prev"' +
+      (PCX_PAGE <= 1 ? ' disabled' : '') + ' aria-label="上一页">‹ 上一页</button>' +
+    '<span class="pcx-pg-n" id="pcxPageNum">第 ' + PCX_PAGE + ' / ' + total + ' 页</span>' +
+    '<button type="button" class="pcx-pg" data-act="pcx-page" data-v="next"' +
+      (PCX_PAGE >= total ? ' disabled' : '') + ' aria-label="下一页">下一页 ›</button>' +
+  '</div>';
 }
 function pcxCounts(){
   const all = picCodexRows();
@@ -8101,8 +8132,9 @@ function panePicCodex(){
         seg('pcx-status', PCX_STATUS, [['all','全部'],['got','已获得'],['miss','未获得']]) +
         seg('pcx-world', PCX_WORLD, [['all','全部地区'],['china','中国'],['japan','日本']]) +
       '</div>' +
-      '<input id="pcxSearch" class="cdx-search" style="margin:0 0 10px" ' +
+      '<input id="pcxSearch" class="cdx-search" style="margin:0 0 8px" ' +
         'placeholder="搜照片名字 / 类型，例：屋顶、北京、独特" value="' + esc(PCX_Q) + '">' +
+      pcxPagerHtml() +
       '<div id="pcxGrid">' + pcxGridHtml() + '</div>' +
     '</div>' +
   '</div>';
@@ -8111,6 +8143,8 @@ function refreshPicCodex(){
   const grid = document.getElementById('pcxGrid');
   if (!grid) return;
   grid.innerHTML = pcxGridHtml();
+  const pg = document.getElementById('pcxPager');
+  if (pg) pg.outerHTML = pcxPagerHtml();
   const c = pcxCounts(), cnt = document.getElementById('pcxCount');
   if (cnt) cnt.textContent = c.got + ' / ' + c.all + ' 已获得 · ' + c.miss + ' 未获得';
   document.querySelectorAll('.pcx-tools .sseg-b').forEach(b => {
@@ -12053,7 +12087,7 @@ pane.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'albumSearch') { ALBUM_Q = t.value; refreshAlbumPool(); return; }
   if (t.id === 'codexSearch') { CODEX_Q = t.value; refreshCodex(); return; }
-  if (t.id === 'pcxSearch') { PCX_Q = t.value; refreshPicCodex(); return; }
+  if (t.id === 'pcxSearch') { PCX_Q = t.value; PCX_PAGE = 1; refreshPicCodex(); return; }
   if (t.id === 'cookSearch') { COOK_Q = t.value; var g=document.getElementById('cookGrid'); if(g) g.innerHTML=cookRecipeHtml(COOK_Q, true); return; }
   if (t.classList && t.classList.contains('furRecipeSearch')) {
     FUR_Q = t.value;
@@ -13215,9 +13249,17 @@ function doAction(name, btn){
     if (card) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
     return;
   }
-  if (name === 'pcx-sort') { PCX_DIR = btn.dataset.v; refreshPicCodex(); return; }
-  if (name === 'pcx-status') { PCX_STATUS = btn.dataset.v; refreshPicCodex(); return; }
-  if (name === 'pcx-world') { PCX_WORLD = btn.dataset.v; refreshPicCodex(); return; }
+  if (name === 'pcx-sort') { PCX_DIR = btn.dataset.v; PCX_PAGE = 1; refreshPicCodex(); return; }
+  if (name === 'pcx-status') { PCX_STATUS = btn.dataset.v; PCX_PAGE = 1; refreshPicCodex(); return; }
+  if (name === 'pcx-world') { PCX_WORLD = btn.dataset.v; PCX_PAGE = 1; refreshPicCodex(); return; }
+  if (name === 'pcx-page') {
+    const total = Math.max(1, Math.ceil(pcxFiltered().length / PCX_PER_PAGE));
+    const v = btn.dataset.v;
+    PCX_PAGE = v === 'prev' ? Math.max(1, PCX_PAGE - 1) :
+               v === 'next' ? Math.min(total, PCX_PAGE + 1) : (Number(v) || 1);
+    refreshPicCodex();
+    return;
+  }
   if (name === 'pcx-view') { openPicCodexView(Number(btn.dataset.id)); return; }
   if (name === 'foodpics-zoom') { openFoodPicView(Number(btn.dataset.id), Number(btn.dataset.pid)); return; }
   if (name === 'foodpics-close') { closeFoodPicView(); return; }
