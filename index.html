@@ -1409,7 +1409,8 @@ mark{background:#fff2bf;color:inherit;border-radius:3px;padding:0 1px}
   border-radius:var(--r-sm);background:#fff;cursor:pointer;overflow:hidden}
 .fp-cell:hover{border-color:var(--greenB);background:var(--greenL)}
 .fp-cell img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px}
-.fp-cell span{font-size:10px;color:var(--ink3);font-variant-numeric:tabular-nums;line-height:1.2}
+.fp-cell span{font-size:10px;color:var(--ink3);line-height:1.2;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fp-jump{margin-left:6px;padding:1px 7px;border:1px solid var(--line);border-radius:var(--r-full);
   background:var(--line2);color:var(--green);font-size:11px;white-space:nowrap;cursor:pointer}
 .fp-jump:hover{border-color:var(--greenB);background:var(--greenL)}
@@ -2210,7 +2211,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 
 <header>
   <button class="btn nav-toggle" id="btnNavToggle" title="打开菜单" aria-label="打开菜单">☰</button>
-  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.16</span></div>
+  <div class="brand"><span class="dot"></span>旅行青蛙 <small>存档编辑器</small><span class="app-ver" id="appVer" title="存档编辑器版本">v5.17</span></div>
   <div class="fileinfo" id="fileinfo">还没有打开存档</div>
   <div class="hdr-actions">
     <button class="btn" id="btnSearch" title="搜索全部数据（Ctrl+K）" aria-label="搜索全部数据"><span class="sb-ic">⌕</span><span class="sb-tx">搜索</span><kbd>Ctrl K</kbd></button>
@@ -2292,6 +2293,7 @@ nav.cut-l.cut-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px
 /* v5.13 删除重复的风格特殊材料成品表 */
 /* v5.14 百科物品分享卡片 */
 /* v5.15 分享图效果/获取间距与页脚优化 */
+/* v5.17 照片去除代码号，保留原本的名字 */
 /* v5.16 照片图鉴：照片类型正/倒序 + 未获得清单 */
 /* v5.11 风格特殊材料配方独立并列 */
 /* v5.06 定向照片展开不跳顶：局部更新，不整页重绘 */
@@ -7666,9 +7668,9 @@ function foodPicsHtml(id){
     info.list.map(pid => {
       const src = ICONS['pc:' + pid], pc = FP_PC_MAP.get(pid);
       return '<button type="button" class="fp-cell" data-act="foodpics-zoom" data-id="' + id +
-        '" data-pid="' + pid + '" title="' + esc(pcLabel(pc) + '　#' + pid) + '">' +
+        '" data-pid="' + pid + '" title="' + esc(pcLabel(pc)) + '">' +
         (src ? '<img src="' + src + '" alt="" draggable="false">' : '') +
-        '<span>' + pid + '</span></button>';
+        '<span>' + esc(pcLabel(pc).split(' · ').pop()) + '</span></button>';
     }).join('') + '</div>';
 }
 function hydrateFoodPics(){
@@ -7692,18 +7694,17 @@ function openFoodPicView(foodId, pid){
   el.innerHTML = '<div class="fpv-box" role="dialog" aria-modal="true">' +
     '<button type="button" class="fpv-x" data-act="foodpics-close" aria-label="关闭">\u00d7</button>' +
     '<div class="fpv-img">' + (src ? '<img src="' + src + '" alt="" draggable="false">' : '') + '</div>' +
-    '<div class="fpv-t">' + esc(pcLabel(pc)) + ' <span>#' + pid + '</span></div>' +
+    '<div class="fpv-t">' + esc(pcLabel(pc)) + '</div>' +
     '<div class="fpv-sub">' + esc(itemName(foodId)) + ' · ' + esc(info.tip) + '</div>' +
     '<div class="fpv-act"><button type="button" class="btn sm" data-act="foodpics-goto" data-pid="' + pid +
       '">去相册查看 / 添加</button></div></div>';
   el.classList.add('on');
 }
 function pcLabel(pc){
-  if (!pc) return '构图（未知）';
-  /* pc.n 是给程序看的英文代号（back_n_roof1），用户看不懂；
-     显示中文地区 + 编号，英文原名仍留在 albumPool 的搜索里。 */
-  const g = Number(pc.id) > 1000000 ? '日本' : pcGroupLabel(pc.g || pc.t || '');
-  return g + ' · 构图 ' + pc.id;
+  if (!pc) return '未收录构图';
+  /* 只显示照片原本的名字，不露出构图编号；pc.n 作为英文代号仍留在搜索里。 */
+  if (Number(pc.id) > 1000000) return pc.n || '日本';
+  return pcGroupLabel(pc.g || pc.t || '');
 }
 /* 分类下拉：按前缀合并成 4 大类，避免一次铺 221 个原始代码标签 */
 function albumCatHtml(){
@@ -7745,10 +7746,10 @@ function albumPoolHtml(){
   return list.map(pc => {
     const has = !!ICONS['pc:' + pc.id];
     return '<button class="cell' + (has ? ' hasico' : '') + (have.has(pc.id) ? ' on' : '') +
-      '" data-addpic="' + pc.id + '" title="' + esc(pcLabel(pc) + '　#' + pc.id) + '">' +
+      '" data-addpic="' + pc.id + '" title="' + esc(pcLabel(pc)) + '">' +
       (has ? ico('pc', pc.id) : '') +
       '<span class="cn">' + esc(Number(pc.id) > 1000000 ? '日本' : pcGroupLabel(pc.g || pc.t || '')) + '</span>' +
-      '<span class="cs">' + (have.has(pc.id) ? '已有' : ('#' + pc.id)) + '</span></button>';
+      '<span class="cs">' + (have.has(pc.id) ? '已有' : '未添加') + '</span></button>';
   }).join('');
 }
 /* 相册行缩略图：有就显示明信片缩略图，没有就显示占位块 */
@@ -7808,7 +7809,6 @@ function albumGroupHtml(){
       return '<button class="pcard' + (sel ? ' sel' : '') + '" data-photo="' + i + '" title="' + esc(pcLabel(pc)) + '">' +
         '<span class="pc-sel" data-selphoto="' + i + '" title="选中，批量删除时用">' + (sel ? '✓' : '') + '</span>' +
         picThumb(p.pic_id) +
-        '<span class="pc-id">#' + (p.id ?? i) + '</span>' +
         '<span class="pc-nm">' + esc(pcLabel(pc)) + '</span></button>';
     }).join('') + '</div></section>').join('') + morePics;
 }
@@ -7846,7 +7846,7 @@ function openPhotoEdit(i){
   const p = (S.pictures || [])[i]; if (!p) return;
   PHOTO_EDIT_I = i;
   const dlg = $('#photoEditDlg'); if (!dlg) return;
-  const t = $('#peTitle'); if (t) t.textContent = '编辑照片 #' + (p.id ?? i);
+  const t = $('#peTitle'); if (t) t.textContent = '编辑照片 · ' + pcLabel(FP_PC_MAP.get(Number(p.pic_id)));
   const th = $('#peThumb'); if (th) th.innerHTML = picThumb(p.pic_id, 'pe-big');
   dlg.querySelectorAll('[data-i]').forEach(el => { el.dataset.i = String(i); });
   const w = dlg.querySelector('.pic-world'); if (w) w.value = p.world || 'china';
@@ -7945,7 +7945,7 @@ function addPicture(picId, cell){
   }
   syncAlbumExpand();
   refreshPhotoList();
-  toast('已添加照片「' + (pc.n || ('#' + picId)) + '」');
+  toast('已添加照片「' + pcLabel(pc) + '」');
 }
 /* ===== v5.16 照片图鉴：照片类型（构图编号）正序 / 倒序 + 未获得清单一眼看清 =====
    游戏相册「照片类型」排序实际按 pic_id 正/倒序（Normal 0 / Tools 1 / Goal 2 / Unique 3
@@ -7972,7 +7972,7 @@ function picCodexRows(){
       world: jp ? 'japan' : 'china',
       type: pc && PCX_TYPE[pc.t] ? PCX_TYPE[pc.t] : (jp ? '日本' : '其他'),
       region: jp ? '日本' : (pc ? pcGroupLabel(pc.g || pc.t || '') : '未知'),
-      label: pc ? pcLabel(pc) : ('构图 #' + id),
+      label: pc ? pcLabel(pc) : '未收录构图',
       src: ICONS['pc:' + id] || ''
     });
   });
@@ -8008,8 +8008,8 @@ function pcxGridHtml(){
     '<div class="pcx-shot">' + (r.src ? '<img src="' + r.src + '" alt="" draggable="false">' : '') +
       (r.got ? '' : '<span class="pcx-q">?</span>') +
       '<span class="pcx-badge">' + (r.got ? '已获得' : '未获得') + '</span></div>' +
-    '<div class="pcx-t">#' + r.id + ' ' + esc(r.type) + '</div>' +
-    '<div class="pcx-s">' + esc(r.region) + (r.got && r.time ? ' · ' + fmtPcxTime(r.time) : '') + '</div>' +
+    '<div class="pcx-t">' + esc(r.label) + '</div>' +
+    '<div class="pcx-s">' + esc(r.type) + (r.got && r.time ? ' · ' + fmtPcxTime(r.time) : '') + '</div>' +
     '</' + (r.got ? 'button' : 'div') + '>'
   ).join('') + '</div>';
 }
@@ -8039,7 +8039,7 @@ function panePicCodex(){
         chip('pcx-world', PCX_WORLD, 'japan', '日本') +
       '</div>' +
       '<input id="pcxSearch" class="cdx-search" style="margin:0 0 10px" ' +
-        'placeholder="搜编号 / 构图名 / 类型，例：3048、北京、独特" value="' + esc(PCX_Q) + '">' +
+        'placeholder="搜照片名字 / 类型，例：屋顶、北京、独特" value="' + esc(PCX_Q) + '">' +
       '<div id="pcxGrid">' + pcxGridHtml() + '</div>' +
     '</div>' +
   '</div>';
@@ -8062,7 +8062,7 @@ function openPicCodexView(id){
   el.innerHTML = '<div class="fpv-box" role="dialog" aria-modal="true">' +
     '<button type="button" class="fpv-x" data-act="foodpics-close" aria-label="关闭">\u00d7</button>' +
     '<div class="fpv-img">' + (r.src ? '<img src="' + r.src + '" alt="" draggable="false">' : '') + '</div>' +
-    '<div class="fpv-t">' + esc(r.label) + ' <span>#' + r.id + '</span></div>' +
+    '<div class="fpv-t">' + esc(r.label) + '</div>' +
     '<div class="fpv-sub">' + esc(r.type) + ' · ' + esc(r.region) +
       (r.time ? ' · 获得于 ' + fmtPcxTime(r.time) : '') + '</div></div>';
   el.classList.add('on');
