@@ -2302,6 +2302,7 @@ details.card>summary:hover,details.dd-grp>summary:hover{background:none!importan
 /* v5.21 删游戏计数卡与绘本收藏拆开 */
 /* v5.21 续篇标题精简 */
 /* v5.21 庭院摆件与肥料格拆开 */
+/* v5.21 庭院摆件页内切换 */
 
 /* v5.21 已领邮件记录与模板重发 */
 .mcl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
@@ -6197,37 +6198,46 @@ function decoCard(){
   '</div>';
 }
 
-/* 庭院摆件款式：堆肥箱 / 挂兜 / 花盆 / 信箱（已拥有款式集合） */
-function yardStyleCard(){
-  const ex = (S.furniture && S.furniture.extras) || {};
-  const nmOf = (pool, id) => { const o = pool.find(x => x.id === id); return o ? o.n : ('#' + id); };
-  const lists = [
-    ['堆肥堆', 'compost', 'compost_list', DATA.yard.compost],
-    ['收纳口袋', 'pocket', 'list', DATA.yard.pocket],
-    ['花盆', 'flowerpot', 'list', DATA.yard.pot],
-    ['信箱', 'mailbox', 'list', DATA.yard.mailbox || []],
+/* 庭院摆件款式：四类页内切换 + 格子直接点选，不弹窗 */
+let YARD_STYLE_TAB = 'compost';
+function yardStyleDefs(){
+  const y = DATA.yard || {};
+  return [
+    { scope:'compost',   key:'compost_list', name:'堆肥堆',   short:'堆肥箱', pool:y.compost || [] },
+    { scope:'pocket',    key:'list',         name:'收纳口袋', short:'挂兜',   pool:y.pocket || [] },
+    { scope:'flowerpot', key:'list',         name:'花盆',     short:'花盆',   pool:y.pot || [] },
+    { scope:'mailbox',   key:'list',         name:'信箱',     short:'信箱',   pool:y.mailbox || [] }
   ];
-  const rows = lists.map(([label, scope, key, pool]) => {
-    const obj = ex[scope];
-    const arr = (obj && Array.isArray(obj[key])) ? obj[key].filter(x => typeof x === 'number' && x > 0) : [];
-    const nm = arr.length ? arr.map(id => nmOf(pool, id)).join('、') : '空';
-    /* 已选款式缩略图：最多 6 张，用 yard:<id> 图（堆肥/挂兜/花盆/信箱都已抠图） */
-    const thumbs = arr.slice(0, 6).map(id =>
-      ICONS['yard:' + id] ? '<img class="ico sm" src="' + ICONS['yard:' + id] + '" alt="" title="' + esc(nmOf(pool, id)) + '">' : ''
-    ).join('');
-    const more = arr.length > 6 ? '<span class="unit">+' + (arr.length - 6) + '</span>' : '';
-    return '<div class="row"><label>' + label + '</label><div class="ctl">' +
-      '<button class="pkbtn" data-yardlist="' + scope + ':' + key + '" style="max-width:340px">' +
-        (thumbs ? '<span class="yard-thumbs">' + thumbs + more + '</span>' : '') +
-        '<span class="pn">' + esc(nm) + '</span><span class="pi">' + arr.length + ' 款</span></button>' +
-      '</div></div>';
-  }).join('');
-
+}
+function yardStyleOwn(d){
+  const ex = (S.furniture && S.furniture.extras) || {};
+  const o = ex[d.scope];
+  const arr = (o && o[d.key]);
+  return Array.isArray(arr) ? arr.filter(x => typeof x === 'number' && x > 0) : [];
+}
+function yardStyleCard(){
+  const defs = yardStyleDefs();
+  const cur = defs.filter(d => d.scope === YARD_STYLE_TAB)[0] || defs[0];
+  const have = new Set(yardStyleOwn(cur).map(Number));
+  const seg = '<div class="rv-bar"><div class="sseg sseg-wide ys-seg">' +
+    defs.map(d => '<button type="button" class="sseg-b' + (d.scope === cur.scope ? ' on' : '') +
+      '" data-act="yard-style" data-scope="' + d.scope + '" title="' + esc(d.name) + '">' +
+      esc(d.short) + '</button>').join('') + '</div></div>';
+  const cells = cur.pool.map(x => cellHtml('yard', x.id, x.n || ('#' + x.id), '#' + x.id,
+    have.has(Number(x.id)), null, 'yard',
+    x.id)).join('');
   return '<div class="card">' +
-    '<div class="card-h"><h2>摆件款式</h2><span class="hint">摆件是「已拥有的款式」集合，删少了游戏会自己补回</span></div>' +
-    rows +
+    '<div class="card-h"><h2>' + esc(cur.name) + '</h2>' +
+      '<button class="btn sm" data-act="ysbulk" data-mode="all">本类全选</button>' +
+      '<button class="btn sm" data-act="ysbulk" data-mode="none">本类清空</button>' +
+      '<span class="hint" id="yardStyleCnt">' + have.size + ' / ' + cur.pool.length + ' 款</span></div>' +
+    seg +
+    '<div class="grid">' + cells + '</div>' +
+    '<p class="unit" style="margin:8px 0 0">点格子直接加上 / 去掉「已拥有」的款式，不弹窗。' +
+      '摆件是已拥有款式集合，删少了游戏会自己补回。</p>' +
   '</div>';
 }
+
 /* 庭院肥料格：6 格肥料 + 当前肥力 / 下次自然恢复 */
 function yardFertCard(){
   const g = S.garden || {};
@@ -6283,7 +6293,7 @@ function paneYard(){
   }, 0);
   return '<div class="wrap">' +
     '<div class="page-h"><h1>摆件款式</h1><span class="sub">' + nStyle + ' 款摆件</span></div>' +
-    '<p class="page-desc">堆肥堆 / 收纳口袋 / 花盆 / 信箱是<b>已拥有的款式</b>集合，删少了游戏会自己补回。' +
+    '<p class="page-desc">顶部按钮切换<b>堆肥箱 / 挂兜 / 花盆 / 信箱</b>，点格子直接选已拥有款式，不弹窗。' +
       '<b>肥料格</b>在旁边「肥料格」页签；田地与催熟在「田地」页，床边花瓶与花盆种植在「花瓶」页。</p>' +
     yardStyleCard() +
   '</div>';
@@ -13127,6 +13137,20 @@ function toggleCell(kind, id, btn){
     if (cs) cs.textContent = cs.textContent.replace(was ? '已见过' : '未见过', was ? '未见过' : '已见过');
     dirty.add('metFriends'); return;
   }
+  if (kind === 'yard') {
+    const d = yardStyleDefs().find(x => x.scope === YARD_STYLE_TAB);
+    if (!d) return;
+    const f = S.furniture = S.furniture || {};
+    const ex = f.extras = f.extras || {};
+    const o = ex[d.scope] = ex[d.scope] || {};
+    const arr = o[d.key] = (o[d.key] || []).filter(x => typeof x === 'number' && x > 0);
+    const i = arr.indexOf(id);
+    if (i >= 0) arr.splice(i, 1); else { arr.push(id); arr.sort((a, b) => a - b); }
+    btn.classList.toggle('on', i < 0);
+    const c = $('#yardStyleCnt');
+    if (c) c.textContent = arr.length + ' / ' + d.pool.length + ' 款';
+    dirty.add('yard'); updateMeter(); return;
+  }
   if (kind === 'col') {
     const arr = S.collections = (S.collections || []).map(Number);
     const i = arr.indexOf(id);
@@ -13544,6 +13568,20 @@ function mdOpenPeriod(kind, nowSec){
 
 function doAction(name, btn){
   if (!S) return;
+  if (name === 'yard-style') {
+    YARD_STYLE_TAB = btn.dataset.scope || 'compost';
+    render(true); return;
+  }
+  if (name === 'ysbulk') {
+    const d = yardStyleDefs().filter(x => x.scope === YARD_STYLE_TAB)[0];
+    if (!d) return;
+    const mode = btn.dataset.mode;
+    const f = S.furniture = S.furniture || {};
+    const ex = f.extras = f.extras || {};
+    const o = ex[d.scope] = ex[d.scope] || {};
+    o[d.key] = mode === 'all' ? d.pool.map(x => Number(x.id)) : [];
+    dirty.add('yard'); updateMeter(); render(true); return;
+  }
   if (name === 'region-view') {
     REGION_VIEW[btn.dataset.pane] = btn.dataset.view;
     render(true); return;
