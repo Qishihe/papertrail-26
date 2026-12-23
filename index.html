@@ -2300,6 +2300,7 @@ details.card>summary:hover,details.dd-grp>summary:hover{background:none!importan
 /* v5.21 长页拆独立页签 */
 /* v5.21 长文字折叠与见闻旅友绘本拆开 */
 /* v5.21 删游戏计数卡与绘本收藏拆开 */
+/* v5.21 续篇标题精简 */
 
 /* v5.21 已领邮件记录与模板重发 */
 .mcl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
@@ -8557,7 +8558,7 @@ function paneNoteFriends(){
       '<button class="btn sm" data-bulk="nt2" data-mode="invert">反选</button>' +
       '<span class="hint" id="ntCnt">存档里 ' + recs.length + ' 条记录</span></div>' +
       noteGridGroup('旅友（' + fr.length + ' 条）', fr, 'ntG3', have, 'nt') +
-      noteGridGroup('续篇（挂在旅友母条目上，' + ext.length + ' 条）', ext, 'ntG4', have, 'nt') +
+      noteGridGroup('续篇', ext, 'ntG4', have, 'nt') +
       '</div>' +
   '</div>';
 }
